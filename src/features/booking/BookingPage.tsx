@@ -606,6 +606,7 @@ export default function BookingPage() {
             </Link>
           </div>
           <div className="mt-4 space-y-4">
+            {services.isLoading ? <div aria-hidden className="h-[54px]" /> : null}
             {specialGroups.length ? (
               <div role="tablist" aria-label={i18n.language === 'ar' ? 'نوع الخدمة' : 'Service type'} className="grid grid-cols-2 gap-1 rounded-full border border-default bg-white p-1 shadow-sm">
                 {[{ k: 'regular', label: i18n.language === 'ar' ? 'خدمات المحل' : 'Shop services', icon: Scissors }, ...specialGroups.map((g) => ({ k: g, label: i18n.language === 'ar' ? g : (GROUP_EN[g] ?? g), icon: Crown }))].slice(0, 2).map((x) => {
