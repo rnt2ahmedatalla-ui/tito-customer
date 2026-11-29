@@ -262,3 +262,4 @@ a:active .nav-ico, button:active .nav-ico { transform: scale(.92); transition-du
 /* انتقال الصفحات (المتصفحات اللي بتدعمه): تلاشي قصير */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; animation-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+html.lite .stagger > * { animation: none !important; }

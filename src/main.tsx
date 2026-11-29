@@ -15,6 +15,7 @@ import '@fontsource/sora/700.css';
 import './index.css';
 import { App } from './app/App';
 import { initTheme } from '@/lib/theme';
+import '@/lib/viewTransition';
 
 initTheme();
 
