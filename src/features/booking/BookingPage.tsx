@@ -119,6 +119,9 @@ function BookBlock({ icon: Icon, title, hint, children }: { icon: LucideIcon; ti
   );
 }
 
+/** English names for the special-group labels, which are stored as Arabic text in the database */
+const GROUP_EN: Record<string, string> = { 'باقات العريس': 'Groom packages', 'باقات خاصة': 'Special packages' };
+
 export default function BookingPage() {
   const { t, i18n } = useTranslation();
   const seasons = useSeasons();
@@ -605,7 +608,7 @@ export default function BookingPage() {
           <div className="mt-4 space-y-4">
             {specialGroups.length ? (
               <div role="tablist" aria-label={i18n.language === 'ar' ? 'نوع الخدمة' : 'Service type'} className="grid grid-cols-2 gap-1 rounded-full border border-default bg-white p-1 shadow-sm">
-                {[{ k: 'regular', label: i18n.language === 'ar' ? 'خدمات المحل' : 'Shop services', icon: Scissors }, ...specialGroups.map((g) => ({ k: g, label: g, icon: Crown }))].slice(0, 2).map((x) => {
+                {[{ k: 'regular', label: i18n.language === 'ar' ? 'خدمات المحل' : 'Shop services', icon: Scissors }, ...specialGroups.map((g) => ({ k: g, label: i18n.language === 'ar' ? g : (GROUP_EN[g] ?? g), icon: Crown }))].slice(0, 2).map((x) => {
                   const on = svcTab === x.k;
                   return (
                     <button key={x.k} type="button" role="tab" aria-selected={on} onClick={() => setSvcTab(x.k)}
@@ -633,7 +636,7 @@ export default function BookingPage() {
                   <span aria-hidden className="pointer-events-none absolute -top-24 start-1/2 size-64 -translate-x-1/2 rounded-full bg-[#C9A24B]/20 blur-3xl rtl:translate-x-1/2" />
                   <div className="relative mb-4 text-center">
                     <span className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full border border-[#C9A24B]/60 bg-[#C9A24B]/15"><Crown className="size-6 text-[#E6C878]" /></span>
-                    <h2 className="text-xl font-bold text-[#E6C878]">{g}</h2>
+                    <h2 className="text-xl font-bold text-[#E6C878]">{i18n.language === 'ar' ? g : (GROUP_EN[g] ?? g)}</h2>
                     <p className="mt-1 text-sm text-white/70">{i18n.language === 'ar' ? 'ليلة العمر تستاهل أحسن لوك — احجز بدري، المواعيد مفتوحة لحد شهر قدام' : 'Your big night deserves the best look — book early, open up to a month ahead'}</p>
                   </div>
                   <div className="relative space-y-2.5">

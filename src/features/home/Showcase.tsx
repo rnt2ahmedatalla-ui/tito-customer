@@ -36,6 +36,14 @@ function useAr() {
 
 /** موس الحلاقة (مش موجود في مكتبة الأيقونات) */
 /** أيقونة الخدمة: اللي اختارها صاحب المحل، أو بتتخمّن من الاسم */
+/** 24h "13:00:00" to "1:00 م" / "1:00 PM" */
+function hm12(t: string, ar: boolean): string {
+  const [h = 0, m = 0] = t.split(':').map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const suf = h >= 12 ? (ar ? 'م' : 'PM') : (ar ? 'ص' : 'AM');
+  return `${h12}:${String(m).padStart(2, '0')} ${suf}`;
+}
+
 export function ServiceIcon({ name, icon, className }: { name: string; icon?: string | null; className?: string }) {
   return <BaseServiceIcon name={name} icon={icon} className={className} />;
 }
@@ -96,7 +104,7 @@ export function ServicesProductsSection() {
               <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 size-32 rounded-full bg-[#C9A24B]/25 blur-2xl" />
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#C9A24B]/60 bg-[#C9A24B]/15 text-[#E6C878]"><Crown className="size-5" /></span>
               <span className="relative min-w-0 flex-1">
-                <span className="block font-bold text-[#E6C878]">{(specials[0] as { special_group?: string | null }).special_group || L('باقات العريس', 'Groom packages')}</span>
+                <span className="block font-bold text-[#E6C878]">{(ar ? (specials[0] as { special_group?: string | null }).special_group : ((specials[0] as { special_group?: string | null }).special_group === 'باقات العريس' ? 'Groom packages' : undefined)) || L('باقات العريس', 'Groom packages')}</span>
                 <span className="line-clamp-2 block text-xs leading-relaxed text-white/70">{L(`${specials.length} باقات · في المحل، البيت، أو القاعة · تبدأ من ${Math.round(fromPrice)} ج`, `${specials.length} packages · shop, home or venue · from EGP ${Math.round(fromPrice)}`)}</span>
               </span>
               <Arrow className="relative size-4 shrink-0 text-[#E6C878] transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
@@ -482,7 +490,7 @@ export function ConnectSection() {
                 return (
                   <li key={wh.id} className={cn('flex items-center justify-between gap-2 px-1 py-1.5', isToday && 'rounded-btn bg-gold/15 font-semibold')}>
                     <span className="text-espresso">{(ar ? DAY_NAMES_AR : DAY_NAMES_EN)[wh.day_of_week]}{isToday ? <span className="ms-1.5 text-xs text-gold-dark">{L('النهارده', 'Today')}</span> : null}</span>
-                    <span className="font-latin text-ink" dir="ltr">{wh.is_closed ? L('مقفول', 'Closed') : `${wh.open_time.slice(0, 5)} – ${wh.close_time.slice(0, 5)}`}</span>
+                    <span className={ar ? 'text-ink' : 'font-latin text-ink'} dir={ar ? 'rtl' : 'ltr'}>{wh.is_closed ? L('مقفول', 'Closed') : `${hm12(wh.open_time, ar)} - ${hm12(wh.close_time, ar)}`}</span>
                   </li>
                 );
               })}

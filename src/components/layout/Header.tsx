@@ -114,7 +114,7 @@ export function Header({ dark = false }: HeaderProps) {
             )}
             aria-label={t('profile.language')}
           >
-            {i18n.language === 'ar' ? 'EN' : 'ع'}
+            {i18n.language === 'ar' ? 'EN' : 'AR'}
           </button>
           <Link
             to="/book"
