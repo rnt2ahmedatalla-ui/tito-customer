@@ -177,6 +177,12 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
   const dlgRef = useRef<HTMLDivElement>(null);
   useDialogBehavior(open, () => setOpen(false), dlgRef, { dismissible: seen });
   const { mounted: dlgMounted, closing: dlgClosing } = usePresence(open);
+  useEffect(() => {
+    // لما الخطوة تتغيّر الزرار القديم بيتشال: نرجّع الفوكس للنافذة
+    if (!open) return;
+    const el = dlgRef.current;
+    if (el && !el.contains(document.activeElement)) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
+  }, [open, i, steps]);
 
   const finish = () => {
     try {
