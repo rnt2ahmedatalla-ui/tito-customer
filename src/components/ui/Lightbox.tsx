@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogBehavior } from '@/lib/dialogBehavior';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 /** بيعرض الصورة الكبيرة على الشاشة كلها. السحب يمين/شمال بيقلّب بين الصور */
@@ -23,20 +24,17 @@ export function Lightbox({
   const n = urls.length;
   const go = (d: number) => index !== null && n > 0 && onIndex((index + d + n) % n);
 
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(index !== null, onClose, dlgRef);
+
   useEffect(() => {
     if (index === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, n]);
 
@@ -44,7 +42,8 @@ export function Lightbox({
   const cap = caption?.(index);
   return createPortal(
     <div
-      className="fixed inset-0 z-[150] flex flex-col bg-black/95"
+      ref={dlgRef}
+      className="fixed inset-0 z-[150] flex animate-backdrop flex-col bg-black/95"
       role="dialog"
       aria-modal="true"
       onClick={onClose}

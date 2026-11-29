@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ import { INSTALL_STEPS } from '@/components/layout/InstallButton';
 import { onPushChanged, preparePushDetailed, pushIsOn, pushSupported, resyncPush, withTimeout, type PushResult } from '@/lib/push';
 import { isHowtoOpen, notifySnoozed, setHowtoOpen, snoozeNotify } from '@/lib/notifyPrompt';
 import { cn } from '@/lib/cn';
+import { useDialogBehavior, usePresence } from '@/lib/dialogBehavior';
 
 const SEEN_KEY = 'tito.howto.seen';
 const OPEN_EVENT = 'tito:howto';
@@ -170,14 +171,12 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
 
   useEffect(() => {
     setHowtoOpen(open);
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-      setHowtoOpen(false);
-    };
+    if (!open) return undefined;
+    return () => setHowtoOpen(false);
   }, [open]);
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(open, () => setOpen(false), dlgRef, { dismissible: seen });
+  const { mounted: dlgMounted, closing: dlgClosing } = usePresence(open);
 
   const finish = () => {
     try {
@@ -244,12 +243,12 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     policy: [L('احجز إزاي؟', 'How to book'), t('home.howSupport')],
   }[step];
 
-  if (!open) return null;
+  if (!dlgMounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[115] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="howto-title">
-      <div className="absolute inset-0 animate-fade bg-black/75" onClick={() => (seen ? setOpen(false) : undefined)} aria-hidden />
-      <div className="relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-md animate-sheet flex-col overflow-hidden rounded-t-[1.5rem] bg-cream shadow-warm-raised sm:rounded-card">
+    <div ref={dlgRef} className={cn('fixed inset-0 z-[115] flex items-end justify-center sm:items-center', dlgClosing && 'pointer-events-none')} role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div className={cn('absolute inset-0 bg-black/75', dlgClosing ? 'animate-backdrop-out' : 'animate-backdrop')} onClick={() => (seen ? setOpen(false) : undefined)} aria-hidden />
+      <div className={cn('relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col overflow-hidden rounded-t-[1.5rem] bg-cream shadow-warm-raised sm:rounded-card', dlgClosing ? 'animate-sheet-out' : 'animate-sheet')}>
         <div className="relative bg-espresso px-5 pb-5 pt-6 text-cream">
           {steps.length > 1 ? (
             <div className="mb-3 flex gap-1.5" aria-hidden>

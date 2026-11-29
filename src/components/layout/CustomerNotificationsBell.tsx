@@ -7,6 +7,7 @@ import { Bell, CheckCircle2, XCircle, CalendarClock, BellRing, AlertTriangle, Ch
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/features/profile/useAuth';
 import { cn } from '@/lib/cn';
+import { useDialogBehavior, usePresence } from '@/lib/dialogBehavior';
 import { openNotificationDetail } from './NotificationDetail';
 
 export type CustomerNotification = {
@@ -153,14 +154,9 @@ export function CustomerNotificationsBell({ dark = false }: { dark?: boolean }) 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(open, () => setOpen(false), panelRef);
+  const { mounted: panelMounted, closing: panelClosing } = usePresence(open);
 
   if (!user) return null;
 
@@ -186,13 +182,16 @@ export function CustomerNotificationsBell({ dark = false }: { dark?: boolean }) 
 
   const panel = (
     <>
-      <div className="fixed inset-0 z-[90] bg-espresso/30 sm:bg-transparent" onClick={() => setOpen(false)} aria-hidden />
+      <div className={cn('fixed inset-0 z-[90] bg-espresso/30 sm:bg-transparent', panelClosing ? 'animate-backdrop-out' : 'animate-backdrop')} onClick={() => setOpen(false)} aria-hidden />
       <div
+        ref={panelRef}
         role="dialog"
+        aria-modal="true"
         aria-label={t('notifications.title')}
         style={pos.left !== null ? { top: pos.top, left: pos.left, width: PANEL_WIDTH } : { top: pos.top }}
         className={cn(
           'fixed z-[95] overflow-hidden rounded-card border border-default bg-white shadow-warm-raised',
+          panelClosing ? 'pointer-events-none animate-sheet-out' : 'animate-sheet',
           pos.left === null && 'inset-x-3 mx-auto max-w-md',
         )}
       >
@@ -286,7 +285,7 @@ export function CustomerNotificationsBell({ dark = false }: { dark?: boolean }) 
         ) : null}
       </button>
 
-      {open ? createPortal(panel, document.body) : null}
+      {panelMounted ? createPortal(panel, document.body) : null}
     </div>
   );
 }

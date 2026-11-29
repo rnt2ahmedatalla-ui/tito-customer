@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDialogBehavior } from '@/lib/dialogBehavior';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
@@ -20,14 +21,8 @@ export function PolicyGate() {
     }
   }, [version]);
 
-  useEffect(() => {
-    if (!ready || accepted !== false) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [ready, accepted]);
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(ready && accepted === false, () => undefined, dlgRef, { dismissible: false });
 
   if (!ready || accepted !== false) return null;
 
@@ -41,9 +36,9 @@ export function PolicyGate() {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="policy-title">
-      <div className="absolute inset-0 bg-espresso/70" />
-      <div className="relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-t-card bg-cream p-6 shadow-warm-raised sm:rounded-card">
+    <div ref={dlgRef} className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="policy-title">
+      <div className="absolute inset-0 animate-backdrop bg-espresso/70" />
+      <div className="relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-lg animate-sheet flex-col rounded-t-card bg-cream p-6 shadow-warm-raised sm:rounded-card">
         <div className="flex items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold/20 text-espresso">
             <ShieldCheck className="size-5" aria-hidden />

@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -183,7 +184,7 @@ export default function QueueScreenPage() {
     return (
       <div dir={ar ? 'rtl' : 'ltr'} className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-espresso p-8 text-center font-arabic text-cream">
         <img src={assetUrl('brand/tito-logo-horizontal-gold-on-dark-1200.png')} alt="tito" className="w-[min(60vw,420px)]" />
-        <p className="text-[clamp(1.2rem,3vw,2rem)]">{L('اللينك ده مش شغال. اطلب اللينك الجديد من صاحب المحل.', 'This link is not active. Ask the shop owner for the new link.')}</p>
+        <h1 className="text-[clamp(1.2rem,3vw,2rem)] font-normal">{L('اللينك ده مش شغال. اطلب اللينك الجديد من صاحب المحل.', 'This link is not active. Ask the shop owner for the new link.')}</h1>
       </div>
     );
   }
@@ -217,6 +218,7 @@ export default function QueueScreenPage() {
       className="tito-screen relative flex h-dvh flex-col overflow-hidden bg-espresso font-arabic text-cream"
     >
       <ScreenStyles />
+      <h1 className="sr-only">{L('دوري لايف', 'Live queue')} · {BRAND}</h1>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(204,149,66,0.22),transparent_60%)]" />
 
       {/* الشريط العلوي */}
@@ -287,7 +289,7 @@ export default function QueueScreenPage() {
       ) : null}
       {board ? <div style={sc(layout.ticker_pct)} className="contents"><Ticker board={board} layout={layout} now={now} ar={ar} /></div> : null}
       {calledName ? (
-        <div className="absolute inset-0 z-50 flex animate-[tito-fade_.4s_ease-out] flex-col items-center justify-center gap-[calc(var(--u)*2)] bg-espresso/95 backdrop-blur">
+        <div className="absolute inset-0 z-50 flex animate-[tito-fade_.15s_ease-out] flex-col items-center justify-center gap-[calc(var(--u)*2)] bg-espresso/95 backdrop-blur">
           <span className="relative flex items-center justify-center" style={{ width: 'calc(var(--u)*22)', height: 'calc(var(--u)*22)' }}>
             <span className="absolute inset-0 animate-ping rounded-full bg-gold/25" />
             <span className="relative flex size-full items-center justify-center rounded-full bg-gold text-espresso shadow-[0_0_80px_rgba(204,149,66,.55)]"><BellRing style={{ width: '45%', height: '45%' }} /></span>
