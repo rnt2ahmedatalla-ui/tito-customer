@@ -1,4 +1,5 @@
 import {
+  useRef,
   createContext,
   useCallback,
   useContext,
@@ -11,6 +12,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types/database';
+import { AuthSheet } from '@/components/auth/AuthSheet';
 
 interface AuthContextValue {
   session: Session | null;
@@ -19,6 +21,9 @@ interface AuthContextValue {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+/** لينكات الإيميل (تأكيد / تغيير باسورد) بترجع بالتوكن في الـ hash، بنلقطه قبل أي حاجة تمسحه */
+const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash : '';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -58,7 +63,25 @@ function stripOAuthParamsFromUrl() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+  const recoveryRef = useRef(false);
+  recoveryRef.current = recovery;
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const hp = new URLSearchParams(BOOT_HASH.replace(/^#/, ''));
+    const at = hp.get('access_token');
+    const rt = hp.get('refresh_token');
+    if (at && rt) {
+      const type = hp.get('type');
+      void supabase.auth.setSession({ access_token: at, refresh_token: rt }).then(({ error }) => {
+        if (error) return;
+        if (type === 'recovery') { setRecovery(true); setSheetOpen(true); }
+      });
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
       applySession(newSession);
+      if (event === 'PASSWORD_RECOVERY') { setRecovery(true); setSheetOpen(true); }
+      if (event === 'SIGNED_IN' && !recoveryRef.current) setSheetOpen(false);
       if (event === 'SIGNED_OUT') {
         queryClient.clear();
       }
@@ -109,7 +134,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
 
-  const signIn = useCallback(async () => {
+  const signIn = useCallback(async () => { setRecovery(false); setSheetOpen(true); }, []);
+
+  const signInGoogle = useCallback(async () => {
     const redirectTo = getOAuthRedirectTo();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -138,7 +165,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, loading, signIn, signOut],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <AuthSheet open={sheetOpen} recovery={recovery} onClose={() => { setSheetOpen(false); setRecovery(false); }} onGoogle={() => signInGoogle().catch(() => undefined)} />
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {
