@@ -31,6 +31,8 @@
 }
 
 /* الوضع الليلي: خلفية بني غامق دافي، والكلام فاتح، والدهبي زي ما هو */
+html { scrollbar-gutter: stable; }
+
 html.dark {
   color-scheme: dark;
   --espresso: #f3e7d6;
