@@ -4,6 +4,7 @@ import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';
 import { PendingHoldCard } from '@/features/home/QuickActions';
+import { VT } from '@/lib/viewTransition';
 import { cn } from '@/lib/cn';
 
 interface PageShellProps {
@@ -40,7 +41,8 @@ export function PageShell({
       <Header dark={darkHeader} />
       <main
         className={cn(
-          'relative z-[1] animate-page',
+          'relative z-[1]',
+          !VT && 'animate-page',
           marketing ? 'w-full' : 'mx-auto w-full max-w-5xl',
           !marketing &&
             !noPadding &&

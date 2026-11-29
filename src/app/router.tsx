@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { VT } from '@/lib/viewTransition';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 const HomePage = lazy(() => import('@/features/home/HomePage'));
@@ -129,6 +130,12 @@ const router = createBrowserRouter(
   ],
   { basename },
 );
+
+if (VT) {
+  const nav = router.navigate.bind(router);
+  router.navigate = ((to: unknown, opts?: Record<string, unknown>) =>
+    (typeof to === 'number' ? nav(to as never) : nav(to as never, { ...(opts ?? {}), viewTransition: true } as never))) as typeof router.navigate;
+}
 
 export function AppRouter() {
   return <RouterProvider router={router} />;

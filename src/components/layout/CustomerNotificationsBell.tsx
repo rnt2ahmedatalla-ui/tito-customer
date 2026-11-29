@@ -211,7 +211,7 @@ export function CustomerNotificationsBell({ dark = false }: { dark?: boolean }) 
           ) : null}
         </div>
 
-        <ul className="max-h-[min(65dvh,26rem)] divide-y divide-default overflow-y-auto overscroll-contain">
+        <ul className="stagger max-h-[min(65dvh,26rem)] divide-y divide-default overflow-y-auto overscroll-contain">
           {data.length === 0 ? (
             <li className="px-4 py-8 text-center text-sm text-ink">{t('notifications.empty')}</li>
           ) : (

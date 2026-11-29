@@ -366,7 +366,7 @@ export default function BookingsPage() {
           {tab === 'upcoming' ? t('bookings.emptyUpcoming') : t('bookings.emptyPast')}
         </p>
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="stagger mt-6 space-y-4">
           {list.map((booking) => {
             const serviceName = i18n.language === 'ar' ? booking.service.name_ar : booking.service.name_en;
             const canCancel =

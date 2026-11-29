@@ -97,3 +97,63 @@ export function usePresence(open: boolean, ms = 170) {
   }, [open, ms]);
   return { mounted: open || mounted, closing: !open && mounted };
 }
+
+/** سحب النافذة لتحت لقفلها (لمس بس). بيحرّك النافذة بالـtransform مباشرة من غير إعادة رسم React. */
+export function useSwipeDown(panel: RefObject<HTMLElement | null>, onClose: () => void, enabled: boolean, mounted: boolean) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const el = panel.current;
+    if (!el || !enabled || !mounted) return undefined;
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return undefined;
+    let x0 = 0, y0 = 0, dy = 0, t0 = 0, tracking = false, drag = false;
+    const scroller = (t: EventTarget | null): HTMLElement | null => {
+      let n = t as HTMLElement | null;
+      while (n && n !== el) {
+        if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n;
+        n = n.parentElement;
+      }
+      return null;
+    };
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0];
+      const tg = e.target as HTMLElement;
+      if (e.touches.length !== 1 || !t || tg.closest('input,textarea,select,[type=range],video')) { tracking = false; return; }
+      const sc = scroller(tg);
+      tracking = !sc || sc.scrollTop <= 0;
+      drag = false; dy = 0; x0 = t.clientX; y0 = t.clientY; t0 = performance.now();
+    };
+    const move = (e: TouchEvent) => {
+      if (!tracking) return;
+      const t = e.touches[0];
+      if (!t) return;
+      dy = t.clientY - y0;
+      if (!drag) {
+        if (Math.abs(t.clientX - x0) > Math.abs(dy) + 4 || dy < -6) { tracking = false; return; }
+        if (dy > 10) drag = true; else return;
+      }
+      if (e.cancelable) e.preventDefault();
+      el.style.transition = 'none';
+      el.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const end = () => {
+      if (!drag) { tracking = false; return; }
+      drag = false; tracking = false;
+      const v = dy / Math.max(1, performance.now() - t0);
+      if (dy > 90 || v > 0.6) { el.style.setProperty('--drag', `${Math.max(0, dy)}px`); closeRef.current(); return; }
+      el.style.transition = 'transform .18s ease-out';
+      el.style.transform = '';
+      window.setTimeout(() => { el.style.transition = ''; }, 200);
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [panel, enabled, mounted]);
+}
