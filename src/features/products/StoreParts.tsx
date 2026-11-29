@@ -120,7 +120,7 @@ export function RequestSheet({ open, onClose, cats, product }: { open: boolean; 
               <div className="flex flex-wrap gap-1.5">
                 {cats.map((c) => (
                   <button key={c.id} type="button" onClick={() => setCat(cat === c.id ? '' : c.id)}
-                    className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-pill px-3 text-sm', cat === c.id ? 'bg-gold text-espresso' : 'bg-sand/70 text-ink')}>
+                    className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-pill px-3 text-sm', cat === c.id ? 'bg-gold text-espresso' : 'bg-sand/70 text-ink')}>
                     <CatIcon icon={c.icon} className="size-3.5" /> {ar ? c.name_ar : c.name_en || c.name_ar}
                   </button>
                 ))}

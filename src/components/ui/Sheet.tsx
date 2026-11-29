@@ -18,7 +18,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
       <div ref={panelRef} className={cn('relative flex max-h-[min(88dvh,40rem)] w-full max-w-md flex-col overflow-hidden rounded-t-[1.5rem] bg-white shadow-warm-raised sm:rounded-card', closing ? 'animate-sheet-out' : 'animate-sheet')}>
         <div className="flex items-center justify-between gap-2 border-b border-default px-4 py-3">
           <h2 className="min-w-0 truncate text-lg font-bold text-espresso">{title}</h2>
-          <button type="button" aria-label="close" onClick={onClose} className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sand"><X className="size-5" /></button>
+          <button type="button" aria-label="close" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sand"><X className="size-5" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:pb-4">{children}</div>
       </div>

@@ -76,7 +76,7 @@ export function RewardsCard() {
           return (
             <li key={r.id} className="flex items-center gap-2 rounded-btn border border-default p-2.5 text-sm">
               <span className="min-w-0 flex-1"><b className="block truncate text-espresso">{ar ? r.title_ar : r.title_en || r.title_ar}</b><span className="font-latin text-xs text-bark">{r.points_cost} {L('نقطة', 'pts')}</span></span>
-              <button type="button" disabled={!can || claim.isPending} onClick={() => claim.mutate(r.id)} className="min-h-9 rounded-btn bg-gold px-3 text-xs font-semibold text-espresso transition-transform active:scale-95 disabled:bg-sand disabled:text-ink">
+              <button type="button" disabled={!can || claim.isPending} onClick={() => claim.mutate(r.id)} className="min-h-10 rounded-btn bg-gold px-3 text-xs font-semibold text-espresso transition-transform active:scale-95 disabled:bg-sand disabled:text-ink">
                 {can ? L('بدّل', 'Redeem') : L(`ناقصك ${Math.max(0, Math.max(r.points_cost, minRedeem) - balance)}`, `${Math.max(0, Math.max(r.points_cost, minRedeem) - balance)} more`)}
               </button>
             </li>

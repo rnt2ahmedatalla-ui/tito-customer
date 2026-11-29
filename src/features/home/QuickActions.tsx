@@ -128,14 +128,14 @@ export function PendingHoldCard() {
           <p className="text-sm font-semibold">{isAr ? 'عندك حجز مستني الدفع' : 'You have a booking awaiting payment'}</p>
           <p className="text-xs text-cream/70">{isAr ? `هيتلغي لوحده بعد ${mins} دقيقة` : `Releases automatically in ${mins} min`}</p>
           <div className="mt-2 flex gap-2">
-            <Link to={`/book?${qs.toString()}`} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-btn bg-gold px-3 text-sm font-semibold text-espresso">
+            <Link to={`/book?${qs.toString()}`} className="inline-flex min-h-10 flex-1 items-center justify-center rounded-btn bg-gold px-3 text-sm font-semibold text-espresso">
               {isAr ? 'كمّل الحجز' : 'Continue'}
             </Link>
             <button
               type="button"
               disabled={cancel.isPending}
               onClick={() => cancel.mutate(hold.id)}
-              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-btn border border-cream/30 px-3 text-sm disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-btn border border-cream/30 px-3 text-sm disabled:opacity-50"
             >
               <X className="size-4" /> {isAr ? 'إلغاء' : 'Cancel'}
             </button>

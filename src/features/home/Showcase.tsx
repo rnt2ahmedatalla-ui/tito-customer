@@ -337,9 +337,9 @@ function Stars({ n, className }: { n: number; className?: string }) {
 
 function MiniCard({ icon, title, onMore, moreLabel, to, children }: { icon: ReactNode; title: string; onMore?: () => void; moreLabel: string; to?: string; children: ReactNode }) {
   const more = to ? (
-    <Link to={to} className="mt-auto inline-flex min-h-9 items-center justify-center rounded-btn border border-gold/60 px-3 text-xs font-semibold text-espresso hover:bg-gold/10">{moreLabel}</Link>
+    <Link to={to} className="mt-auto inline-flex min-h-10 items-center justify-center rounded-btn border border-gold/60 px-3 text-xs font-semibold text-espresso hover:bg-gold/10">{moreLabel}</Link>
   ) : (
-    <button type="button" onClick={onMore} className="mt-auto inline-flex min-h-9 items-center justify-center rounded-btn border border-gold/60 px-3 text-xs font-semibold text-espresso hover:bg-gold/10">{moreLabel}</button>
+    <button type="button" onClick={onMore} className="mt-auto inline-flex min-h-10 items-center justify-center rounded-btn border border-gold/60 px-3 text-xs font-semibold text-espresso hover:bg-gold/10">{moreLabel}</button>
   );
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-card border border-default bg-white p-3 shadow-warm sm:p-4">

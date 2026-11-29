@@ -70,7 +70,7 @@ export function WaitEstimateCard() {
           {mine.data ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="text-gold-soft">{L('إنت في قايمة الانتظار النهاردة ✅', 'You are on today’s waiting list ✅')}</span>
-              <button type="button" className="min-h-9 text-xs text-cream/70 underline" onClick={() => cancel.mutate(mine.data!.id)}>
+              <button type="button" className="min-h-10 text-xs text-cream/70 underline" onClick={() => cancel.mutate(mine.data!.id)}>
                 {L('إلغاء', 'Leave')}
               </button>
             </div>

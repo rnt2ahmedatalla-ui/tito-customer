@@ -69,7 +69,7 @@ export function Header({ dark = false }: HeaderProps) {
               <BackIcon className="size-5" aria-hidden />
             </button>
           ) : null}
-          <Link to="/" aria-label={t('a11y.logo')} className="shrink-0">
+          <Link to="/" aria-label={t('a11y.logo')} className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center">
             <Logo variant={dark ? 'dark' : 'light'} mark height={36} />
           </Link>
         </div>
@@ -107,7 +107,7 @@ export function Header({ dark = false }: HeaderProps) {
             type="button"
             onClick={() => setLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
             className={cn(
-              'rounded-btn px-3 py-2 text-sm font-semibold transition-colors duration-brand font-latin',
+              'min-h-10 rounded-btn px-3 py-2 text-sm font-semibold transition-colors duration-brand font-latin',
               dark
                 ? 'border border-cream/20 text-cream/80 hover:bg-cream/10'
                 : 'border border-default text-ink hover:bg-sand',

@@ -78,7 +78,7 @@ export function AddProductCta({ bookingId, dark }: { bookingId: string; dark?: b
       to={`/products?booking=${bookingId}`}
       className={dark
         ? 'block rounded-btn border border-gold/50 bg-white/10 px-3 py-2.5 text-start text-sm text-cream hover:bg-white/15'
-        : 'inline-flex min-h-9 items-center gap-1 rounded-btn border border-gold/50 bg-gold/10 px-3 text-sm font-medium text-espresso hover:bg-gold/20'}
+        : 'inline-flex min-h-10 items-center gap-1 rounded-btn border border-gold/50 bg-gold/10 px-3 text-sm font-medium text-espresso hover:bg-gold/20'}
     >
       {dark ? <><span className="font-semibold text-gold-soft">{L('تاخد منتج معاك؟', 'Grab a product too?')}</span> <span className="text-cream/80">{L('احجزه دلوقتي وهتلاقيه مستنيك مع حلاقتك', 'Reserve it now — it’ll be waiting with your cut')}</span></> : L('+ منتج تاخده معاك', '+ Add a product')}
     </Link>
@@ -155,12 +155,12 @@ export function ProductsPicker({ value, onChange }: { value: Record<string, numb
                 <span className="font-latin text-xs font-bold text-bark">{p.price_egp} {ar ? 'ج' : 'EGP'}</span>
                 {n ? (
                   <span className="mt-auto flex items-center justify-between">
-                    <button type="button" onClick={() => set(p.id, n - 1)} aria-label="-" className="flex size-7 items-center justify-center rounded-full border border-default text-espresso active:scale-90"><Minus className="size-3.5" /></button>
+                    <button type="button" onClick={() => set(p.id, n - 1)} aria-label="-" className="relative flex size-7 items-center justify-center rounded-full border border-default text-espresso after:absolute after:-inset-2 after:content-[''] active:scale-90"><Minus className="size-3.5" /></button>
                     <span className="font-latin text-sm font-bold text-espresso">{n}</span>
-                    <button type="button" onClick={() => set(p.id, n + 1)} aria-label="+" className="flex size-7 items-center justify-center rounded-full bg-gold text-espresso active:scale-90"><Plus className="size-3.5" /></button>
+                    <button type="button" onClick={() => set(p.id, n + 1)} aria-label="+" className="relative flex size-7 items-center justify-center rounded-full bg-gold text-espresso after:absolute after:-inset-2 after:content-[''] active:scale-90"><Plus className="size-3.5" /></button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => set(p.id, 1)} className="mt-auto inline-flex min-h-8 items-center justify-center gap-1 rounded-btn border border-gold/60 text-xs font-semibold text-espresso transition active:scale-95">
+                  <button type="button" onClick={() => set(p.id, 1)} className="mt-auto inline-flex min-h-10 items-center justify-center gap-1 rounded-btn border border-gold/60 text-xs font-semibold text-espresso transition active:scale-95">
                     <Plus className="size-3.5" />{L('أضف', 'Add')}
                   </button>
                 )}

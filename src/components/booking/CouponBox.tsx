@@ -84,7 +84,7 @@ export function CouponBox({
           type="button"
           onClick={onClear}
           aria-label={isAr ? 'شيل الكوبون' : 'Remove coupon'}
-          className="flex size-8 shrink-0 items-center justify-center rounded-btn text-ink hover:bg-white"
+          className="flex size-10 shrink-0 items-center justify-center rounded-btn text-ink hover:bg-white"
         >
           <X className="size-4" aria-hidden />
         </button>

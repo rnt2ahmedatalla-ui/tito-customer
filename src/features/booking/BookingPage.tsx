@@ -241,7 +241,7 @@ export default function BookingPage() {
                     </button>
                     {descText ? (
                       <button type="button" onClick={() => { setDescService(service); try { localStorage.setItem('tito_service_desc_hint', '1'); } catch { /* ignore */ } setDescHintSeen(true); const nx = descSeen.includes(service.id) ? descSeen : [...descSeen, service.id]; setDescSeen(nx); try { localStorage.setItem('tito_service_desc_seen', JSON.stringify(nx)); } catch { /* ignore */ } }}
-                        className={cn('absolute start-1.5 top-1.5 flex items-center justify-center rounded-full after:absolute after:-inset-2 after:content-[""] bg-gold/20 text-bark hover:bg-gold/40', descSeen.includes(service.id) ? 'size-5' : 'h-5 gap-0.5 px-1.5 text-[9px] font-semibold')} aria-label={i18n.language === 'ar' ? 'تفاصيل الخدمة' : 'Service details'}>
+                        className={cn('absolute start-1.5 top-1.5 flex items-center justify-center rounded-full after:absolute after:-inset-3 after:content-[""] bg-gold/20 text-bark hover:bg-gold/40', descSeen.includes(service.id) ? 'size-5' : 'h-5 gap-0.5 px-1.5 text-[9px] font-semibold')} aria-label={i18n.language === 'ar' ? 'تفاصيل الخدمة' : 'Service details'}>
                         <Info className="size-3" />{descSeen.includes(service.id) ? null : (i18n.language === 'ar' ? 'تفاصيل' : 'Details')}
                       </button>
                     ) : null}
@@ -690,7 +690,7 @@ export default function BookingPage() {
                         aria-pressed={on}
                         onClick={() => toggleExtra(extra.id)}
                         className={cn(
-                          'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-brand active:scale-95',
+                          'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-brand active:scale-95',
                           on ? 'border-gold bg-gold font-semibold text-espresso shadow-warm' : 'border-default bg-white text-espresso hover:border-gold/60',
                         )}
                       >

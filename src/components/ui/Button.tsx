@@ -19,7 +19,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'min-h-[36px] px-3 text-sm',
+  sm: "relative min-h-[40px] px-3 text-sm before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-['']",
   md: 'min-h-[44px] px-5 text-base',
   lg: 'min-h-[52px] px-6 text-lg',
 };

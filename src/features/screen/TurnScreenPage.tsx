@@ -199,14 +199,14 @@ function FaithCard({ ar }: { ar: boolean }) {
     <div dir="rtl" className="w-full rounded-[1.6rem] border border-emerald-400/25 bg-emerald-500/[0.07] p-4 text-start">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-emerald-300">{it.kind === 'ayah' ? `${it.surah} · ${it.num}` : (ar ? 'حديث شريف' : 'Hadith')}</p>
-        <button type="button" disabled={loading} onClick={() => { setOpen(false); next(); }} className="min-h-9 rounded-full border border-emerald-400/30 px-3 text-xs font-semibold text-emerald-200 transition active:scale-95 disabled:opacity-50">
+        <button type="button" disabled={loading} onClick={() => { setOpen(false); next(); }} className="min-h-10 rounded-full border border-emerald-400/30 px-3 text-xs font-semibold text-emerald-200 transition active:scale-95 disabled:opacity-50">
           {ar ? 'التالي ↻' : 'Next ↻'}
         </button>
       </div>
       <p key={it.text.slice(0, 24)} className="animate-rise mt-2 text-[1.05rem] font-semibold leading-[1.9] text-[rgb(var(--t-w)/0.95)]">{main}</p>
       {expl ? (
         <>
-          <button type="button" onClick={() => setOpen((v) => !v)} className="mt-2 min-h-9 text-sm font-semibold text-[rgb(var(--t-gold))]">
+          <button type="button" onClick={() => setOpen((v) => !v)} className="mt-2 min-h-10 text-sm font-semibold text-[rgb(var(--t-gold))]">
             {open ? (ar ? 'اقفل الشرح' : 'Hide') : it.kind === 'ayah' ? (ar ? 'اقرأ التفسير' : 'Read tafsir') : (ar ? 'اقرأ الشرح' : 'Read explanation')}
           </button>
           {open ? <p className="animate-rise text-sm leading-relaxed text-[rgb(var(--t-w)/0.75)]">{expl}</p> : null}

@@ -167,7 +167,7 @@ export function RebookReminderPicker({ bookingId, upcoming = false }: { bookingI
             disabled={set.isPending}
             onClick={() => set.mutate(chosen === w ? null : w)}
             className={cn(
-              'min-h-9 rounded-full border px-3 text-sm transition',
+              'min-h-10 rounded-full border px-3 text-sm transition',
               chosen === w ? 'border-gold bg-gold font-semibold text-espresso' : 'border-default bg-white text-ink',
             )}
           >

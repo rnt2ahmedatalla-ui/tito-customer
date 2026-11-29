@@ -49,7 +49,7 @@ export function AddToCalendar({
         <button
           type="button"
           onClick={() => (phone ? void addToPhoneCalendar(event) : downloadIcs(event, 'tito-booking.ics'))}
-          className="min-h-9 rounded-full bg-espresso px-3.5 text-xs font-semibold text-cream transition hover:opacity-90"
+          className="min-h-10 rounded-full bg-espresso px-3.5 text-xs font-semibold text-cream transition hover:opacity-90"
         >
           {phone ? (isAr ? 'التقويم' : 'Calendar') : isAr ? 'تنزيل' : 'Download'}
         </button>
@@ -57,7 +57,7 @@ export function AddToCalendar({
           href={googleCalendarUrl(event)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-9 items-center rounded-full border border-espresso/30 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:bg-sand"
+          className="inline-flex min-h-10 items-center rounded-full border border-espresso/30 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:bg-sand"
         >
           Google
         </a>
