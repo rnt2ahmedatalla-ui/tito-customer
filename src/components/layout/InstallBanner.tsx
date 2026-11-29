@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Download, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
-const DISMISS_KEY = 'tito.installBanner.dismissed';
+import { dismissInstall, installDismissed } from '@/lib/installDismiss';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -18,7 +18,7 @@ export function InstallBanner() {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const dismissed = window.localStorage.getItem(DISMISS_KEY) === '1';
+    const dismissed = installDismissed();
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -40,7 +40,7 @@ export function InstallBanner() {
   if (hidden || (!deferred && !isIOS)) return null;
 
   const close = () => {
-    window.localStorage.setItem(DISMISS_KEY, '1');
+    dismissInstall();
     setHidden(true);
   };
 

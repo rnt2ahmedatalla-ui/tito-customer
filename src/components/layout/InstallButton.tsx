@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download } from 'lucide-react';
+import { Download, X } from 'lucide-react';
+import { dismissInstall, installDismissed } from '@/lib/installDismiss';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { detectPlatform, useInstall, type InstallPlatform } from '@/lib/install';
@@ -50,8 +51,9 @@ export function InstallButton({ className, dark = false }: { className?: string;
   const isAr = i18n.language?.startsWith('ar');
   const { installed, canPrompt, promptInstall } = useInstall();
   const [open, setOpen] = useState(false);
+  const [gone, setGone] = useState(() => installDismissed());
 
-  if (installed) return null;
+  if (installed || gone) return null;
 
   const label = isAr ? 'نزّل كتطبيق' : 'Get the app';
   const steps = INSTALL_STEPS[detectPlatform()][isAr ? 'ar' : 'en'];
@@ -67,6 +69,7 @@ export function InstallButton({ className, dark = false }: { className?: string;
 
   return (
     <>
+      <span className="inline-flex items-center">
       <button
         type="button"
         onClick={() => void onClick()}
@@ -81,6 +84,16 @@ export function InstallButton({ className, dark = false }: { className?: string;
         <Download className="size-4" aria-hidden />
         <span className="whitespace-nowrap text-xs sm:text-sm">{label}</span>
       </button>
+        <button
+          type="button"
+          onClick={() => { dismissInstall(); setGone(true); }}
+          aria-label={isAr ? 'إخفاء لمدة 7 أيام' : 'Hide for 7 days'}
+          title={isAr ? 'إخفاء لمدة 7 أيام' : 'Hide for 7 days'}
+          className={cn('-ms-1 inline-flex size-10 items-center justify-center rounded-btn', dark ? 'text-cream/60 hover:text-cream' : 'text-ink-70 hover:text-ink')}
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
+      </span>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         <p className="text-sm text-ink">
