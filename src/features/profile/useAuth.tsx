@@ -28,6 +28,26 @@ const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash : '';
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Absolute redirect target for OAuth — always inside this SPA (respects Vite base). */
+// نسخة من refresh token في كوكي: iOS (17.2+) بينسخ الكوكيز من Safari للتطبيق المثبّت وقت الإضافة للشاشة الرئيسية، لكن مش localStorage
+const RT_COOKIE = 'tito_rt';
+function writeRtCookie(token: string | null) {
+  try {
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    if (token) document.cookie = `${RT_COOKIE}=${encodeURIComponent(token)}; Max-Age=2592000; Path=/; SameSite=Strict${secure}`;
+    else document.cookie = `${RT_COOKIE}=; Max-Age=0; Path=/; SameSite=Strict${secure}`;
+  } catch {
+    /* ignore */
+  }
+}
+function readRtCookie(): string | null {
+  try {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${RT_COOKIE}=([^;]*)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getOAuthRedirectTo(): string {
   const base = import.meta.env.BASE_URL || '/';
   const url = new URL(window.location.href);
@@ -110,6 +130,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           applySession(null);
           return;
         }
+        if (!data.session) {
+          const rt = readRtCookie();
+          if (rt) {
+            // التطبيق المثبّت: مفيش جلسة في التخزين بس فيه كوكي منقول من المتصفح
+            void supabase.auth
+              .refreshSession({ refresh_token: rt })
+              .then(({ data: r, error: e }) => {
+                if (e || !r.session) writeRtCookie(null);
+                else applySession(r.session);
+              })
+              .catch(() => undefined);
+          }
+        } else writeRtCookie(data.session.refresh_token);
         applySession(data.session);
       })
       .catch((err) => {
@@ -121,6 +154,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
       applySession(newSession);
+      if (newSession?.refresh_token) writeRtCookie(newSession.refresh_token);
+      else if (event === 'SIGNED_OUT') writeRtCookie(null);
       if (event === 'PASSWORD_RECOVERY') { setRecovery(true); setSheetOpen(true); }
       if (event === 'SIGNED_IN' && !recoveryRef.current) setSheetOpen(false);
       if (event === 'SIGNED_OUT') {

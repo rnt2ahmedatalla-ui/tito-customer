@@ -133,6 +133,9 @@ export default function BookingPage() {
   const submitPayment = useSubmitPayment();
 
   const step = (params.get('step') as Step) || 'service';
+  useEffect(() => {
+    if (step === 'success') window.dispatchEvent(new Event('tito:booked'));
+  }, [step]);
   const serviceId = params.get('service');
   const date = params.get('date');
   const slot = params.get('slot');

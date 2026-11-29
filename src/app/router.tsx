@@ -1,4 +1,5 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
@@ -61,10 +62,40 @@ function ScrollTop() {
   return null;
 }
 
+const PAGE_NAMES: Array<[RegExp, string, string]> = [
+  [/^\/book\/group/, 'حجز جماعي', 'Group booking'],
+  [/^\/book(\/|$)/, 'احجز دورك', 'Book'],
+  [/^\/bookings/, 'حجوزاتي', 'My bookings'],
+  [/^\/products/, 'منتجاتنا', 'Products'],
+  [/^\/profile/, 'حسابي', 'My account'],
+  [/^\/gallery/, 'شغلنا', 'Our work'],
+  [/^\/turn/, 'دوري لايف', 'Live turn'],
+  [/^\/review/, 'تقييم', 'Review'],
+  [/^\/screen/, 'شاشة الدور', 'Queue screen'],
+];
+
+/** عنوان تاب واحد متّسق: «Tito Studio | الصفحة» */
+function PageTitle() {
+  const { pathname } = useLocation();
+  const { i18n } = useTranslation();
+  const ar = !!i18n.language?.startsWith('ar');
+  const shop = 'Tito Studio';
+  useEffect(() => {
+    if (pathname === '/') {
+      document.title = shop;
+      return;
+    }
+    const hit = PAGE_NAMES.find(([re]) => re.test(pathname));
+    document.title = `${shop} | ${hit ? (ar ? hit[1] : hit[2]) : ar ? 'الصفحة مش موجودة' : 'Page not found'}`;
+  }, [pathname, shop, ar]);
+  return null;
+}
+
 function withSuspense(Component: React.ComponentType) {
   return (
     <Suspense fallback={<PageLoader />}>
       <ScrollTop />
+      <PageTitle />
       <Component />
     </Suspense>
   );

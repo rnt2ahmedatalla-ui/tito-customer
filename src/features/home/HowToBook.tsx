@@ -92,7 +92,6 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
       setSteps(['policy']);
     } else {
       const list: Step[] = [];
-      if (!installed && !isStandalone()) list.push('install');
       // لو فحص الإشعارات اتأخر منستناش: نعرض الخطوة ومنعطّلش النافذة كلها
       const on = await withTimeout(pushIsOn(), 2500).catch(() => false);
       if (pushSupported() && Notification.permission !== 'denied' && !on && !notifySnoozed()) list.push('notify');
@@ -138,6 +137,24 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seen, quiet]);
 
+  // التثبيت بيتعرض مرة واحدة بس: بعد أول حجز (والزبون مسجّل دخول، فالتطبيق بيفتح بنفس الحساب)
+  useEffect(() => {
+    const on = () => {
+      if (installed || isStandalone()) return;
+      try {
+        if (localStorage.getItem('tito.install.offered') === '1') return;
+        localStorage.setItem('tito.install.offered', '1');
+      } catch {
+        /* ignore */
+      }
+      setSteps(['install']);
+      setI(0);
+      setOpen(true);
+    };
+    window.addEventListener('tito:booked', on);
+    return () => window.removeEventListener('tito:booked', on);
+  }, [installed]);
+
   useEffect(() => {
     const on = () => void start(true);
     window.addEventListener(OPEN_EVENT, on);
@@ -172,6 +189,7 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
   const next = () => {
     markGuideSeen();
     if (i < steps.length - 1) setI(i + 1);
+    else if (steps.length === 1 && steps[0] === 'install') setOpen(false); // عرض التثبيت بعد الحجز: مايسجّلش موافقة السياسة
     else finish();
   };
   const laterNotify = () => {
@@ -242,6 +260,9 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
         </div>
 
         <div key={step} className="min-h-0 flex-1 animate-rise overflow-y-auto overscroll-contain px-5 py-4">
+          {step === 'install' && user ? (
+            <p className="mb-3 rounded-btn bg-gold/10 p-2.5 text-sm text-espresso">{L('التطبيق هيفتح وإنت مسجّل دخول بنفس الحساب اللي حجزت بيه.', 'The app opens signed in with the account you booked with.')}</p>
+          ) : null}
           {step === 'install' ? (
             installDone ? (
               <p className="flex items-center gap-2 font-semibold text-success"><CheckCircle2 className="size-5" />{L('اتنزّل ✓', 'Installed ✓')}</p>

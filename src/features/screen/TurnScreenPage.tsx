@@ -42,7 +42,7 @@ export default function TurnScreenPage() {
   const { i18n } = useTranslation();
   const ar = !!i18n.language?.startsWith('ar');
   const L = (a: string, e: string) => (ar ? a : e);
-  const { user, loading } = useAuth();
+  const { user, loading, signIn } = useAuth();
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, []);
   useWakeLock();
@@ -162,7 +162,7 @@ export default function TurnScreenPage() {
           <>
             <Scissors className="size-12 text-[rgb(var(--t-gold))]" />
             <p className="text-xl font-bold">{L('سجّل دخول عشان تشوف دورك لايف', 'Sign in to see your live turn')}</p>
-            <GoogleSignInButton />
+            <GoogleSignInButton label={L('سجّل دخول', 'Sign in')} onClick={() => void signIn()} />
           </>
         ) : next.isLoading || loading ? (
           <div className="size-16 animate-spin rounded-full border-4 border-[rgb(var(--t-gold)/0.30)] border-t-[rgb(var(--t-gold))]" />
