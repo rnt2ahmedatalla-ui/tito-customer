@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { brandName } from '@/lib/brand';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +24,13 @@ import { PhotoPromptCard, VisitProgressCard } from '@/features/home/GrowthCards'
 import { WaitEstimateCard, InactiveBanner, RatePrompt } from '@/features/extras/ExtrasCards';
 
 
+/** last hero texts we saw, so a repeat visit paints the real text at once instead of a skeleton that changes height */
+const HERO_CACHE_KEY = 'tito.heroCache.v1';
+type HeroCache = { shop_name?: string | null; hero_headline_ar?: string | null; hero_headline_en?: string | null; hero_support_ar?: string | null; hero_support_en?: string | null; tagline_ar?: string | null; tagline_en?: string | null };
+function readHeroCache(): HeroCache | null {
+  try { const v = window.localStorage.getItem(HERO_CACHE_KEY); return v ? (JSON.parse(v) as HeroCache) : null; } catch { return null; }
+}
+
 export default function HomePage() {
   const homeCard = useHomeCardVariant();
   const { t, i18n } = useTranslation();
@@ -39,14 +47,23 @@ export default function HomePage() {
     refetchOnWindowFocus: true,
   });
 
+  const [heroCache] = useState(readHeroCache);
+  const heroSrc: HeroCache | undefined = settings.data ?? heroCache ?? undefined;
+  useEffect(() => {
+    const d = settings.data;
+    if (!d) return;
+    try {
+      window.localStorage.setItem(HERO_CACHE_KEY, JSON.stringify({ shop_name: d.shop_name, hero_headline_ar: d.hero_headline_ar, hero_headline_en: d.hero_headline_en, hero_support_ar: d.hero_support_ar, hero_support_en: d.hero_support_en, tagline_ar: d.tagline_ar, tagline_en: d.tagline_en }));
+    } catch { /* ignore */ }
+  }, [settings.data]);
   const bookingOpen = settings.data?.booking_open ?? true;
   const ar = i18n.language?.startsWith('ar');
   const headline =
-    (ar ? settings.data?.hero_headline_ar : settings.data?.hero_headline_en) || t('home.heroHeadline');
+    (ar ? heroSrc?.hero_headline_ar : heroSrc?.hero_headline_en) || t('home.heroHeadline');
   const support =
-    (ar ? settings.data?.hero_support_ar : settings.data?.hero_support_en) || t('home.heroSupport');
+    (ar ? heroSrc?.hero_support_ar : heroSrc?.hero_support_en) || t('home.heroSupport');
   const tagline =
-    (ar ? settings.data?.tagline_ar : settings.data?.tagline_en) || t('app.tagline');
+    (ar ? heroSrc?.tagline_ar : heroSrc?.tagline_en) || t('app.tagline');
 
   const { text: policyText } = usePolicyText(!!ar);
   const nextSlotLabel = (() => {
@@ -85,7 +102,7 @@ export default function HomePage() {
         <div className="relative mx-auto w-full max-w-5xl px-4 pb-24 pt-16 sm:px-5 sm:pb-24 sm:pt-28">
           <div className="mb-5 space-y-2 empty:hidden">{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
           <Logo variant="dark" mark height={56} className="animate-rise sm:!h-[72px]" />
-          {settings.isLoading ? (
+          {settings.isLoading && !heroCache ? (
             <div className="mt-4 space-y-3">
               <Skeleton className="h-6 w-32 bg-cream/20" />
               <Skeleton className="h-4 w-48 bg-cream/15" />
@@ -95,7 +112,7 @@ export default function HomePage() {
           ) : (
             <>
               <p className="mt-3 text-xl font-bold tracking-wide text-gold font-latin animate-rise sm:mt-4 sm:text-2xl">
-                {brandName(settings.data?.shop_name)}
+                {brandName(heroSrc?.shop_name)}
               </p>
               {tagline ? <p className="mt-1 text-sm text-cream/70 animate-rise">{tagline}</p> : null}
 
@@ -109,6 +126,7 @@ export default function HomePage() {
             </>
           )}
 
+          {reviews.isLoading ? <div aria-hidden className="mt-4 h-5" /> : null}
           {reviews.data && reviews.data.count > 0 ? (
             <p className="mt-4 flex items-center gap-1.5 text-sm text-gold-soft animate-fade">
               <Star className="size-4 fill-gold text-gold" aria-hidden />
@@ -129,6 +147,7 @@ export default function HomePage() {
             <WaitEstimateCard />
           </div>
 
+          {nextSlot.isLoading ? <div aria-hidden className="mt-6 h-5" /> : null}
           {!nextSlot.isLoading ? (
             <p className="mt-6 flex items-center gap-2 text-sm text-gold-soft font-latin animate-fade">
               <Clock className="size-4 shrink-0" aria-hidden />
