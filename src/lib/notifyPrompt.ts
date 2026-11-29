@@ -1,7 +1,7 @@
 // طلب الإشعارات بيظهر مكان واحد في المرة: نافذة الخطوات أو الكارت العايم، مش الاتنين.
-// «بعدين» في أي واحد فيهم بتسكّت الاتنين ٣ أيام.
+// «بعدين» في أي واحد فيهم بتسكّت الاتنين ١٤ يوم.
 const KEY = 'tito_push_snooze_until';
-const DAYS = 3;
+const DAYS = 14;
 const OPEN_FLAG = 'tito:notify-modal-open';
 
 export function notifySnoozed(): boolean {

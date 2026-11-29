@@ -1,4 +1,6 @@
+import { BRAND } from '@/lib/brand';
 import { useEffect, useLayoutEffect } from 'react';
+import { useAuth } from '@/features/profile/useAuth';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
@@ -79,7 +81,7 @@ function PageTitle() {
   const { pathname } = useLocation();
   const { i18n } = useTranslation();
   const ar = !!i18n.language?.startsWith('ar');
-  const shop = 'Tito Studio';
+  const shop = BRAND;
   useEffect(() => {
     if (pathname === '/') {
       document.title = shop;
@@ -88,7 +90,10 @@ function PageTitle() {
     const hit = PAGE_NAMES.find(([re]) => re.test(pathname));
     document.title = `${shop} | ${hit ? (ar ? hit[1] : hit[2]) : ar ? 'الصفحة مش موجودة' : 'Page not found'}`;
   }, [pathname, shop, ar]);
-  return null;
+  const { user, loading } = useAuth();
+  const hit = PAGE_NAMES.find(([re]) => re.test(pathname));
+  const needsH1 = !!hit && (pathname === '/turn' || (!user && !loading && ['/book/group', '/bookings', '/profile'].includes(pathname)));
+  return needsH1 ? <h1 className="sr-only">{ar ? hit![1] : hit![2]}</h1> : null;
 }
 
 function withSuspense(Component: React.ComponentType) {

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { brandName } from '@/lib/brand';
 import { useTranslation } from 'react-i18next';
 import { MessageCircle, MapPin, AlertTriangle, Clock, Star } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -94,7 +95,7 @@ export default function HomePage() {
           ) : (
             <>
               <p className="mt-3 text-xl font-bold tracking-wide text-gold font-latin animate-rise sm:mt-4 sm:text-2xl">
-                {settings.data?.shop_name || 'tito'}
+                {brandName(settings.data?.shop_name)}
               </p>
               {tagline ? <p className="mt-1 text-sm text-cream/70 animate-rise">{tagline}</p> : null}
 
@@ -203,7 +204,7 @@ export default function HomePage() {
           </summary>
           <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{policyText}</p>
         </details>
-        <button type="button" onClick={openHowToBook} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-bark underline-offset-4 hover:underline">
+        <button type="button" onClick={openHowToBook} className="-mb-2 mt-1 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-bark underline-offset-4 hover:underline">
           {ar ? 'خطوات الحجز' : 'How to book'}
         </button>
       </section>
@@ -212,7 +213,7 @@ export default function HomePage() {
 
       <footer className="bg-espresso py-8 text-center text-sm text-cream/40">
         <Logo variant="dark" mark height={40} className="mx-auto opacity-90" />
-        <p className="mt-3 font-latin tracking-wide">{settings.data?.shop_name || 'tito'}</p>
+        <p className="mt-3 font-latin tracking-wide">{brandName(settings.data?.shop_name)}</p>
       </footer>
     </PageShell>
   );

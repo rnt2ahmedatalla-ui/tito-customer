@@ -1,4 +1,5 @@
 import { usePrepayRequired } from '@/features/extras/useExtras';
+import { brandName } from '@/lib/brand';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Copy, Check, Store, Smartphone, Landmark } from 'lucide-react';
@@ -237,7 +238,7 @@ export default function GroupBookingPage() {
   };
 
   const buildMessage = (choice: PayChoice) => {
-    const shopName = settings.data?.shop_name || 'tito';
+    const shopName = brandName(settings.data?.shop_name);
     const lines = picks.map((p) => {
       const s = byId.get(p.serviceId);
       const ex = p.extras

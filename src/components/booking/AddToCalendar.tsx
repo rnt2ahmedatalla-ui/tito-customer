@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { brandName } from '@/lib/brand';
 import { CalendarPlus } from 'lucide-react';
 import { downloadIcs, googleCalendarUrl, isAndroid, isIOS, addToPhoneCalendar, type IcsEvent } from '@/lib/ics';
 import { useSettings } from '@/features/home/useHomeData';
@@ -24,7 +25,7 @@ export function AddToCalendar({
   const { i18n } = useTranslation();
   const isAr = i18n.language?.startsWith('ar');
   const settings = useSettings();
-  const shop = settings.data?.shop_name || 'tito';
+  const shop = brandName(settings.data?.shop_name);
   // مقفول افتراضياً — بيتفتح من إعدادات الأدمن («زرار ضيف للتقويم»)
   const enabled = (settings.data as { show_add_to_calendar?: boolean } | null | undefined)?.show_add_to_calendar === true;
   const event: IcsEvent = {

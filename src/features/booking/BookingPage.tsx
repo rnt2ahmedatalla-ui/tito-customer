@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { brandName } from '@/lib/brand';
 import { GroomRequest } from './GroomRequest';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -237,7 +238,7 @@ export default function BookingPage() {
                     </button>
                     {descText ? (
                       <button type="button" onClick={() => { setDescService(service); try { localStorage.setItem('tito_service_desc_hint', '1'); } catch { /* ignore */ } setDescHintSeen(true); const nx = descSeen.includes(service.id) ? descSeen : [...descSeen, service.id]; setDescSeen(nx); try { localStorage.setItem('tito_service_desc_seen', JSON.stringify(nx)); } catch { /* ignore */ } }}
-                        className={cn('absolute start-1.5 top-1.5 flex items-center justify-center rounded-full bg-gold/20 text-bark hover:bg-gold/40', descSeen.includes(service.id) ? 'size-5' : 'h-5 gap-0.5 px-1.5 text-[9px] font-semibold')} aria-label={i18n.language === 'ar' ? 'تفاصيل الخدمة' : 'Service details'}>
+                        className={cn('absolute start-1.5 top-1.5 flex items-center justify-center rounded-full after:absolute after:-inset-2 after:content-[""] bg-gold/20 text-bark hover:bg-gold/40', descSeen.includes(service.id) ? 'size-5' : 'h-5 gap-0.5 px-1.5 text-[9px] font-semibold')} aria-label={i18n.language === 'ar' ? 'تفاصيل الخدمة' : 'Service details'}>
                         <Info className="size-3" />{descSeen.includes(service.id) ? null : (i18n.language === 'ar' ? 'تفاصيل' : 'Details')}
                       </button>
                     ) : null}
@@ -546,7 +547,7 @@ export default function BookingPage() {
     if (step === 'success' && booking.data && selectedService) {
       const serviceName =
         i18n.language === 'ar' ? selectedService.name_ar : selectedService.name_en;
-      const shopName = settings.data?.shop_name || 'tito';
+      const shopName = brandName(settings.data?.shop_name);
       const dateStr = formatCairoDate(booking.data.start_at, i18n.language);
       const timeStr = formatCairoTime(booking.data.start_at, i18n.language);
       const priceStr = formatEGP(booking.data.price_egp);
@@ -597,7 +598,7 @@ export default function BookingPage() {
         <section>
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h1 className="text-2xl font-bold text-espresso">{t('booking.selectService')}</h1>
-            <Link to="/book/group" className="text-xs font-medium text-bark underline-offset-4 hover:underline">
+            <Link to="/book/group" className="-my-3 inline-block py-3 text-xs font-medium text-bark underline-offset-4 hover:underline">
               {i18n.language === 'ar' ? 'حجز لأكتر من شخص؟' : 'Booking for a group?'}
             </Link>
           </div>

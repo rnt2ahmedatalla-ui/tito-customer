@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 
-const SHARE_TEXT = 'Tito Studio — احجز دورك / Book your slot';
+const SHARE_TEXT = "Tito's Studio — احجز دورك / Book your slot";
 
 function pageShareUrl() {
   if (typeof window === 'undefined') return 'https://tito-customer.vercel.app/';

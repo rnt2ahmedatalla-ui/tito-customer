@@ -77,7 +77,8 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
   const [notifyDone, setNotifyDone] = useState(false);
   const [notifyErr, setNotifyErr] = useState<PushResult | null>(null);
   const [installDone, setInstallDone] = useState(false);
-  const quiet = QUIET.test(location.pathname);
+  // الشيت التلقائي (سياسة/تذكير الإشعارات) بيظهر في الرئيسية بس، مش في نص الحجز ولا باقي الصفحات
+  const quiet = QUIET.test(location.pathname) || location.pathname !== '/';
   const platform = detectPlatform();
 
   // لو الإشعارات اتفعّلت قبل تسجيل الدخول: نسجّل الجهاز أول ما يدخل
@@ -91,12 +92,8 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     } else if (onlyPolicy) {
       setSteps(['policy']);
     } else {
-      const list: Step[] = [];
-      // لو فحص الإشعارات اتأخر منستناش: نعرض الخطوة ومنعطّلش النافذة كلها
-      const on = await withTimeout(pushIsOn(), 2500).catch(() => false);
-      if (pushSupported() && Notification.permission !== 'denied' && !on && !notifySnoozed()) list.push('notify');
-      list.push('policy');
-      setSteps(list);
+      // أول زيارة: خطوات الحجز والسياسة بس. الإشعارات بتتطلب بعد أول حجز (وقتها بتفرق معاه) وبضغطة منه
+      setSteps(['policy']);
     }
     setI(0);
     setNotifyErr(null);
@@ -139,15 +136,24 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
 
   // التثبيت بيتعرض مرة واحدة بس: بعد أول حجز (والزبون مسجّل دخول، فالتطبيق بيفتح بنفس الحساب)
   useEffect(() => {
-    const on = () => {
-      if (installed || isStandalone()) return;
+    const on = async () => {
       try {
         if (localStorage.getItem('tito.install.offered') === '1') return;
+      } catch {
+        /* ignore */
+      }
+      const list: Step[] = [];
+      const pushOn = await withTimeout(pushIsOn(), 2500).catch(() => false);
+      // الإشعارات: لو المتصفح بيدعمها ولسه مفعّلهاش ومش مرفوضة. على الآيفون بتحتاج التطبيق المثبّت الأول
+      if (pushSupported() && Notification.permission !== 'denied' && !pushOn && !notifySnoozed()) list.push('notify');
+      if (!installed && !isStandalone()) list.push('install');
+      if (!list.length) return;
+      try {
         localStorage.setItem('tito.install.offered', '1');
       } catch {
         /* ignore */
       }
-      setSteps(['install']);
+      setSteps(list);
       setI(0);
       setOpen(true);
     };
@@ -216,9 +222,11 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     setNotifyErr(null);
     try {
       const r = await preparePushDetailed(ar ? 'ar' : 'en', !!user);
-      setNotifyDone(r === 'ok');
-      if (r === 'ok') window.setTimeout(next, 700);
-      else setNotifyErr(r);
+      // نتأكد فعلاً إن الجهاز اتسجّل قبل ما نقول «اشتغلت»
+      const ok = r === 'ok' && (await withTimeout(pushIsOn(), 4000).catch(() => false));
+      setNotifyDone(ok);
+      if (ok) window.setTimeout(next, 700);
+      else setNotifyErr(r === 'ok' ? 'error' : r);
     } finally {
       setBusy(false);
     }
