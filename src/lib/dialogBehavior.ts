@@ -62,7 +62,7 @@ export function useDialogBehavior(open: boolean, onClose: () => void, root: RefO
     const entry: Entry = { id: ++seq, dismissible, pushed: false, popped: false, root, close: () => closeRef.current() };
     stack.push(entry);
     const prevFocus = document.activeElement as HTMLElement | null;
-    if (lockCount === 0) { lockPrev = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
+    if (lockCount === 0) { const de = document.documentElement; if (window.innerWidth > de.clientWidth) de.classList.add('lock-gutter'); lockPrev = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     lockCount += 1;
     if (dismissible) {
       try { history.pushState({ ...(history.state ?? {}), __dlg: entry.id }, ''); entry.pushed = true; } catch { /* ignore */ }
@@ -76,7 +76,7 @@ export function useDialogBehavior(open: boolean, onClose: () => void, root: RefO
       const i = stack.indexOf(entry);
       if (i >= 0) stack.splice(i, 1);
       lockCount = Math.max(0, lockCount - 1);
-      if (lockCount === 0) document.body.style.overflow = lockPrev;
+      if (lockCount === 0) { document.body.style.overflow = lockPrev; document.documentElement.classList.remove('lock-gutter'); }
       if (entry.pushed && !entry.popped && (history.state as { __dlg?: number } | null)?.__dlg === entry.id) {
         ignorePop += 1;
         history.back();
