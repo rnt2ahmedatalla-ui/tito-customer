@@ -13,7 +13,7 @@ export function isSafeUrl(url: string): boolean {
 
 /** Normalize Egyptian mobile to international digits for wa.me */
 export function toWhatsAppDigits(phone: string): string | null {
-  let cleaned = phone.replace(/\D/g, '');
+  const cleaned = phone.replace(/\D/g, '');
   if (!cleaned) return null;
   if (cleaned.startsWith('20') && cleaned.length === 12) return cleaned;
   if (EGYPT_MOBILE_RE.test(cleaned)) return `20${cleaned.slice(1)}`;

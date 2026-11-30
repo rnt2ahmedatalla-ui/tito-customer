@@ -106,7 +106,7 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     if (seen || quiet || !ready) return;
     const id = window.setTimeout(() => void start(false), 900);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [seen, quiet, ready]);
 
   // اللي منزّل التطبيق ومفعّلش الإشعارات: نفكّره كل مرة يفتح التطبيق (مرة في كل فتحة)
@@ -132,7 +132,7 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
       alive = false;
       window.clearTimeout(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [seen, quiet]);
 
   // التثبيت بيتعرض مرة واحدة بس: بعد أول حجز (والزبون مسجّل دخول، فالتطبيق بيفتح بنفس الحساب)
@@ -166,7 +166,7 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
     const on = () => void start(true);
     window.addEventListener(OPEN_EVENT, on);
     return () => window.removeEventListener(OPEN_EVENT, on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   useEffect(() => {
