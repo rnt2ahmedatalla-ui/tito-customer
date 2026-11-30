@@ -17,6 +17,7 @@ import { formatCairoTime } from '@/lib/time';
 import { buildWhatsAppUrl } from '@/lib/urls';
 import { instapayLink } from '@/lib/payLinks';
 import { extractErrorCode } from '@/lib/errors';
+import { isMissingFunction } from '@/lib/rpcMissing';
 import { ProfileModal } from '@/components/layout/ProfileModal';
 import { ServiceCard } from '@/components/booking/ServiceCard';
 import { ExtraCard } from '@/components/booking/ExtraCard';
@@ -276,8 +277,71 @@ export default function GroupBookingPage() {
     setErrorDetail(null);
     const created: string[] = [];
     let failedIdx = -1;
+    const payAtShop = activeMethod === 'shop';
+    const finishOk = () => {
+      const url = buildWhatsAppUrl(settings.data?.shop_whatsapp ?? '', buildMessage(activeMethod));
+      setResult({ method: activeMethod, waUrl: url });
+      void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      void queryClient.invalidateQueries({ queryKey: ['slots'] });
+      void queryClient.invalidateQueries({ queryKey: ['next_slot'] });
+      setStep('done');
+      // مش كل المتصفحات بتسمح بفتح واتساب تلقائي بعد عملية async، فالزرار في صفحة النجاح هو الأساس
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    };
+    const showError = (e: unknown, idx: number) => {
+      void queryClient.invalidateQueries({ queryKey: ['group-slots'] });
+      void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      const base = friendlyError(e);
+      setError(
+        idx >= 0 && extractErrorCode(e) === 'SLOT_TAKEN'
+          ? `${base} (${isAr ? `الشخص ${idx + 1}` : `Person ${idx + 1}`})`
+          : base,
+      );
+      const raw = (e as { message?: string } | null)?.message;
+      setErrorDetail(raw && extractErrorCode(e) === 'UNKNOWN' ? String(raw).slice(0, 200) : null);
+    };
+
+    // v127: الحجز كله في خطوة واحدة على السيرفر (يا كله يتسجل يا ولا حاجة).
+    // لو الدالة لسه مش متركبة في قاعدة البيانات، نرجع للطريقة القديمة تحت.
     try {
-      const payAtShop = activeMethod === 'shop';
+      const items = picks.map((p) => {
+        const st = resolveStaff(p);
+        return {
+          service_id: p.serviceId,
+          start_at: p.slot ?? null,
+          extra_ids: p.extras,
+          use_staff: !!st,
+          staff_id: st && st !== 'any' ? st : null,
+        };
+      });
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
+        f: string,
+        a: Record<string, unknown>,
+      ) => PromiseLike<{ error: { code?: string; message?: string; hint?: string } | null }>;
+      const { error: ae } = await rpc('create_bookings_atomic', {
+        p_items: items,
+        p_pay_at_shop: payAtShop,
+        p_method: payAtShop ? null : activeMethod,
+      });
+      if (!ae) {
+        finishOk();
+        setBusy(false);
+        return;
+      }
+      if (!isMissingFunction(ae)) {
+        const m = /idx:(\d+)/.exec(ae.hint ?? '');
+        showError(ae, m ? Number(m[1]) : -1);
+        setBusy(false);
+        return;
+      }
+    } catch (e) {
+      // مشكلة شبكة: منرجعش للطريقة القديمة عشان لو الطلب وصل فعلاً مايتكررش الحجز
+      showError(e, -1);
+      setBusy(false);
+      return;
+    }
+
+    try {
       for (let pi = 0; pi < picks.length; pi++) {
         failedIdx = pi;
         const p = picks[pi] as Pick;
@@ -311,21 +375,13 @@ export default function GroupBookingPage() {
         });
         if (e) throw e;
       }
-      const url = buildWhatsAppUrl(settings.data?.shop_whatsapp ?? '', buildMessage(activeMethod));
-      setResult({ method: activeMethod, waUrl: url });
-      void queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      void queryClient.invalidateQueries({ queryKey: ['slots'] });
-      void queryClient.invalidateQueries({ queryKey: ['next_slot'] });
-      setStep('done');
-      // مش كل المتصفحات بتسمح بفتح واتساب تلقائي بعد عملية async، فالزرار في صفحة النجاح هو الأساس
-      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      finishOk();
     } catch (e) {
       let cancelFailed = 0;
       for (const id of created) {
         const r = await Promise.resolve(supabase.rpc('customer_cancel_booking', { p_booking_id: id })).catch(() => ({ error: { message: 'x' } }));
         if (r.error) cancelFailed += 1;
       }
-      // المواعيد المعروضة ممكن تكون قديمة، فنحدّثها
       void queryClient.invalidateQueries({ queryKey: ['group-slots'] });
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
       if (cancelFailed > 0) {
@@ -336,15 +392,7 @@ export default function GroupBookingPage() {
         );
         return;
       }
-      const base = friendlyError(e);
-      setError(
-        failedIdx >= 0 && extractErrorCode(e) === 'SLOT_TAKEN'
-          ? `${base} (${isAr ? `الشخص ${failedIdx + 1}` : `Person ${failedIdx + 1}`})`
-          : base,
-      );
-      // السبب الحقيقي من قاعدة البيانات، عشان لو حصلت مشكلة نعرف نصلحها بسرعة
-      const raw = (e as { message?: string } | null)?.message;
-      setErrorDetail(raw && extractErrorCode(e) === 'UNKNOWN' ? String(raw).slice(0, 200) : null);
+      showError(e, failedIdx);
     } finally {
       setBusy(false);
     }
