@@ -1,5 +1,5 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v8';
+const CACHE_NAME = 'tito-static-v9';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
@@ -47,8 +47,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for JS/CSS so deploys replace old bundles immediately
-  if (request.destination === 'script' || request.destination === 'style') {
+  // Network-first for JS/CSS and the install manifest so deploys (and the install name) replace old copies immediately
+  if (request.destination === 'script' || request.destination === 'style' || url.pathname.endsWith('/manifest.webmanifest')) {
     event.respondWith(
       fetch(request)
         .then((response) => {
