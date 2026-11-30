@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportError } from '@/lib/errorReport';
 import i18n from '@/i18n';
 import { Button } from '@/components/ui/Button';
 
@@ -39,6 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, _info: ErrorInfo) {
     // لو السبب إن الموقع اتحدّث والتليفون لسه ماسك النسخة القديمة، نعمل تحديث تلقائي مرة واحدة
     if (CHUNK_RE.test(error?.message ?? '')) reloadOnceForNewVersion();
+    else reportError(error, 'crash');
   }
 
   render() {

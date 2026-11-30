@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GoogleReviewNudge } from '@/features/growth/GoogleReviewNudge';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -95,6 +96,7 @@ export default function ReviewPage() {
       <PageShell>
         <h1 className="text-2xl font-bold text-espresso">{t('rate.title')}</h1>
         <p className="mt-6 text-lg text-espresso">{t('rate.thanks')}</p>
+        <GoogleReviewNudge rating={rating} />
         <Link to="/" className="mt-6 inline-flex">
           <Button>{t('nav.home')}</Button>
         </Link>

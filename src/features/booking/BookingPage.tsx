@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { offpeakPct, useGrowthFlags } from '@/features/growth/useGrowth';
 import { brandName } from '@/lib/brand';
 import { GroomRequest } from './GroomRequest';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
@@ -256,7 +257,10 @@ export default function BookingPage() {
   const priceMayVary =
     anyStaff &&
     eligibleStaff.some((m) => staffServices.some((r) => r.staff_id === m.id && r.price_egp != null && wantedIds.includes(r.service_id)));
-  const orderTotal = Math.max(0, orderSubtotal - (coupon?.discount ?? 0));
+  const offFlags = useGrowthFlags().data;
+  const offPct = slot && (!coupon || offFlags?.offpeak_with_coupon) ? offpeakPct(offFlags, slot, serviceId) : 0;
+  const offDiscount = offPct > 0 ? Math.round((orderSubtotal * offPct) / 100) : 0;
+  const orderTotal = Math.max(0, orderSubtotal - (coupon?.discount ?? 0) - offDiscount);
   // المنتجات اللي هياخدها معاه (بتتحسب مع السعر وتتدفع في المحل)
   const chosenProducts = parseProductsParam(params.get('prods'));
   const prodPick = useChosenProducts(chosenProducts);
@@ -820,6 +824,7 @@ export default function BookingPage() {
                 isError={slots.isError}
                 errorDetail={slots.error ? String((slots.error as { message?: string }).message ?? slots.error).slice(0, 220) : undefined}
                 onRetry={() => slots.refetch()}
+                discountOf={offFlags?.offpeak_enabled && offFlags.offpeak_badge ? (s) => offpeakPct(offFlags, s, serviceId) : undefined}
               />
               {!slots.isLoading && !slots.isError ? (
                 <NoTimeHelp
@@ -885,6 +890,12 @@ export default function BookingPage() {
                 <span className="font-latin font-medium sm:text-end">{formatEGP(l.total)}</span>
               </div>
             ))}
+            {offDiscount > 0 ? (
+              <div className="flex items-center justify-between gap-3 text-sm text-success">
+                <span>{i18n.language === 'ar' ? `خصم الوقت الهادي ${offPct}٪` : `Off-peak ${offPct}% off`}</span>
+                <span className="font-latin">− {formatEGP(offDiscount)}</span>
+              </div>
+            ) : null}
             {coupon ? (
               <div className="flex items-center justify-between gap-3 text-sm text-success">
                 <span>{i18n.language === 'ar' ? 'الخصم' : 'Discount'}</span>

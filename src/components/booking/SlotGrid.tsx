@@ -12,9 +12,11 @@ interface SlotGridProps {
   isError: boolean;
   errorDetail?: string;
   onRetry: () => void;
+  /** خصم الأوقات الهادية (٪) لكل ميعاد — 0 يعني مفيش */
+  discountOf?: (slot: string) => number;
 }
 
-export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, errorDetail, onRetry }: SlotGridProps) {
+export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, errorDetail, onRetry, discountOf }: SlotGridProps) {
   const { t, i18n } = useTranslation();
 
   if (isLoading) {
@@ -54,6 +56,7 @@ export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, er
     >
       {slots.map((slot) => {
         const isSelected = selectedSlot === slot;
+        const off = discountOf?.(slot) ?? 0;
         return (
           <button
             key={slot}
@@ -62,12 +65,17 @@ export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, er
             aria-selected={isSelected}
             onClick={() => onSelect(slot)}
             className={cn(
-              'min-h-11 rounded-btn border px-1 text-sm font-semibold font-latin transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand',
+              'relative min-h-11 rounded-btn border px-1 text-sm font-semibold font-latin transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2',
               isSelected ? 'border-gold bg-gold text-espresso' : 'border-default bg-cream text-espresso hover:border-gold',
             )}
           >
             {formatCairoTime(slot, i18n.language)}
+            {off > 0 ? (
+              <span className="absolute -top-2 end-1 rounded-full bg-success px-1.5 text-[10px] font-bold leading-4 text-white shadow-sm">
+                -{off}%
+              </span>
+            ) : null}
           </button>
         );
       })}

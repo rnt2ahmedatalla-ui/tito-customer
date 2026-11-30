@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HomeGrowth } from '@/features/growth/HomeGrowth';
 import { Link } from 'react-router-dom';
 import { brandName } from '@/lib/brand';
 import { useTranslation } from 'react-i18next';
@@ -180,6 +181,7 @@ export default function HomePage() {
 
       <ServicesProductsSection />
       <OffersSection />
+      <HomeGrowth />
       <DiscoverSection />
       <ConnectSection />
 

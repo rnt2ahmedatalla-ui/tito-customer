@@ -157,6 +157,8 @@ export function NotificationDetailHost() {
     action = { label: L('احجزه دلوقتي', 'Reserve it now'), path: r?.product_id ? `/products/${r.product_id}` : '/products' };
   } else if (entity === 'swap' && eid && n.kind === 'swap_request') {
     related = <SwapRespond swapId={eid} onDone={close} />;
+  } else if (entity === 'gift') {
+    action = { label: L('هداياي', 'My gifts'), path: '/gifts' };
   } else if (entity === 'customer_photo') {
     action = { label: L('شوف شغلنا', 'See our work'), path: '/gallery' };
   } else if (entity === 'waitlist' && n.kind === 'waitlist_offer') {

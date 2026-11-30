@@ -7,6 +7,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ShareAndQr } from '@/components/share/ShareAndQr';
+import { GoogleReviewNudge } from '@/features/growth/GoogleReviewNudge';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/cn';
 
@@ -111,6 +112,7 @@ export default function RatePage() {
                 ? t('rate.notReady')
                 : t('rate.missing')}
           </p>
+          {status === 'done' ? <GoogleReviewNudge rating={rating || Number(view?.rating ?? 0)} /> : null}
           {status === 'done' ? <ShareAndQr /> : null}
         </div>
       )}

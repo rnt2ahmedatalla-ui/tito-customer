@@ -22,6 +22,10 @@ const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 const NotFoundPage = lazy(() => import('@/features/NotFoundPage'));
 const GalleryPage = lazy(() => import('@/features/gallery/GalleryPage'));
 const QueueScreenPage = lazy(() => import('@/features/screen/QueueScreenPage'));
+const GiftsPage = lazy(() => import('@/features/growth/GiftsPage'));
+const GiftViewPage = lazy(() => import('@/features/growth/GiftViewPage'));
+const StylesList = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StylesList })));
+const StyleDetail = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StyleDetail })));
 const TurnScreenPage = lazy(() => import('@/features/screen/TurnScreenPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
@@ -123,6 +127,10 @@ const router = createBrowserRouter(
     { path: '/products/:id', element: withSuspense(ProductOrderPage) },
     { path: '/profile', element: withSuspense(ProfilePage) },
     { path: '/gallery', element: withSuspense(GalleryPage) },
+    { path: '/gifts', element: withSuspense(GiftsPage) },
+    { path: '/gift/:code', element: withSuspense(GiftViewPage) },
+    { path: '/styles', element: withSuspense(StylesList) },
+    { path: '/styles/:slug', element: withSuspense(StyleDetail) },
     { path: '/screen/:token', element: withSuspense(QueueScreenPage) },
     { path: '/turn', element: withSuspense(TurnScreenPage) },
     { path: '/turn/:id', element: withSuspense(TurnScreenPage) },
