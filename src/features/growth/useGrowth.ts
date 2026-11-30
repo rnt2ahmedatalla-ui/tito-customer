@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
+import type { OffRule } from './offpeak';
+export { offpeakPct, type OffRule } from './offpeak';
 
 export function useL() {
   const { i18n } = useTranslation();
@@ -13,7 +15,6 @@ export const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?:
 export const from = (t: string) => (supabase as any).from(t);
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-export type OffRule = { on?: boolean; days?: number[]; from?: string; to?: string; pct?: number; services?: string[] };
 export type GrowthFlags = {
   greview_enabled: boolean; greview_url: string; greview_min_stars: number; greview_text_ar: string; greview_text_en: string;
   gift_enabled: boolean; gift_online: boolean; gift_amounts: number[]; gift_custom: boolean; gift_min: number; gift_max: number; gift_valid_days: number; gift_note_ar: string; gift_note_en: string;
@@ -33,23 +34,6 @@ export function useGrowthFlags() {
       return (data ?? null) as GrowthFlags | null;
     },
   });
-}
-
-/** نفس حساب قاعدة البيانات (offpeak_pct) عشان نعرض الخصم على المواعيد — القاعدة هي اللي بتطبّقه فعلياً */
-export function offpeakPct(flags: GrowthFlags | null | undefined, startIso: string, serviceId?: string | null): number {
-  if (!flags?.offpeak_enabled) return 0;
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(startIso));
-  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.find((p) => p.type === 'weekday')?.value ?? '');
-  const hm = `${parts.find((p) => p.type === 'hour')?.value ?? '00'}:${parts.find((p) => p.type === 'minute')?.value ?? '00'}`;
-  let best = 0;
-  for (const r of flags.offpeak_rules ?? []) {
-    if (r.on === false) continue;
-    if (r.days?.length && !r.days.includes(wd)) continue;
-    if (hm < (r.from || '00:00') || hm >= (r.to || '23:59')) continue;
-    if (r.services?.length && serviceId && !r.services.includes(serviceId)) continue;
-    best = Math.max(best, Math.min(50, Math.max(0, Number(r.pct) || 0)));
-  }
-  return best;
 }
 
 export type StyleRow = { id: string; slug: string; title_ar: string; title_en: string | null; desc_ar: string | null; desc_en: string | null; service_id: string | null; price_from: number | null; photo_ids: string[]; sort: number };

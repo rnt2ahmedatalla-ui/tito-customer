@@ -91,25 +91,31 @@ export function StyleDetail() {
   const bookTo = s.service_id ? `/book?service=${s.service_id}&step=datetime` : '/book';
   return (
     <PageShell withActionBar>
-      <div className="overflow-hidden rounded-card bg-sand">
-        {shown ? <img src={galleryUrl(shown.full_path || shown.thumb_path)} alt={title} className="aspect-[4/5] w-full object-cover" /> : <div className="aspect-[4/5]" />}
-      </div>
-      {s.photos.length > 1 ? (
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-          {s.photos.map((ph, k) => (
-            <button key={ph.id} type="button" onClick={() => setI(k)} className={`size-16 shrink-0 overflow-hidden rounded-btn ring-2 ${k === i ? 'ring-gold' : 'ring-transparent'}`}>
-              <img src={galleryUrl(ph.thumb_path)} alt="" loading="lazy" className="size-full object-cover" />
-            </button>
-          ))}
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <div>
+          <div className="overflow-hidden rounded-card bg-sand">
+            {shown ? <img src={galleryUrl(shown.full_path || shown.thumb_path)} alt={title} className="aspect-square w-full object-cover md:aspect-[4/5] md:max-h-[72vh]" /> : <div className="aspect-square md:aspect-[4/5]" />}
+          </div>
+          {s.photos.length > 1 ? (
+            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+              {s.photos.map((ph, k) => (
+                <button key={ph.id} type="button" aria-label={`${k + 1}`} onClick={() => setI(k)} className={`size-16 shrink-0 overflow-hidden rounded-btn ring-2 ${k === i ? 'ring-gold' : 'ring-transparent'}`}>
+                  <img src={galleryUrl(ph.thumb_path)} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      <h1 className="mt-4 text-2xl font-bold text-espresso">{title}</h1>
-      {p != null ? <p className="mt-1 font-latin text-lg font-semibold text-bark">{L('يبدأ من ', 'From ')}{formatEGP(Number(p))}</p> : null}
-      {desc ? <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{desc}</p> : null}
-      <div className="sticky bottom-20 z-10 mt-6 sm:bottom-4">
-        <Link to={bookTo}><Button fullWidth size="lg" className="shadow-warm-raised">{L('احجز القصّة دي', 'Book this style')}</Button></Link>
+        <div className="md:sticky md:top-24">
+          <h1 className="mt-4 text-2xl font-bold text-espresso md:mt-0 md:text-3xl">{title}</h1>
+          {p != null ? <p className="mt-1 font-latin text-lg font-semibold text-bark">{L('يبدأ من ', 'From ')}{formatEGP(Number(p))}</p> : null}
+          {desc ? <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{desc}</p> : null}
+          <div className="mt-6">
+            <Link to={bookTo} className="block"><Button fullWidth size="lg" className="shadow-warm-raised">{L('احجز القصّة دي', 'Book this style')}</Button></Link>
+          </div>
+          <Link to="/styles" className="mb-4 mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-bark underline-offset-4 hover:underline">{L('كل القصّات', 'All styles')}</Link>
+        </div>
       </div>
-      <Link to="/styles" className="mt-4 inline-flex text-sm font-semibold text-bark underline-offset-4 hover:underline">{L('كل القصّات', 'All styles')}</Link>
     </PageShell>
   );
 }

@@ -72,7 +72,7 @@ export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, er
           >
             {formatCairoTime(slot, i18n.language)}
             {off > 0 ? (
-              <span className="absolute -top-2 end-1 rounded-full bg-success px-1.5 text-[10px] font-bold leading-4 text-white shadow-sm">
+              <span dir="ltr" className="absolute -top-2 end-1 rounded-full bg-success px-1.5 text-[10px] font-bold leading-4 text-white shadow-sm">
                 -{off}%
               </span>
             ) : null}
