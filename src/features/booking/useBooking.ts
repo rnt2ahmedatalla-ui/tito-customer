@@ -159,6 +159,11 @@ export function useCreateBooking() {
           p_coupon: nullableArg(coupon),
         });
         if (error) throw error;
+        // خصم واحد بس للحجز: لو الخصم التلقائي أحسن، الكوبون مش بيتستخدم (ومبيتحرقش)
+        const chk = await supabase.from('bookings').select('coupon_code').eq('id', data as string).maybeSingle();
+        if (!chk.error && chk.data && !chk.data.coupon_code) {
+          toast.info(t('errors.DISCOUNT_COUPON_SKIPPED'));
+        }
         return data as string;
       }
       const { data, error } = await supabase.rpc('create_booking', {

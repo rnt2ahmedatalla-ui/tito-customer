@@ -197,7 +197,14 @@ export default function BookingsPage() {
       toast.success(i18n.language === 'ar' ? `اتخصم ${r.discount} جنيه من حجزك بـ ${r.points} نقطة` : `${r.discount} EGP off for ${r.points} points`);
       void queryClientMain.invalidateQueries();
     },
-    onError: () => toast.error(i18n.language === 'ar' ? 'مقدرناش نستخدم النقاط، حاول تاني' : 'Could not use points, try again'),
+    onError: (e) => {
+      const m = String((e as { message?: string })?.message ?? '');
+      if (/DISCOUNT_ALREADY_BETTER/.test(m)) {
+        toast.info(i18n.language === 'ar' ? 'حجزك عليه خصم أحسن من النقاط، فالنقاط متخصمتش' : 'Your booking already has a better discount, so no points were spent');
+        return;
+      }
+      toast.error(i18n.language === 'ar' ? 'مقدرناش نستخدم النقاط، حاول تاني' : 'Could not use points, try again');
+    },
   });
   const settings = useSettings();
   const cancelBooking = useCancelBooking();

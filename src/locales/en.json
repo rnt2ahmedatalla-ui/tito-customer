@@ -190,6 +190,7 @@
     "PREPAY_REQUIRED": "Prepayment is required for this booking",
     "COUPON_INVALID": "This coupon is not valid for you",
     "COUPON_USED": "This coupon was already used",
+    "DISCOUNT_COUPON_SKIPPED": "Your booking already has a better automatic discount, so the coupon was not used and is still yours. One discount per booking",
     "COUPON_GAP": "You can’t use coupons on two bookings within 48 hours — you can still book without a coupon",
     "DAY_FULL": "This day is fully booked — please pick another day"
   },
