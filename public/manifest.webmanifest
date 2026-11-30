@@ -1,7 +1,7 @@
 {
-  "name": "tito — احجز دورك",
-  "short_name": "tito",
-  "description": "احجز دورك في tito — صالون حلاقة فاخر",
+  "name": "Tito's Studio",
+  "short_name": "Tito's Studio",
+  "description": "Tito's Studio — صالون حلاقة فاخر. احجز معادك في ثواني.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -19,32 +19,37 @@ export function CatIcon({ icon, className }: { icon: string | null | undefined; 
 }
 
 /** كارت منتج (شبكة المتجر والشريط الأفقي في الرئيسية) */
-export function ProductCard({ p, bookingId, className, style }: { p: StoreProduct; bookingId?: string | null; className?: string; style?: React.CSSProperties }) {
+export function ProductCard({ p, bookingId, className, style, catLabel }: { p: StoreProduct; bookingId?: string | null; className?: string; style?: React.CSSProperties; catLabel?: string | null }) {
   const { ar, L } = useLang();
   const src = productImg(p.thumb_path || p.image_path);
   return (
     <Link
       to={`/products/${p.id}${bookingId ? `?booking=${bookingId}` : ''}`}
       style={style}
-      className={cn('group flex flex-col overflow-hidden rounded-card border border-default bg-white p-1.5 shadow-warm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-brand hover:-translate-y-0.5 hover:border-gold/50 active:scale-[0.97]', className)}
+      className={cn('group relative flex flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-[0_1px_0_rgba(52,26,14,0.04),0_10px_30px_-18px_rgba(52,26,14,0.45)] ring-1 ring-bark/10 transition-[box-shadow,transform] duration-300 ease-brand hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgba(52,26,14,0.55)] active:scale-[0.98]', className)}
     >
-      <div className="relative aspect-square overflow-hidden rounded-[0.9rem] bg-[#f7f2ea]">
+      {/* المسرح: إضاءة ناعمة ورا المنتج، والصورة بتقعد في النص بظل خفيف (أي صورة، بخلفية أو من غير) */}
+      <div className="relative aspect-[4/5] overflow-hidden bg-[radial-gradient(120%_80%_at_50%_15%,#fffdf9_0%,#f6efe4_55%,#eadfcd_100%)]">
+        <div aria-hidden className="absolute inset-x-6 bottom-5 h-3 rounded-[50%] bg-espresso/15 blur-md transition-transform duration-500 group-hover:scale-x-90" />
         {src ? (
-          <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-contain p-2 mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.06]" />
+          <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] rounded-xl object-contain mix-blend-multiply transition-transform duration-500 ease-brand group-hover:-translate-y-1 group-hover:scale-[1.04]" />
         ) : (
-          <Package className="absolute inset-0 m-auto size-8 text-gold/50" aria-hidden />
+          <Package className="absolute inset-0 m-auto size-10 text-gold/50" aria-hidden />
         )}
         {!p.in_stock ? (
-          <span className="absolute inset-x-0 bottom-0 bg-espresso/85 py-0.5 text-center text-[10px] font-semibold text-cream">{L('خلص — اطلبه', 'Sold out')}</span>
+          <span className="absolute start-2.5 top-2.5 rounded-pill bg-espresso/90 px-2.5 py-1 text-[10.5px] font-semibold text-cream backdrop-blur">{L('خلص — اطلبه', 'Sold out')}</span>
         ) : p.is_featured ? (
-          <span className="absolute start-1.5 top-1.5 rounded-pill bg-gold px-1.5 py-px text-[10px] font-bold text-espresso">{L('مميّز', 'Top')}</span>
+          <span className="absolute start-2.5 top-2.5 rounded-pill bg-espresso px-2.5 py-1 text-[10.5px] font-bold text-gold">{L('★ الأكثر طلبًا', '★ Bestseller')}</span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col px-1 pb-0.5 pt-1.5">
-        <p className="line-clamp-2 text-[12.5px] font-semibold leading-tight text-espresso">{pName(p, ar)}</p>
-        <div className="mt-auto flex items-center justify-between gap-1 pt-1.5">
-          <p className="font-latin text-[13px] font-bold text-bark">{Math.round(Number(p.price_egp))} <span className="text-[10px] font-semibold">{ar ? 'ج' : 'EGP'}</span></p>
-          <span className="flex size-6 items-center justify-center rounded-full bg-gold text-sm font-bold leading-none text-espresso transition-transform duration-300 group-hover:scale-110" aria-hidden>+</span>
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
+        {catLabel ? <p className="truncate text-[11px] font-semibold text-gold">{catLabel}</p> : null}
+        <p className="line-clamp-2 text-[14px] font-bold leading-snug text-espresso">{pName(p, ar)}</p>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+          <p className="font-latin text-lg font-extrabold leading-none text-espresso">{Math.round(Number(p.price_egp))}<span className="ms-1 text-[11px] font-semibold text-bark">{ar ? 'ج' : 'EGP'}</span></p>
+          <span className="inline-flex h-8 items-center gap-1 rounded-pill bg-espresso px-3 text-[11.5px] font-bold text-gold transition-colors duration-300 group-hover:bg-gold group-hover:text-espresso" aria-hidden>
+            {p.in_stock ? L('اطلب', 'Add') : L('بلّغني', 'Notify')}
+          </span>
         </div>
       </div>
     </Link>
