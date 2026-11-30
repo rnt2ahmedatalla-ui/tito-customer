@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
 const SHARE_TEXT = "Tito's Studio — احجز دورك / Book your slot";
 
 function pageShareUrl() {
-  if (typeof window === 'undefined') return 'https://tito-customer.vercel.app/';
+  if (typeof window === 'undefined') return 'https://tito-customer.pages.dev/';
   const base = import.meta.env.BASE_URL || '/';
   const url = new URL(base, window.location.origin);
   return url.href.endsWith('/') ? url.href : `${url.href}/`;
