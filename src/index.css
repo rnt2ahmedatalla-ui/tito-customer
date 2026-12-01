@@ -268,3 +268,10 @@ html.lite .stagger > * { animation: none !important; }
 
 /* boot guard probe: لو ملف الستايل اتحمّل صح الكلاس ده بيخلي العنصر مخفي */
 .tito-boot-probe { display: none !important; }
+
+/* الوضع الليلي: صورة المنتج تفضل واضحة على قاعدة فاتحة بدل ما الـ multiply يغمّقها */
+html.dark .product-photo {
+  mix-blend-mode: normal;
+  background: radial-gradient(120% 80% at 50% 15%, #fffdf9 0%, #f6efe4 55%, #eadfcd 100%);
+  padding: 6px;
+}
