@@ -74,7 +74,7 @@ function Pic({ photo, name }: { photo: string | null; name?: string }) {
     : <Logo mark height={48} className="size-12 shrink-0 rounded-full" />;
 }
 
-const CARD = 'group relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-[#4a2a17] to-[#2b1409] px-3 py-2.5 pe-11 shadow-warm-raised transition-transform active:scale-[0.985]';
+const CARD = 'keep-light-tokens group relative flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-[#4a2a17] to-[#2b1409] px-3 py-2.5 pe-11 shadow-warm-raised transition-transform active:scale-[0.985]';
 
 /** A و B و C: بدائل لكارت «وحشتنا» + «زي آخر مرة» (بدون تكرار كلام) */
 export function HomeRebook({ variant }: { variant: 'A' | 'B' | 'C' }) {

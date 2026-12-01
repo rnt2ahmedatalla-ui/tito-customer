@@ -165,12 +165,12 @@ export function InactiveBanner() {
   if (d.last_service_id && d.last_staff_id) q.set('staff', d.last_staff_id);
   const to = d.last_service_id ? `/book?${q.toString()}` : '/book';
   return (
-    <div className="animate-rise flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-gradient-to-br from-[#4a2a17] to-[#2b1409] px-3.5 py-2 shadow-warm-raised">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-cream">
+    <div className="keep-light-tokens animate-rise flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-gold/40 bg-gradient-to-br from-[#4a2a17] to-[#2b1409] px-3.5 py-2.5 shadow-warm-raised">
+      <div className="min-w-[10rem] flex-1">
+        <p className="text-sm font-bold leading-snug text-cream">
           {isAr ? `وحشتنا! عدّى ${d.days_since} يوم ✂️` : `We miss you! ${d.days_since} days ✂️`}
         </p>
-        <p className="truncate text-[11px] text-cream/65">{isAr ? 'على آخر حلاقة. احجز في ثواني' : 'Since your last cut. Book in seconds'}</p>
+        <p className="text-[11px] leading-snug text-cream/70">{isAr ? 'على آخر حلاقة. احجز في ثواني' : 'Since your last cut. Book in seconds'}</p>
       </div>
       <Link to={to} className="shrink-0 rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-espresso transition-transform active:scale-95">
         {isAr ? 'احجز نفس الحلاقة' : 'Book same again'}
