@@ -5,13 +5,20 @@ import { supabase } from '@/lib/supabase';
 const APP = 'customer';
 const seen = new Set<string>();
 let sent = 0;
-const IGNORE = /ResizeObserver loop|Non-Error promise rejection|AbortError|The user aborted|Load failed|Failed to fetch|NetworkError|top-level await|chrome-extension:|moz-extension:|safari-extension:/i;
+/** الضجيج (انتقالات الـview، ريسايز، إلغاءات) بيتسجل في السجل وبس، والسيرفر هو اللي بيقرر يبعت إشعار ولا لأ */
+const DROP = /chrome-extension:|moz-extension:|safari-extension:|\[object Object\]/i;
+let lastResize = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => { lastResize = Date.now(); }, { passive: true });
+}
 
 export function reportError(err: unknown, where?: string) {
   try {
     const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : JSON.stringify(err ?? 'unknown'));
-    const msg = (where ? `[${where}] ` : '') + (e.message || String(e)).slice(0, 480);
-    if (IGNORE.test(msg) || IGNORE.test(e.stack ?? '')) return;
+    const nearResize = Date.now() - lastResize < 800;
+    const tag = where ?? (nearResize ? 'viewport' : undefined);
+    const msg = (tag ? `[${tag}] ` : '') + (e.message || String(e)).slice(0, 480);
+    if (DROP.test(msg)) return;
     if (seen.has(msg) || sent >= 10) return;
     seen.add(msg);
     sent += 1;
