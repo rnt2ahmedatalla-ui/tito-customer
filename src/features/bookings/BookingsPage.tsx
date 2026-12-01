@@ -183,8 +183,8 @@ export default function BookingsPage() {
   const pointsText = !loyalty
     ? ''
     : i18n.language === 'ar'
-      ? `بتكسب ${loyalty.points_per_100_egp} نقطة على كل 100 جنيه بعد ما الحجز يكتمل. كل نقطة بـ ${loyalty.egp_per_point} جنيه خصم (أقل استبدال ${loyalty.min_redeem_points} نقطة).`
-      : `Earn ${loyalty.points_per_100_egp} points per 100 EGP once a booking completes. Each point is worth ${loyalty.egp_per_point} EGP (min ${loyalty.min_redeem_points} points).`;
+      ? `بتكسب ${loyalty.points_per_100_egp} نقطة على كل 100 جنيه بعد ما الحجز يكتمل. كل نقطة بـ ${loyalty.egp_per_point} جنيه خصم (أقل استبدال ${loyalty.min_redeem_points} نقطة). النقاط بتتحسب من تاريخ تفعيلها، مش من الزيارات القديمة.`
+      : `Earn ${loyalty.points_per_100_egp} points per 100 EGP once a booking completes. Each point is worth ${loyalty.egp_per_point} EGP (min ${loyalty.min_redeem_points} points). Points count from the day they were activated, not earlier visits.`;
   const redeemedIds = new Set(ledger.filter((r) => r.kind === 'redeem' && r.booking_id).map((r) => r.booking_id as string));
   const redeem = useMutation({
     mutationFn: async ({ id, points }: { id: string; points: number }) => {
