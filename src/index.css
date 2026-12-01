@@ -265,3 +265,6 @@ a:active .nav-ico, button:active .nav-ico { transform: scale(.92); transition-du
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; animation-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 html.lite .stagger > * { animation: none !important; }
+
+/* boot guard probe: لو ملف الستايل اتحمّل صح الكلاس ده بيخلي العنصر مخفي */
+.tito-boot-probe { display: none !important; }

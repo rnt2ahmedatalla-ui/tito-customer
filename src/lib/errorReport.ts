@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 const APP = 'customer';
 const seen = new Set<string>();
 let sent = 0;
-const IGNORE = /ResizeObserver loop|Non-Error promise rejection|AbortError|The user aborted|Load failed|Failed to fetch|NetworkError|ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed|top-level await|chrome-extension:|moz-extension:|safari-extension:/i;
+const IGNORE = /ResizeObserver loop|Non-Error promise rejection|AbortError|The user aborted|Load failed|Failed to fetch|NetworkError|top-level await|chrome-extension:|moz-extension:|safari-extension:/i;
 
 export function reportError(err: unknown, where?: string) {
   try {

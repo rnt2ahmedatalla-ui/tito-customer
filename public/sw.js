@@ -1,5 +1,5 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v9';
+const CACHE_NAME = 'tito-static-v10';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
@@ -52,6 +52,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          // Pages بيرجع صفحة HTML (SPA fallback) لو الملف مش موجود: نعتبرها فشل مش ملف عشان متتخزنش وتبوظ الشكل
+          if ((response.headers.get('content-type') || '').indexOf('text/html') !== -1) {
+            return Response.error();
+          }
           if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
@@ -68,7 +72,8 @@ self.addEventListener('fetch', (event) => {
       const fetchPromise = fetch(request).then((response) => {
         if (
           response.ok &&
-          (request.destination === 'image' || request.destination === 'font')
+          (request.destination === 'image' || request.destination === 'font') &&
+          (response.headers.get('content-type') || '').indexOf('text/html') === -1
         ) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));

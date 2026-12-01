@@ -29,7 +29,7 @@ export function ProductCard({ p, bookingId, className, style, catLabel }: { p: S
       className={cn('group relative flex flex-col overflow-hidden rounded-[1.35rem] bg-white shadow-[0_1px_0_rgba(52,26,14,0.04),0_10px_30px_-18px_rgba(52,26,14,0.45)] ring-1 ring-bark/10 transition-[box-shadow,transform] duration-300 ease-brand hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgba(52,26,14,0.55)] active:scale-[0.98]', className)}
     >
       {/* المسرح: إضاءة ناعمة ورا المنتج، والصورة بتقعد في النص بظل خفيف (أي صورة، بخلفية أو من غير) */}
-      <div className="relative aspect-[4/5] overflow-hidden bg-[radial-gradient(120%_80%_at_50%_15%,#fffdf9_0%,#f6efe4_55%,#eadfcd_100%)]">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[radial-gradient(120%_80%_at_50%_15%,rgb(var(--c-white))_0%,rgb(var(--c-cream))_55%,rgb(var(--c-sand))_100%)]">
         <div aria-hidden className="absolute inset-x-6 bottom-5 h-3 rounded-[50%] bg-espresso/15 blur-md transition-transform duration-500 group-hover:scale-x-90" />
         {src ? (
           <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] rounded-xl object-contain mix-blend-multiply transition-transform duration-500 ease-brand group-hover:-translate-y-1 group-hover:scale-[1.04]" />

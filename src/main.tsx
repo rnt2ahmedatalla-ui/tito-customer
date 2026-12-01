@@ -22,6 +22,7 @@ initTheme();
 
 installErrorReporter();
 installBidiFix();
+(window as any).__titoBooted = true;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

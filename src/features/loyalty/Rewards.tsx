@@ -70,19 +70,28 @@ export function RewardsCard() {
           <li className="text-[11px] text-ink">{L('وري الكود للحلاق وانت في المحل.', 'Show the code at the shop.')}</li>
         </ul>
       ) : null}
-      <ul className="space-y-2">
-        {q.data.rewards.map((r) => {
-          const can = balance >= Math.max(r.points_cost, minRedeem) && (r.stock == null || r.stock > 0);
-          return (
-            <li key={r.id} className="flex items-center gap-2 rounded-btn border border-default p-2.5 text-sm">
-              <span className="min-w-0 flex-1"><b className="block truncate text-espresso">{ar ? r.title_ar : r.title_en || r.title_ar}</b><span className="font-latin text-xs text-bark">{r.points_cost} {L('نقطة', 'pts')}</span></span>
-              <button type="button" disabled={!can || claim.isPending} onClick={() => claim.mutate(r.id)} className="min-h-10 rounded-btn bg-gold px-3 text-xs font-semibold text-espresso transition-transform active:scale-95 disabled:bg-sand disabled:text-ink">
-                {can ? L('بدّل', 'Redeem') : L(`ناقصك ${Math.max(0, Math.max(r.points_cost, minRedeem) - balance)}`, `${Math.max(0, Math.max(r.points_cost, minRedeem) - balance)} more`)}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {(() => {
+        const canAfford = (r: Reward) => balance >= Math.max(r.points_cost, minRedeem) && (r.stock == null || r.stock > 0);
+        const affordable = q.data.rewards.filter(canAfford);
+        const next = q.data.rewards.filter((r) => !canAfford(r)).sort((a, b) => Math.max(a.points_cost, minRedeem) - Math.max(b.points_cost, minRedeem))[0];
+        return (
+          <>
+            <ul className="space-y-2">
+              {affordable.map((r) => (
+                <li key={r.id} className="flex items-center gap-2 rounded-btn border border-default p-2.5 text-sm">
+                  <span className="min-w-0 flex-1"><b className="block truncate text-espresso">{ar ? r.title_ar : r.title_en || r.title_ar}</b><span className="font-latin text-xs text-bark">{r.points_cost} {L('نقطة', 'pts')}</span></span>
+                  <button type="button" disabled={claim.isPending} onClick={() => claim.mutate(r.id)} className="min-h-10 rounded-btn bg-gold px-3 text-xs font-semibold text-espresso transition-transform active:scale-95 disabled:bg-sand disabled:text-ink">
+                    {L('بدّل', 'Redeem')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {next ? (
+              <p className="mt-2 text-[11px] text-ink">{L(`جمّع ${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} نقطة كمان وتقدر تبدّل "${ar ? next.title_ar : next.title_en || next.title_ar}"`, `${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} more pts to unlock "${ar ? next.title_ar : next.title_en || next.title_ar}"`)}</p>
+            ) : null}
+          </>
+        );
+      })()}
     </section>
   );
 }

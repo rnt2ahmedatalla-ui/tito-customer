@@ -46,7 +46,7 @@ export function useLoyaltyLedger() {
     queryKey: ['loyalty-ledger', user?.id],
     enabled: !!user,
     queryFn: async (): Promise<LedgerRow[]> => {
-      const { data, error } = await db.from('loyalty_ledger').select('id, booking_id, kind, points, note, created_at').order('created_at', { ascending: false });
+      const { data, error } = await db.from('loyalty_ledger').select('id, booking_id, kind, points, note, created_at').eq('user_id', user!.id).order('created_at', { ascending: false });
       if (error) return [];
       return (data ?? []) as LedgerRow[];
     },
