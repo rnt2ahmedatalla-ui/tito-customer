@@ -23,7 +23,11 @@ export function NotifyBanner() {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(false);
 
+  // معاينة للمالك بس: ?notifyDemo=1 بيعرض الشريط من غير تسجيل دخول (بيتشال قبل الدمج)
+  const demo = typeof location !== 'undefined' && location.search.includes('notifyDemo=1');
+
   useEffect(() => {
+    if (demo) { setShow(true); return; }
     if (!user) { setShow(false); return; }
     let alive = true;
     void (async () => {
@@ -38,7 +42,7 @@ export function NotifyBanner() {
       if (alive) setShow(true);
     })();
     return () => { alive = false; };
-  }, [user, isAr]);
+  }, [user, isAr, demo]);
 
   useEffect(() => onPushChanged(() => {
     void withTimeout(pushIsOn(), 2500).then((on) => { if (on) setShow(false); }).catch(() => undefined);
