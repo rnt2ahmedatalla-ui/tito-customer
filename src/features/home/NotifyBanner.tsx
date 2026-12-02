@@ -93,7 +93,7 @@ export function NotifyBanner() {
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold/25 text-espresso"><BellRing className="size-4.5" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold leading-tight text-espresso">{isAr ? 'فعّل الإشعارات' : 'Turn on notifications'}</p>
-        <p className="mt-0.5 truncate text-[11.5px] leading-tight text-ink">
+        <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-tight text-ink">
           {isAr ? 'هنفكّرك بمعادك والخصومات والعروض' : 'Reminders for your appointment, discounts and offers'}
         </p>
       </div>
