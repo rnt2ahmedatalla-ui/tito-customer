@@ -12,6 +12,7 @@ import { LeatherPattern } from '@/components/brand/Pattern';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { usePolicyText } from '@/lib/policy';
 import { useSettings, useNextSlot } from './useHomeData';
+import { NotifyBanner } from './NotifyBanner';
 import { formatCairoTime, formatCairoDate, getCairoNow } from '@/lib/time';
 import { format } from 'date-fns';
 import { buildWhatsAppUrl, isSafeUrl } from '@/lib/urls';
@@ -101,6 +102,8 @@ export default function HomePage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 pb-24 pt-16 sm:px-5 sm:pb-24 sm:pt-28">
+          {/* أول حاجة في الصفحة: طلب تفعيل الإشعارات، وبيظهر كل زيارة لحد ما يفعّلها */}
+          <NotifyBanner />
           <div className="mb-5 space-y-2 empty:hidden">{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
           <Logo variant="dark" mark height={56} className="animate-rise sm:!h-[72px]" />
           {settings.isLoading && !heroCache ? (
