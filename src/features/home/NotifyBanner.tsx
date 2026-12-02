@@ -23,13 +23,7 @@ export function NotifyBanner() {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(false);
 
-  // معاينة للمالك بس — على فرع المعاينة الشريط بيظهر دايمًا عشان يقدر يشوفه ويحكم عليه.
-  // (قبل أي دمج: PREVIEW_FORCE تتشال ويرجع الشرط الحقيقي تحت)
-  const PREVIEW_FORCE = true;
-  const demo = PREVIEW_FORCE || (typeof location !== 'undefined' && location.search.includes('notifyDemo=1'));
-
   useEffect(() => {
-    if (demo) { setShow(true); return; }
     if (!user) { setShow(false); return; }
     let alive = true;
     void (async () => {
@@ -44,14 +38,11 @@ export function NotifyBanner() {
       if (alive) setShow(true);
     })();
     return () => { alive = false; };
-  }, [user, isAr, demo]);
+  }, [user, isAr]);
 
-  useEffect(() => {
-    if (demo) return undefined;
-    return onPushChanged(() => {
-      void withTimeout(pushIsOn(), 2500).then((on) => { if (on) setShow(false); }).catch(() => undefined);
-    });
-  }, [demo]);
+  useEffect(() => onPushChanged(() => {
+    void withTimeout(pushIsOn(), 2500).then((on) => { if (on) setShow(false); }).catch(() => undefined);
+  }), []);
 
   if (!show) return null;
 
