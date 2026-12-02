@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/Button';
 import { POLICY_KEY, usePolicyText } from '@/lib/policy';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/features/profile/useAuth';
-import { PushOptIn } from '@/features/home/PushOptIn';
 import { detectPlatform, isStandalone, useInstall } from '@/lib/install';
 import { INSTALL_STEPS } from '@/components/layout/InstallButton';
 import { onPushChanged, preparePushDetailed, pushIsOn, pushSupported, resyncPush, withTimeout, type PushResult } from '@/lib/push';
@@ -109,32 +108,6 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
      
   }, [seen, quiet, ready]);
 
-  // اللي منزّل التطبيق ومفعّلش الإشعارات: نفكّره كل مرة يفتح التطبيق (مرة في كل فتحة)
-  useEffect(() => {
-    if (!seen || quiet || !isStandalone() || !pushSupported()) return;
-    if (Notification.permission === 'denied' || notifySnoozed()) return;
-    try {
-      if (sessionStorage.getItem('tito.notify.asked')) return;
-    } catch {
-      /* ignore */
-    }
-    let alive = true;
-    const id = window.setTimeout(async () => {
-      if (!alive || (await withTimeout(pushIsOn(), 2500).catch(() => false)) || isHowtoOpen()) return;
-      try {
-        sessionStorage.setItem('tito.notify.asked', '1');
-      } catch {
-        /* ignore */
-      }
-      void start('notify');
-    }, 1500);
-    return () => {
-      alive = false;
-      window.clearTimeout(id);
-    };
-     
-  }, [seen, quiet]);
-
   // التثبيت بيتعرض مرة واحدة بس: بعد أول حجز (والزبون مسجّل دخول، فالتطبيق بيفتح بنفس الحساب)
   useEffect(() => {
     const on = async () => {
@@ -146,7 +119,6 @@ export function HowToBookFab(_props: { hidden?: boolean }) {
       const list: Step[] = [];
       const pushOn = await withTimeout(pushIsOn(), 2500).catch(() => false);
       // الإشعارات: لو المتصفح بيدعمها ولسه مفعّلهاش ومش مرفوضة. على الآيفون بتحتاج التطبيق المثبّت الأول
-      if (pushSupported() && Notification.permission !== 'denied' && !pushOn && !notifySnoozed()) list.push('notify');
       if (!installed && !isStandalone()) list.push('install');
       if (!list.length) return;
       try {
@@ -388,7 +360,6 @@ export function PushFloat() {
   if (!user || !seen || isHowtoOpen() || notifySnoozed()) return null;
   return (
     <div className="pointer-events-none fixed inset-x-3 z-30 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] empty:hidden sm:inset-x-auto sm:bottom-6 sm:start-6 sm:w-[22rem] [&>*]:pointer-events-auto">
-      <PushOptIn />
     </div>
   );
 }
