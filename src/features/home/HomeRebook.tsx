@@ -65,7 +65,7 @@ function useLastCut() {
   const missing = !!d && d.enabled && d.days_since != null && d.days_since >= (d.after_days ?? 28);
   const date = new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-US', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(last.start_at));
   const first = String((user?.user_metadata as { full_name?: string } | undefined)?.full_name ?? '').trim().split(/\s+/)[0] ?? '';
-  return { id: last.id, to: `/book?${qs.toString()}`, name: isAr ? nameAr : nameEn || nameAr, barber: barber && multi ? barber : null, photo: imgCfg.data?.image === 'logo' ? null : barber?.photo ?? null, days, missing, date, first, isAr };
+  return { id: last.id, to: `/book?${qs.toString()}`, name: isAr ? nameAr : nameEn || nameAr, barber: barber && multi ? barber : null, photo: imgCfg.data?.image === 'logo' ? null : barber?.photo ?? null, days, missing, date, first, isAr, textAr: d?.text_ar ?? '', textEn: d?.text_en ?? '' };
 }
 
 function Pic({ photo, name }: { photo: string | null; name?: string }) {
@@ -83,7 +83,12 @@ export function HomeRebook({ variant }: { variant: 'A' | 'B' | 'C' }) {
   if (!c || hidden === c.id) return null;
   const { isAr } = c;
   const hide = () => { setHidden(c.id); try { localStorage.setItem('tito_rebook_hidden', c.id); } catch { /* ignore */ } };
-  const miss = isAr ? `وحشتنا، عدّى ${c.days} يوم` : `We miss you, ${c.days} days`;
+  // كلام الأدمن (لو مكتوب) بياخد الأولوية، والمتغيّرات {name} و{days} بتتحوّل لقيمها
+  const fill = (s: string) => s.replace(/\{name\}/g, c.first || (isAr ? 'غالي' : 'there')).replace(/\{days\}/g, String(c.days));
+  const custom = (isAr ? c.textAr : c.textEn).trim();
+  const miss = custom ? fill(custom) : isAr ? `وحشتنا، عدّى ${c.days} يوم` : `We miss you, ${c.days} days`;
+  const missB = custom ? fill(custom) : isAr ? `وحشتنا يا ${c.first || 'غالي'}، عدّى ${c.days} يوم ✂️` : `We miss you${c.first ? `, ${c.first}` : ''}, it's been ${c.days} days ✂️`;
+  const missC = custom ? fill(custom) : isAr ? `وحشتنا يا ${c.first || 'غالي'}، بقالك ${c.days} يوم` : `We miss you${c.first ? `, ${c.first}` : ''}, it's been ${c.days} days`;
   const detail = isAr ? `${c.name} · ${c.date}${c.barber ? ` · مع ${c.barber.name}` : ''}` : `${c.name} · ${c.date}${c.barber ? ` · with ${c.barber.name}` : ''}`;
   const btn = <span className="shrink-0 rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-espresso">{isAr ? 'احجز نفس الحلاقة' : 'Book again'}</span>;
   const close = <button type="button" onClick={hide} aria-label={isAr ? 'إخفاء' : 'Dismiss'} className="absolute end-1.5 top-1.5 flex size-7 items-center justify-center rounded-full text-cream/60 hover:bg-cream/10"><X className="size-3.5" /></button>;
@@ -123,7 +128,7 @@ export function HomeRebook({ variant }: { variant: 'A' | 'B' | 'C' }) {
         {c.missing ? (
           <div className="animate-rise flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-sm font-semibold text-cream">
             <RotateCcw className="size-3.5 shrink-0 text-gold" />
-            <span className="truncate">{isAr ? `وحشتنا يا ${c.first || 'غالي'}، عدّى ${c.days} يوم ✂️` : `We miss you${c.first ? `, ${c.first}` : ''}, it's been ${c.days} days ✂️`}</span>
+            <span className="truncate">{missB}</span>
           </div>
         ) : null}
         {lastCard}
@@ -133,7 +138,7 @@ export function HomeRebook({ variant }: { variant: 'A' | 'B' | 'C' }) {
   // C: سطر ترحيب صغير من غير صندوق وفوق كارت واحد
   return (
     <div className="space-y-1.5">
-      {c.missing ? <p className="animate-rise px-1 text-sm font-semibold text-cream/90">{isAr ? `وحشتنا يا ${c.first || 'غالي'}، بقالك ${c.days} يوم` : `We miss you${c.first ? `, ${c.first}` : ''}, it's been ${c.days} days`}</p> : null}
+      {c.missing ? <p className="animate-rise px-1 text-sm font-semibold text-cream/90">{missC}</p> : null}
       {lastCard}
     </div>
   );

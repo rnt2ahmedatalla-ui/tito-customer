@@ -164,11 +164,14 @@ export function InactiveBanner() {
   if (d.last_service_id) q.set('service', d.last_service_id);
   if (d.last_service_id && d.last_staff_id) q.set('staff', d.last_staff_id);
   const to = d.last_service_id ? `/book?${q.toString()}` : '/book';
+  // كلام الأدمن لو مكتوب، وإلا الجملة التلقائية
+  const tpl = ((isAr ? d.text_ar : d.text_en) ?? '').trim();
+  const line = tpl ? tpl.replace(/\{name\}/g, '').replace(/\{days\}/g, String(d.days_since)).replace(/\s+/g, ' ').trim() : isAr ? `وحشتنا! عدّى ${d.days_since} يوم ✂️` : `We miss you! ${d.days_since} days ✂️`;
   return (
     <div className="keep-light-tokens animate-rise flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-gold/40 bg-gradient-to-br from-[#4a2a17] to-[#2b1409] px-3.5 py-2.5 shadow-warm-raised">
       <div className="min-w-[10rem] flex-1">
         <p className="text-sm font-bold leading-snug text-cream">
-          {isAr ? `وحشتنا! عدّى ${d.days_since} يوم ✂️` : `We miss you! ${d.days_since} days ✂️`}
+          {line}
         </p>
         <p className="text-[11px] leading-snug text-cream/70">{isAr ? 'على آخر حلاقة. احجز في ثواني' : 'Since your last cut. Book in seconds'}</p>
       </div>

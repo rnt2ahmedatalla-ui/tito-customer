@@ -136,6 +136,8 @@ export function useWaitlistActions() {
 export type VisitStatus = {
   enabled: boolean;
   after_days?: number;
+  text_ar?: string | null;
+  text_en?: string | null;
   has_upcoming?: boolean;
   days_since?: number | null;
   last_service_id?: string | null;
