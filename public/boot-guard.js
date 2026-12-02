@@ -1,3 +1,38 @@
+/* ===== تحويل اللينك القديم (Vercel) لكلاود فلير =====
+   - المثبّت (standalone) مابنلمسوش خالص: التطبيق اللي في إيد العميل بيفضل زي ما هو.
+   - اللينك اللي فيه كود دخول/استرجاع مابنلمسوش: نسيب التطبيق يكمّل الدخول.
+   - أوفلاين مابنلمسوش: الكاش على فيرسل بيشغّل التطبيق، والتحويل هيوريه صفحة نت مقطوع.
+   - صفحات pages.dev نفسها مفيهاش تحويل، فمفيش loop. وفيه علامة في sessionStorage كمان
+     تمنع أي تحويل تاني لنفس التاب لو رجع للينك القديم.
+   - بنحافظ على المسار والباراميترز والـhash عشان ما يضيعش حجز في نصه. */
+(function () {
+  var OLD_HOST = 'tito-customer.vercel.app';
+  var NEW_ORIGIN = 'https://tito-customer.pages.dev';
+  var MARK = 'tito.host.redirect';
+  function standalone() {
+    try {
+      var mq = window.matchMedia;
+      if (mq && mq('(display-mode: standalone)').matches) return true;
+      if (mq && mq('(display-mode: fullscreen)').matches) return true;
+      if (navigator.standalone === true) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+  function hasAuth(href) {
+    return /[?&#](code|access_token|refresh_token|token_hash|error|error_description)=/.test(href) ||
+      /[?&#]type=(recovery|signup|magiclink|invite|email_change)/.test(href);
+  }
+  try {
+    if (location.hostname !== OLD_HOST) return;
+    if (standalone()) return;
+    if (navigator.onLine === false) return;
+    if (hasAuth(location.href)) return;
+    try { if (sessionStorage.getItem(MARK) === '1') return; } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem(MARK, '1'); } catch (e) { /* ignore */ }
+    location.replace(NEW_ORIGIN + location.pathname + location.search + location.hash);
+  } catch (e) { /* التحويل مايكسرش الصفحة لو حصل أي خطأ */ }
+})();
+
 (function () {
   var ROOT_ID = 'root';
   var RELOAD_KEY = 'tito-boot-reload';

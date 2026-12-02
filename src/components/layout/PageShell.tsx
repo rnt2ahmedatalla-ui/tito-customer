@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';
+import { MoveHostNotice } from './MoveHostNotice';
 import { PendingHoldCard } from '@/features/home/QuickActions';
 import { VT } from '@/lib/viewTransition';
 import { cn } from '@/lib/cn';
@@ -27,6 +28,7 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-cream font-arabic text-espresso">
+      <MoveHostNotice />
       {!marketing ? (
         <img
           src={assetUrl('/brand/tito-icon-512.png')}
