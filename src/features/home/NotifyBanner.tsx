@@ -8,6 +8,8 @@ import { IosInstallGuide } from '@/components/layout/IosInstallGuide';
 
 /** إخفاء لآخر الزيارة بس: أول ما يفتح الموقع تاني بيظهر، وبيقف خالص أول ما يفعّل الإشعارات */
 const HIDE_KEY = 'tito.notify.banner.hidden';
+/** أول تحميل للصفحة في كل فتحة: بنمسح الإخفاء القديم عشان الشريط يرجع مع كل فتحة */
+let bootedThisLoad = false;
 
 /**
  * شريط صغير فوق كل حاجة في الرئيسية: «فعّل الإشعارات».
@@ -24,6 +26,15 @@ export function NotifyBanner() {
   const [guide, setGuide] = useState(false);
 
   useEffect(() => {
+    // مع كل فتحة للصفحة (مش مع كل تنقّل جوه التطبيق) الإخفاء القديم بيتشال
+    if (!bootedThisLoad) {
+      bootedThisLoad = true;
+      try {
+        sessionStorage.removeItem(HIDE_KEY);
+      } catch {
+        /* ignore */
+      }
+    }
     if (!user) { setShow(false); return; }
     let alive = true;
     void (async () => {
