@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { BellRing, Check, ChevronLeft, ChevronRight, Crown, Info, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
+import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
 import { StickyBottomBar } from '@/components/layout/StickyBottomBar';
 import { useCancelBooking } from '../bookings/useBookings';
 import { useAvailableSlots, useCreateBooking, useSubmitPayment, useBooking, useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
@@ -579,6 +580,8 @@ export default function BookingPage() {
 
   return (
     <PageShell withActionBar={step !== 'success' && step !== 'payment'}>
+      {/* إشعار التطبيق الجديد — هنا بس، ومش بيظهر مع شريط إشعارات الرئيسية في نفس الشاشة */}
+      <MoveHostNotice />
       {/* Step indicator */}
       {step !== 'success' ? (
         <nav className="mb-6" aria-label={t('a11y.stepIndicator')}>

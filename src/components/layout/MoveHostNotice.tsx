@@ -5,24 +5,25 @@ import { toast } from 'sonner';
 import { isStandalone } from '@/lib/install';
 
 const NEW_URL = 'https://tito-customer.pages.dev';
-const KEY = 'tito.move.host.notice.dismissed';
+const KEY = 'tito.move.host.notice.hidden';
 
 /**
  * للمثبّتين على اللينك القديم (Vercel) بس: إشعار هادي إنهم ينزّلوا النسخة الجديدة من كلاود فلير.
- * التطبيق اللي في إيدهم شغال زي ما هو — مفيش تحويل ولا منع، الإشعار بيظهر مرة واحدة.
+ * التطبيق اللي في إيدهم شغال زي ما هو — مفيش تحويل ولا منع.
+ * بيظهر في كل فتح جديد وفي خطوة الحجز، والإغلاق بيخفيه للزيارة دي بس (sessionStorage).
  */
 export function MoveHostNotice() {
   const { i18n } = useTranslation();
   const ar = i18n.language?.startsWith('ar') ?? true;
   const [hidden, setHidden] = useState(() => {
-    try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
+    try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
   });
   if (typeof location === 'undefined') return null;
   if (location.hostname !== 'tito-customer.vercel.app' || !isStandalone() || hidden) return null;
 
   const dismiss = () => {
     setHidden(true);
-    try { localStorage.setItem(KEY, '1'); } catch { /* ignore */ }
+    try { sessionStorage.setItem(KEY, '1'); } catch { /* ignore */ }
   };
   const copy = async () => {
     try {
