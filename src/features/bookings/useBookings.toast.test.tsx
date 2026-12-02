@@ -12,7 +12,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock('@/features/profile/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/supabase', () => {
   const chain: Record<string, unknown> = {};
-  chain.select = () => chain; chain.eq = () => chain;
+  chain.select = () => chain; chain.eq = () => chain; chain.is = () => chain;
   chain.order = () => Promise.resolve({ data: rows, error: null });
   const channel: Record<string, unknown> = {};
   channel.on = (_e: string, _f: unknown, cb: typeof handler) => { handler = cb; return channel; };

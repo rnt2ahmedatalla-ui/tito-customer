@@ -191,7 +191,7 @@ export function PhotoPromptCard() {
     enabled: !!user,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { count } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).eq('status', 'completed');
+      const { count } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('user_id', user!.id).is('guest_name', null).eq('status', 'completed');
       return (count ?? 0) > 0;
     },
   });

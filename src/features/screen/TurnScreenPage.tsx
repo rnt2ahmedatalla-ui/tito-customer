@@ -52,7 +52,7 @@ export default function TurnScreenPage() {
     enabled: !!user,
     refetchInterval: 60_000,
     queryFn: async () => {
-      const base = supabase.from('bookings').select('id,start_at,end_at,status,service:services(name_ar,name_en)').eq('user_id', user!.id);
+      const base = supabase.from('bookings').select('id,start_at,end_at,status,service:services(name_ar,name_en)').eq('user_id', user!.id).is('guest_name', null);
       const { data, error } = id ? await base.eq('id', id).limit(1) : await base.eq('status', 'confirmed').gt('end_at', new Date().toISOString()).order('start_at').limit(1);
       if (error) throw error;
       const row = (data ?? [])[0] as unknown as { id: string; start_at: string; end_at: string; status: string; service: { name_ar: string; name_en: string | null } | Array<{ name_ar: string; name_en: string | null }> | null } | undefined;

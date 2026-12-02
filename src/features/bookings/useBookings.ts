@@ -22,6 +22,8 @@ export function useBookings() {
         .from('bookings')
         .select('*, service:services(*), payment:payments(*), extras:booking_extras(id, name_ar, name_en, price_egp)')
         .eq('user_id', user.id)
+        // الحجوزات اللي المحل كتبها باسم عميل تاني مش حجوزاته هو
+        .is('guest_name', null)
         .order('start_at', { ascending: false });
       if (error) throw error;
 
