@@ -89,6 +89,11 @@ export default function HomePage() {
 
   return (
     <PageShell marketing darkHeader>
+      {/* أول حاجة في الصفحة: طلب تفعيل الإشعارات، وبيظهر كل زيارة لحد ما يفعّلها.
+          برة الهيرو عشان ما يتقصّش لو الشاشة قصيرة */}
+      <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-5">
+        <NotifyBanner />
+      </div>
       {/* Full-bleed hero — brand first */}
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col justify-end overflow-hidden bg-espresso text-cream">
         <LeatherPattern />
@@ -102,8 +107,6 @@ export default function HomePage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 pb-24 pt-16 sm:px-5 sm:pb-24 sm:pt-28">
-          {/* أول حاجة في الصفحة: طلب تفعيل الإشعارات، وبيظهر كل زيارة لحد ما يفعّلها */}
-          <NotifyBanner />
           <div className="mb-5 space-y-2 empty:hidden">{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
           <Logo variant="dark" mark height={56} className="animate-rise sm:!h-[72px]" />
           {settings.isLoading && !heroCache ? (

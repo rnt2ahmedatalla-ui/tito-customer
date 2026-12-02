@@ -23,8 +23,10 @@ export function NotifyBanner() {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(false);
 
-  // معاينة للمالك بس: ?notifyDemo=1 بيعرض الشريط من غير تسجيل دخول (بيتشال قبل الدمج)
-  const demo = typeof location !== 'undefined' && location.search.includes('notifyDemo=1');
+  // معاينة للمالك بس — على فرع المعاينة الشريط بيظهر دايمًا عشان يقدر يشوفه ويحكم عليه.
+  // (قبل أي دمج: PREVIEW_FORCE تتشال ويرجع الشرط الحقيقي تحت)
+  const PREVIEW_FORCE = true;
+  const demo = PREVIEW_FORCE || (typeof location !== 'undefined' && location.search.includes('notifyDemo=1'));
 
   useEffect(() => {
     if (demo) { setShow(true); return; }
@@ -44,9 +46,12 @@ export function NotifyBanner() {
     return () => { alive = false; };
   }, [user, isAr, demo]);
 
-  useEffect(() => onPushChanged(() => {
-    void withTimeout(pushIsOn(), 2500).then((on) => { if (on) setShow(false); }).catch(() => undefined);
-  }), []);
+  useEffect(() => {
+    if (demo) return undefined;
+    return onPushChanged(() => {
+      void withTimeout(pushIsOn(), 2500).then((on) => { if (on) setShow(false); }).catch(() => undefined);
+    });
+  }, [demo]);
 
   if (!show) return null;
 
