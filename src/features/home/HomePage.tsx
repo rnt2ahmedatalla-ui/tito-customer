@@ -91,8 +91,10 @@ export default function HomePage() {
     <PageShell marketing darkHeader>
       {/* أول حاجة في الصفحة: طلب تفعيل الإشعارات، وبيظهر كل زيارة لحد ما يفعّلها.
           برة الهيرو عشان ما يتقصّش لو الشاشة قصيرة */}
-      <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-5">
-        <NotifyBanner />
+      <div className="w-full bg-espresso [&:not(:has(div>*))]:hidden">
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-5">
+          <NotifyBanner />
+        </div>
       </div>
       {/* Full-bleed hero — brand first */}
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col justify-end overflow-hidden bg-espresso text-cream">
