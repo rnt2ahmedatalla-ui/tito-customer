@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -51,6 +51,18 @@ export function BottomNav() {
 
   const whatsappUrl = settings.data?.shop_whatsapp ? buildWhatsAppUrl(settings.data.shop_whatsapp) : null;
   const onBookingFlow = location.pathname.startsWith('/book') || /^\/products\/[^/]+/.test(location.pathname);
+  // زرار الواتساب بيختفي وانت بتسكرول ويرجع لما تقف، عشان ما يقفش فوق زرار «احجز» أو «حفظ»
+  const [fabAway, setFabAway] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const onScroll = () => {
+      setFabAway(true);
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setFabAway(false), 1200);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(t); };
+  }, []);
 
   return (
     <>
@@ -62,13 +74,14 @@ export function BottomNav() {
           aria-label={t('nav.whatsapp')}
           title={t('nav.whatsapp')}
           className={cn(
-            'fixed end-3 z-30 flex size-12 items-center justify-center rounded-full bg-espresso text-gold shadow-warm-raised ring-2 ring-gold/60 transition-transform active:scale-95',
+            'fixed end-3 z-30 flex size-11 items-center justify-center rounded-full bg-espresso text-gold shadow-warm-raised ring-2 ring-gold/60 transition-[transform,opacity] duration-300 active:scale-95',
+            fabAway && 'pointer-events-none translate-y-3 opacity-0',
             'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:end-6',
             // في صفحة الحجز على الموبايل فيه شريط تأكيد تحت، فبنخفي الزرار عشان ميغطيش عليه
             onBookingFlow && 'max-sm:hidden',
           )}
         >
-          <MessageCircle className="size-6" aria-hidden />
+          <MessageCircle className="size-5" aria-hidden />
         </a>
       ) : null}
 

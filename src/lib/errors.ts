@@ -14,6 +14,10 @@ export type ErrorCode =
   | 'COUPON_USED'
   | 'COUPON_GAP'
   | 'DAY_FULL'
+  | 'NETWORK'
+  | 'SIGNED_OUT'
+  | 'INVALID_NAME'
+  | 'INVALID_PHONE'
   | 'UNKNOWN';
 
 const CODE_PATTERNS: { pattern: RegExp; code: ErrorCode }[] = [
@@ -30,6 +34,12 @@ const CODE_PATTERNS: { pattern: RegExp; code: ErrorCode }[] = [
   { pattern: /COUPON_GAP/i, code: 'COUPON_GAP' },
   { pattern: /DAY_FULL/i, code: 'DAY_FULL' },
   { pattern: /COUPON_INVALID/i, code: 'COUPON_INVALID' },
+  { pattern: /INVALID_NAME/i, code: 'INVALID_NAME' },
+  { pattern: /INVALID_PHONE/i, code: 'INVALID_PHONE' },
+  // الجلسة خلصت أو اتسحبت (اتسجّل دخول من جهاز/نافذة تانية) — الحل يسجّل دخول تاني، مش «حاول تاني»
+  { pattern: /JWT expired|Auth session missing|Invalid Refresh Token|refresh_token_not_found|PGRST301|not authenticated/i, code: 'SIGNED_OUT' },
+  // الطلب ما وصلش أصلاً (نت ضعيف/مقطوع أو اتقطع في النص)
+  { pattern: /Failed to fetch|NetworkError|Load failed|network request failed|AbortError|aborted|timed? ?out|ERR_NETWORK|ECONN/i, code: 'NETWORK' },
 ];
 
 export function extractErrorCode(error: unknown): ErrorCode {

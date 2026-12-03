@@ -192,7 +192,11 @@
     "COUPON_USED": "This coupon was already used",
     "DISCOUNT_COUPON_SKIPPED": "Your booking already has a better automatic discount, so the coupon was not used and is still yours. One discount per booking",
     "COUPON_GAP": "You can’t use coupons on two bookings within 48 hours — you can still book without a coupon",
-    "DAY_FULL": "This day is fully booked — please pick another day"
+    "DAY_FULL": "This day is fully booked — please pick another day",
+    "NETWORK": "Weak or no connection — check it and try again",
+    "SIGNED_OUT": "You were signed out — sign in again to continue",
+    "INVALID_NAME": "Enter your name (at least 2 letters)",
+    "INVALID_PHONE": "Mobile must be 11 digits starting with 010, 011, 012 or 015"
   },
   "common": {
     "back": "Back",
