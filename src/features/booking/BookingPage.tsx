@@ -1086,7 +1086,7 @@ export default function BookingPage() {
                       i18n.language?.startsWith('ar')
                         ? `مرحباً ${brandName(settings.data.shop_name ?? undefined)} 👋\nحوّلت المبلغ لحجز ${i18n.language === 'ar' ? selectedService?.name_ar ?? booking.data.service_name_ar : selectedService?.name_en ?? booking.data.service_name_en}\n${formatCairoDate(booking.data.start_at, i18n.language)} · ${formatCairoTime(booking.data.start_at, i18n.language)}\n${formatEGP(booking.data.price_egp)}\nصورة الإيصال:`
                         : `Hi ${brandName(settings.data.shop_name ?? undefined)} 👋\nI transferred for booking ${selectedService?.name_en ?? booking.data.service_name_en}\n${formatCairoDate(booking.data.start_at, i18n.language)} · ${formatCairoTime(booking.data.start_at, i18n.language)}\n${formatEGP(booking.data.price_egp)}\nReceipt photo:`,
-                    )}
+                    ) ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block"
