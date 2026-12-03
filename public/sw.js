@@ -102,7 +102,9 @@ self.addEventListener('push', (event) => {
       renotify: false,
       timestamp: data.ts || Date.now(),
       actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : undefined,
-      vibrate: [120, 60, 120],
+      // طلب التقييم: يفضل ظاهر لحد ما العميل يتعامل معاه، واهتزاز مختلف
+      requireInteraction: data.sticky === true,
+      vibrate: data.kind === 'review' ? [200, 100, 200, 100, 400] : [120, 60, 120],
       data: { url: data.url || '/' },
     }),
   );
@@ -113,8 +115,10 @@ self.addEventListener('notificationclick', (event) => {
   // روابط زي '/bookings' بتتفتح جوه مسار الموقع (base path) مش من أول الدومين
   const raw = (event.notification.data && event.notification.data.url) || '';
   const target = /^https?:\/\//i.test(raw) ? raw : new URL(String(raw).replace(/^\/+/, ''), BASE).href;
+  const external = /^https?:\/\//i.test(raw) && new URL(raw).origin !== new URL(BASE).origin; // لينك برة الموقع (جوجل): نافذة جديدة، منسيبش الموقع
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      if (external) return self.clients.openWindow(target);
       for (const c of list) {
         if ('focus' in c) {
           try { c.postMessage({ type: 'tito-nav', url: target }); } catch (e) { /* ignore */ }

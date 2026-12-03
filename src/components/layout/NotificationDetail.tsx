@@ -83,6 +83,19 @@ export function NotificationDetailHost() {
   const entity = n?.entity ?? '';
   const eid = n?.entity_id ?? null;
 
+  // طلب التقييم: لينك جوجل لو متسجل، غير كده صفحة التقييم بتاعتنا
+  const review = useQuery({
+    queryKey: ['notif-review', eid],
+    enabled: !!n && n.kind === 'review_ask' && !!eid,
+    queryFn: async () => {
+      const st = await supabase.from('settings').select('greview_url').limit(1).maybeSingle();
+      const bk = await supabase.from('bookings').select('rate_token').eq('id', eid!).maybeSingle();
+      const g = String((st.data as { greview_url?: string } | null)?.greview_url ?? '');
+      const tok = (bk.data as { rate_token?: string } | null)?.rate_token;
+      return /^https:\/\//.test(g) ? g : tok ? `/rate/${tok}` : null;
+    },
+  });
+
   const booking = useQuery({
     queryKey: ['notif-booking', eid],
     enabled: !!n && entity === 'booking' && !!eid,
@@ -118,7 +131,7 @@ export function NotificationDetailHost() {
 
   if (!n) return null;
   const close = () => setN(null);
-  const to = (path: string) => { close(); navigate(path); };
+  const to = (path: string) => { close(); if (/^https:\/\//.test(path)) window.open(path, '_blank', 'noopener,noreferrer'); else navigate(path); };
   const title = ar ? n.title_ar : n.title_en || n.title_ar;
   const body = (ar ? n.body_ar : n.body_en || n.body_ar) ?? '';
   const when = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(n.created_at));
@@ -182,6 +195,8 @@ export function NotificationDetailHost() {
     }
   } else if (n.kind === 'reward') {
     action = { label: L('احجز واستخدم الهدية', 'Book & use your gift'), path: '/book' };
+  } else if (n.kind === 'review_ask') {
+    if (review.data) action = { label: L('قيّم دلوقتي ⭐', 'Rate now ⭐'), path: review.data };
   } else if (entity === 'rebook' || n.kind === 'rebook') {
     action = { label: L('احجز معادك', 'Book now'), path: '/book' };
   } else if (n.kind === 'birthday') {
