@@ -1,8 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { BellRing } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { formatDateKey } from '@/lib/time';
+import { formatDateKey, getCairoNow } from '@/lib/time';
 import { seasonFor, seasonLocked, type SeasonPeriod } from '@/features/booking/useSeasons';
 
 interface DateStripProps {
@@ -17,10 +18,26 @@ interface DateStripProps {
 
 export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, waitlistEnabled, seasons, onSelect }: DateStripProps) {
   const { t, i18n } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const todayKey = formatDateKey(getCairoNow());
+
+  // اليوم المختار (من الرابط أو بعد الرجوع) يبان دايماً في الشريط، بحركة ناعمة لو الشريط ظاهر
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !selectedDate) return;
+    const btn = el.querySelector<HTMLElement>(`[data-day="${selectedDate}"]`);
+    if (!btn || el.clientWidth === 0) return;
+    const b = btn.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (b.left >= r.left + 8 && b.right <= r.right - 8) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: el.scrollLeft + (b.left + b.width / 2) - (r.left + r.width / 2), behavior: reduce ? 'auto' : 'smooth' });
+  }, [selectedDate, dates.length]);
 
   return (
     <div
-      className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0"
+      ref={ref}
+      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:scroll-px-0 sm:px-0"
       role="listbox"
       aria-label={t('booking.selectDate')}
     >
@@ -34,7 +51,7 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
         // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
         const isClosed = locked || (season ? false : closedDays.has(date.getDay())) || (isFull && !fullOpen);
         const isSelected = selectedDate === key;
-        const isToday = key === formatDateKey(new Date());
+        const isToday = key === todayKey;
         const weekday = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-EG' : 'en', {
           weekday: 'short',
         }).format(date);
@@ -44,11 +61,12 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
             key={key}
             type="button"
             role="option"
+            data-day={key}
             aria-selected={isSelected}
             disabled={isClosed}
             onClick={() => onSelect(key)}
             className={cn(
-              'flex w-[4.5rem] shrink-0 snap-start flex-col items-center gap-0.5 rounded-btn border px-1 py-2.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand',
+              'flex w-[4.5rem] shrink-0 snap-start flex-col items-center gap-0.5 rounded-btn border px-1 py-2.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand active:scale-95',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2',
               isSelected && 'border-gold bg-gold text-espresso',
               locked && 'cursor-not-allowed border-gold/40 bg-gold/10 text-ink/60',
