@@ -61,7 +61,7 @@ function useLastCut() {
   const barber = (staff.data ?? []).find((s) => s.id === last.staff_id);
   const multi = (staff.data ?? []).length > 1;
   const d = vs.data;
-  const days = d?.days_since ?? Math.floor((Date.now() - new Date(last.start_at).getTime()) / 86_400_000);
+  const days = d?.days_since ?? (() => { const ymd = (t: number) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(t)) + 'T00:00:00Z'); return Math.round((ymd(Date.now()) - ymd(new Date(last.start_at).getTime())) / 86_400_000); })();
   const missing = !!d && d.enabled && d.days_since != null && d.days_since >= (d.after_days ?? 28);
   const date = new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-US', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(last.start_at));
   const first = String((user?.user_metadata as { full_name?: string } | undefined)?.full_name ?? '').trim().split(/\s+/)[0] ?? '';
