@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { BellRing, Check, ChevronLeft, ChevronRight, Crown, Info, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { BellRing, Check, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
 import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
