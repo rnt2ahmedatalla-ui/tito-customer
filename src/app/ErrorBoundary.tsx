@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportError } from '@/lib/errorReport';
+import { hardReload, isStaleChunkError } from '@/lib/staleChunk';
 import i18n from '@/i18n';
 import { Button } from '@/components/ui/Button';
 
@@ -17,16 +18,7 @@ const CHUNK_RE = /dynamically imported module|importing a module script|ChunkLoa
 
 /** بيعيد تحميل الصفحة مرة واحدة بس (من غير لفّة لا نهائية) */
 export function reloadOnceForNewVersion(): boolean {
-  try {
-    const key = 'tito-chunk-reload';
-    const last = Number(sessionStorage.getItem(key) ?? 0);
-    if (Date.now() - last < 30_000) return false;
-    sessionStorage.setItem(key, String(Date.now()));
-  } catch {
-    return false;
-  }
-  window.location.reload();
-  return true;
+  return hardReload();
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -39,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, _info: ErrorInfo) {
     // لو السبب إن الموقع اتحدّث والتليفون لسه ماسك النسخة القديمة، نعمل تحديث تلقائي مرة واحدة
-    if (CHUNK_RE.test(error?.message ?? '')) reloadOnceForNewVersion();
+    if (isStaleChunkError(error)) hardReload();
     else reportError(error, 'crash');
   }
 

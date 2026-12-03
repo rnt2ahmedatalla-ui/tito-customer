@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { installBidiFix } from '@/lib/bidiFix';
 import { installErrorReporter } from '@/lib/errorReport';
+import { installStaleChunkGuard } from '@/lib/staleChunk';
 import '@/i18n';
 import '@/lib/install';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
@@ -21,6 +22,7 @@ import '@/lib/viewTransition';
 initTheme();
 
 installErrorReporter();
+installStaleChunkGuard();
 installBidiFix();
 (window as any).__titoBooted = true;
 createRoot(document.getElementById('root')!).render(
