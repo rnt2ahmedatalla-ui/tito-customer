@@ -116,7 +116,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
-        if ('focus' in c) { c.navigate(target).catch(() => undefined); return c.focus(); }
+        if ('focus' in c) {
+          try { c.postMessage({ type: 'tito-nav', url: target }); } catch (e) { /* ignore */ }
+          c.navigate(target).catch(() => undefined);
+          return c.focus();
+        }
       }
       return self.clients.openWindow(target);
     }),

@@ -145,6 +145,21 @@ if (VT) {
     (typeof to === 'number' ? nav(to as never) : nav(to as never, { ...(opts ?? {}), viewTransition: true } as never))) as typeof router.navigate;
 }
 
+// دوسة على إشعار والتطبيق مفتوح: الـ SW بيبعت الرابط والتطبيق يفتحه بنفسه (navigate بيترفض أحياناً)
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => {
+    const d = e.data as { type?: string; url?: string } | null;
+    if (!d || d.type !== 'tito-nav' || typeof d.url !== 'string') return;
+    try {
+      const u = new URL(d.url);
+      if (u.origin !== window.location.origin) return;
+      const b = basename ?? '';
+      const path = b && u.pathname.startsWith(b) ? u.pathname.slice(b.length) || '/' : u.pathname;
+      void router.navigate(`${path}${u.search}${u.hash}`);
+    } catch { /* ignore */ }
+  });
+}
+
 export function AppRouter() {
   return <RouterProvider router={router} />;
 }
