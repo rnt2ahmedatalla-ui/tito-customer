@@ -26,6 +26,7 @@ const GiftsPage = lazy(() => import('@/features/growth/GiftsPage'));
 const GiftViewPage = lazy(() => import('@/features/growth/GiftViewPage'));
 const StylesList = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StylesList })));
 const StyleDetail = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StyleDetail })));
+const PartnerPage = lazy(() => import('@/features/partner/PartnerPage'));
 const TurnScreenPage = lazy(() => import('@/features/screen/TurnScreenPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
@@ -70,6 +71,7 @@ function ScrollTop() {
 }
 
 const PAGE_NAMES: Array<[RegExp, string, string]> = [
+  [/^\/partner\//, 'أرقام المحل', 'Shop numbers'],
   [/^\/book\/group/, 'حجز جماعي', 'Group booking'],
   [/^\/book(\/|$)/, 'احجز دورك', 'Book'],
   [/^\/bookings/, 'حجوزاتي', 'My bookings'],
@@ -134,6 +136,7 @@ const router = createBrowserRouter(
     { path: '/screen/:token', element: withSuspense(QueueScreenPage) },
     { path: '/turn', element: withSuspense(TurnScreenPage) },
     { path: '/turn/:id', element: withSuspense(TurnScreenPage) },
+    { path: '/partner/:token', element: withSuspense(PartnerPage) },
     { path: '*', element: withSuspense(NotFoundPage) },
   ],
   { basename },
