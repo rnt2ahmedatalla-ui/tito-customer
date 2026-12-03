@@ -2317,6 +2317,7 @@ export type Database = {
           about_ar: string | null
           about_en: string | null
           allow_pay_at_shop: boolean
+          online_payment_enabled: boolean
           auto_complete: boolean
           auto_confirm_payment: boolean
           booking_open: boolean
@@ -2360,6 +2361,7 @@ export type Database = {
           about_ar?: string | null
           about_en?: string | null
           allow_pay_at_shop?: boolean
+          online_payment_enabled?: boolean
           auto_complete?: boolean
           auto_confirm_payment?: boolean
           booking_open?: boolean
@@ -2403,6 +2405,7 @@ export type Database = {
           about_ar?: string | null
           about_en?: string | null
           allow_pay_at_shop?: boolean
+          online_payment_enabled?: boolean
           auto_complete?: boolean
           auto_confirm_payment?: boolean
           booking_open?: boolean

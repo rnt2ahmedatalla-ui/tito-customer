@@ -29,6 +29,8 @@ export default function ProductOrderPage() {
   const { user } = useAuth();
   const signIn = useSignIn();
   const settings = useSettings();
+  // مفتاح الدفع الأونلاين من الإعدادات: لو مقفول، كاش وانت بتستلم بس
+  const onlineOn = settings.data ? settings.data.online_payment_enabled !== false : true;
   const navigate = useNavigate();
   const products = useStoreProducts();
   const cats = useStoreCategories();
@@ -216,8 +218,8 @@ export default function ProductOrderPage() {
               <fieldset className="space-y-2">
                 <legend className="mb-1.5 text-sm font-semibold text-espresso">{L('هتدفع إزاي؟', 'How will you pay?')}</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {([['cash', Banknote, 'كاش وانت بتستلم', 'Cash on pickup'], ['online', CreditCard, 'أونلاين دلوقتي', 'Online now']] as const).map(([k, Icon, a, e]) => (
-                    <button key={k} type="button" onClick={() => setPay(k)} className={cn(choice(pay === k), 'flex-col justify-center gap-1 py-3 text-center')}>
+                  {([['cash', Banknote, 'كاش وانت بتستلم', 'Cash on pickup'], ...(onlineOn ? [['online', CreditCard, 'أونلاين دلوقتي', 'Online now'] as const] : [])] as const).map(([k, Icon, a, e]) => (
+                    <button key={k} type="button" onClick={() => setPay(k)} className={cn(choice(pay === k), 'flex-col justify-center gap-1 py-3 text-center', !onlineOn && 'col-span-2')}>
                       <Icon className="size-5 text-bark" />
                       <span className="text-sm font-semibold text-espresso">{L(a, e)}</span>
                     </button>

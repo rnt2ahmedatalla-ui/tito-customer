@@ -209,33 +209,23 @@ export function PaymentPanel({
 
           <p className="text-xs text-ink">{t('booking.receiptHint')}</p>
 
+          {/* الخطوة ٢: بعد التحويل بس — لحد ما يدوسها مفيش حجز متسجل */}
+          <div className="space-y-2 rounded-card border border-gold/50 bg-gold/10 p-3">
+            <p className="text-sm font-bold text-espresso">
+              {i18n.language?.startsWith('ar') ? '2) بعد التحويل اضغط هنا' : '2) After transferring, tap here'}
+            </p>
+            <Button fullWidth size="lg" loading={loading} onClick={handleSent}>
+              {i18n.language?.startsWith('ar') ? 'حوّلت المبلغ' : 'I transferred the amount'}
+            </Button>
+            <p className="text-xs text-ink">
+              {i18n.language?.startsWith('ar') ? 'الحجز بيتسجل بس لما تدوس هنا.' : 'Your booking is recorded only when you tap here.'}
+            </p>
+          </div>
           {whatsappUrl ? (
-            <div className="space-y-2">
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="block" onClick={() => setWaOpened(true)}>
-                <span
-                  className={cn(
-                    'inline-flex w-full items-center justify-center gap-2 rounded-btn',
-                    'min-h-[52px] bg-espresso px-6 text-lg font-semibold text-cream font-latin',
-                  )}
-                >
-                  <MessageCircle className="size-5" aria-hidden />
-                  {t('booking.sendReceiptWhatsApp')}
-                </span>
-              </a>
-              {waOpened ? (
-                <Button fullWidth size="lg" loading={loading} onClick={handleSent}>
-                  {t('booking.receiptSent')}
-                </Button>
-              ) : null}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <p className="rounded-btn bg-sand/50 p-3 text-sm text-ink">{t('booking.whatsappMissing')}</p>
-              <Button fullWidth size="lg" loading={loading} onClick={handleSent}>
-                {t('booking.markTransferred')}
-              </Button>
-            </div>
-          )}
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-center text-xs font-semibold text-bark underline" onClick={() => setWaOpened(true)}>
+              {i18n.language?.startsWith('ar') ? 'عايز تبعت صورة الإيصال على واتساب؟ (اختياري)' : 'Want to send the receipt photo on WhatsApp? (optional)'}
+            </a>
+          ) : null}
         </div>
       ) : null}
 

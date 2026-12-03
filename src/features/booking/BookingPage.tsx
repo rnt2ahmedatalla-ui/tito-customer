@@ -134,6 +134,8 @@ export default function BookingPage() {
   const signIn = useSignIn();
   const services = useServices();
   const settings = useSettings();
+  // مفتاح الدفع الأونلاين: لو مقفول، الحجز بيتأكد على طول من غير أي دفع ولا اختيارين
+  const onlineOn = settings.data ? settings.data.online_payment_enabled !== false : true;
   const workingHours = useWorkingHours();
   const createBooking = useCreateBooking();
   const submitPayment = useSubmitPayment();
@@ -1024,22 +1026,30 @@ export default function BookingPage() {
           <LeatherPattern />
           <div className="relative">
             <h1 className="text-2xl font-bold">
-              {isPayAtShop
-                ? t('booking.payAtShopSuccessTitle')
-                : t('booking.successTitle')}
+              {!onlineOn
+                ? i18n.language?.startsWith('ar') ? 'تمام، الحجز اتأكد!' : 'Done, your booking is confirmed!'
+                : isPayAtShop
+                  ? t('booking.payAtShopSuccessTitle')
+                  : t('booking.successTitle')}
             </h1>
             <p className="mt-2 text-base font-medium text-cream/90">
-              {isPayAtShop
-                ? t('booking.payAtShopSuccessDesc')
-                : t('booking.successDesc')}
+              {!onlineOn
+                ? i18n.language?.startsWith('ar')
+                  ? `مستنيينك يوم ${booking.data?.start_at ? formatCairoDate(booking.data.start_at, i18n.language) : ''} الساعة ${booking.data?.start_at ? formatCairoTime(booking.data.start_at, i18n.language) : ''}`
+                  : `See you on ${booking.data?.start_at ? formatCairoDate(booking.data.start_at, i18n.language) : ''} at ${booking.data?.start_at ? formatCairoTime(booking.data.start_at, i18n.language) : ''}`
+                : isPayAtShop
+                  ? t('booking.payAtShopSuccessDesc')
+                  : t('booking.successDesc')}
             </p>
             <p className="mt-3 text-sm text-gold-soft">
-              {isPayAtShop
-                ? t('booking.payAtShopSuccessHint', {
-                    date: booking.data?.start_at ? formatCairoDate(booking.data.start_at, i18n.language) : '',
-                    time: booking.data?.start_at ? formatCairoTime(booking.data.start_at, i18n.language) : '',
-                  })
-                : t('booking.reminderHint')}
+              {!onlineOn
+                ? ''
+                : isPayAtShop
+                  ? t('booking.payAtShopSuccessHint', {
+                      date: booking.data?.start_at ? formatCairoDate(booking.data.start_at, i18n.language) : '',
+                      time: booking.data?.start_at ? formatCairoTime(booking.data.start_at, i18n.language) : '',
+                    })
+                  : t('booking.reminderHint')}
             </p>
             {booking.data && selectedService ? (
               <div className="mt-6 space-y-2 text-sm font-latin">
@@ -1068,6 +1078,29 @@ export default function BookingPage() {
                 </div>
               ) : null}
               {booking.data ? <AddProductCta bookingId={booking.data.id} dark /> : null}
+              {onlineOn && !isPayAtShop && settings.data?.shop_whatsapp && booking.data ? (
+                <div className="rounded-btn bg-white/10 p-3 text-start">
+                  <a
+                    href={buildWhatsAppUrl(
+                      settings.data.shop_whatsapp,
+                      i18n.language?.startsWith('ar')
+                        ? `مرحباً ${brandName(settings.data.shop_name)} 👋\nحوّلت المبلغ لحجز ${i18n.language === 'ar' ? selectedService?.name_ar ?? booking.data.service_name_ar : selectedService?.name_en ?? booking.data.service_name_en}\n${formatCairoDate(booking.data.start_at, i18n.language)} · ${formatCairoTime(booking.data.start_at, i18n.language)}\n${formatEGP(booking.data.price_egp)}\nصورة الإيصال:`
+                        : `Hi ${brandName(settings.data.shop_name)} 👋\nI transferred for booking ${selectedService?.name_en ?? booking.data.service_name_en}\n${formatCairoDate(booking.data.start_at, i18n.language)} · ${formatCairoTime(booking.data.start_at, i18n.language)}\n${formatEGP(booking.data.price_egp)}\nReceipt photo:`,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
+                  >
+                    <span className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 text-base font-bold text-[#0b3d1e]">
+                      <MessageCircle className="size-5" aria-hidden />
+                      {i18n.language?.startsWith('ar') ? 'ابعت صورة الإيصال على واتساب' : 'Send the receipt photo on WhatsApp'}
+                    </span>
+                  </a>
+                  <p className="mt-2 text-xs text-cream/80">
+                    {i18n.language?.startsWith('ar') ? 'اختياري: بيسرّع التأكيد. حجزك متسجل حتى لو مبعتّش.' : 'Optional: it speeds up confirmation. Your booking is recorded even if you do not send it.'}
+                  </p>
+                </div>
+              ) : null}
               {whatsappUrl ? (
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <Button variant="secondary" fullWidth>
@@ -1117,6 +1150,15 @@ export default function BookingPage() {
                     onClick={() => setShowProfileModal(true)}
                   >
                     {t('profile.completeProfile')}
+                  </Button>
+                ) : !onlineOn ? (
+                  <Button
+                    fullWidth
+                    size="lg"
+                    onClick={() => handleConfirmBooking(true)}
+                    loading={createBooking.isPending}
+                  >
+                    {i18n.language?.startsWith('ar') ? 'أكد الحجز' : 'Confirm booking'}
                   </Button>
                 ) : (
                   <>
