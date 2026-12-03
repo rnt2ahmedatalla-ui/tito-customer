@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { safeAuthLock } from './authLock';
 import type { Database } from '@/types/database';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -36,6 +37,8 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
     autoRefreshToken: true,
     persistSession: true,
+    // قفل الجلسة بحد أقصى للانتظار (تبويب متجمّد في الخلفية كان بيوقّف التطبيق كله) — شوف authLock.ts
+    lock: safeAuthLock,
   },
 });
 

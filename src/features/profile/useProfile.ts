@@ -10,10 +10,13 @@ export function useUpdateProfile() {
 
   return useMutation({
     mutationFn: async ({ fullName, phone }: { fullName: string; phone: string }) => {
-      const { error } = await supabase.rpc('update_my_profile', {
-        p_full_name: fullName,
-        p_phone: phone,
-      });
+      const send = () => supabase.rpc('update_my_profile', { p_full_name: fullName, p_phone: phone });
+      let { error } = await send();
+      // النت فصل لحظة أو الجلسة كانت بتتجدد: محاولة تانية بعد ثانية ونص (الحفظ نفسه آمن يتكرر)
+      if (error && ['NETWORK', 'UNKNOWN'].includes(extractErrorCode(error))) {
+        await new Promise((r) => setTimeout(r, 1500));
+        ({ error } = await send());
+      }
       if (error) throw error;
     },
     onSuccess: () => {
