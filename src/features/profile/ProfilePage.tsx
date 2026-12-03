@@ -14,7 +14,7 @@ import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useAuth, useProfile, useSignIn, useSignOut } from './useAuth';
 import { useUpdateProfile } from './useProfile';
 import { setLanguage } from '@/i18n';
-import { egyptianPhoneSchema } from '@/lib/phone';
+import { egyptianPhoneSchema, normalizePhone } from '@/lib/phone';
 import { useWhatsAppPhone, WhatsAppFields } from '@/features/profile/WhatsAppField';
 import { buildWhatsAppUrl } from '@/lib/urls';
 import { useSettings } from '@/features/home/useHomeData';
@@ -39,7 +39,7 @@ function Section({ icon: Icon, title, children, delay = 0 }: { icon: LucideIcon;
 }
 
 const profileSchema = z.object({
-  fullName: z.string().min(2).max(100),
+  fullName: z.string().trim().min(2, 'invalid_name').max(100, 'invalid_name'),
   phone: egyptianPhoneSchema,
 });
 
@@ -103,7 +103,10 @@ export default function ProfilePage() {
   }
 
   const handleSave = async () => {
-    const result = profileSchema.safeParse({ fullName, phone });
+    const cleanName = fullName.trim().replace(/\s+/g, ' ');
+    const cleanPhone = normalizePhone(phone);
+    if (cleanPhone !== phone) setPhone(cleanPhone);
+    const result = profileSchema.safeParse({ fullName: cleanName, phone: cleanPhone });
     if (!result.success) {
       const fieldErrors: { fullName?: string; phone?: string } = {};
       result.error.issues.forEach((issue) => {
@@ -115,7 +118,7 @@ export default function ProfilePage() {
     }
     setErrors({});
     if (!waPhone.validate()) return;
-    await updateProfile.mutateAsync({ fullName, phone });
+    await updateProfile.mutateAsync({ fullName: cleanName, phone: cleanPhone });
     await waPhone.save();
   };
 

@@ -4,12 +4,12 @@ import { z } from 'zod';
 import { Sheet } from '@/components/ui/Sheet';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { egyptianPhoneSchema } from '@/lib/phone';
+import { egyptianPhoneSchema, normalizePhone } from '@/lib/phone';
 import { useWhatsAppPhone, WhatsAppFields } from '@/features/profile/WhatsAppField';
 import { useUpdateProfile } from '@/features/profile/useProfile';
 
 const profileSchema = z.object({
-  fullName: z.string().min(2).max(100),
+  fullName: z.string().trim().min(2, 'invalid_name').max(100, 'invalid_name'),
   phone: egyptianPhoneSchema,
 });
 
@@ -44,7 +44,10 @@ export function ProfileModal({
   }, [open, initialName, initialPhone]);
 
   const handleSave = async () => {
-    const result = profileSchema.safeParse({ fullName, phone });
+    const cleanName = fullName.trim().replace(/\s+/g, ' ');
+    const cleanPhone = normalizePhone(phone);
+    if (cleanPhone !== phone) setPhone(cleanPhone);
+    const result = profileSchema.safeParse({ fullName: cleanName, phone: cleanPhone });
     if (!result.success) {
       const fieldErrors: { fullName?: string; phone?: string } = {};
       result.error.issues.forEach((issue) => {
@@ -57,7 +60,7 @@ export function ProfileModal({
     setErrors({});
     try {
     if (!waPhone.validate()) return;
-      await updateProfile.mutateAsync({ fullName, phone });
+      await updateProfile.mutateAsync({ fullName: cleanName, phone: cleanPhone });
     await waPhone.save();
       onComplete();
       onClose();

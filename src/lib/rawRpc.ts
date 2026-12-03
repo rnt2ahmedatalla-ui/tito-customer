@@ -8,7 +8,13 @@ import { supabase } from '@/lib/supabase';
  */
 const URL_BASE = import.meta.env.VITE_SUPABASE_URL as string;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-const STORAGE_KEY = `sb-${new URL(URL_BASE).hostname.split('.')[0]}-auth-token`;
+const STORAGE_KEY = (() => {
+  try {
+    return `sb-${new URL(URL_BASE).hostname.split('.')[0]}-auth-token`;
+  } catch {
+    return 'sb-auth-token';
+  }
+})();
 
 type StoredSession = { access_token?: string; expires_at?: number; currentSession?: StoredSession };
 
