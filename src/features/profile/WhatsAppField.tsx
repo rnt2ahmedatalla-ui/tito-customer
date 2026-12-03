@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/Input';
-import { egyptianPhoneSchema } from '@/lib/phone';
+import { egyptianPhoneSchema, normalizePhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
 import { safeRpc } from '@/lib/rawRpc';
 
@@ -27,13 +27,13 @@ export function useWhatsAppPhone(active: boolean) {
   }, [active]);
 
   const validate = () => {
-    if (same || egyptianPhoneSchema.safeParse(wa.trim()).success) { setError(undefined); return true; }
+    if (same || egyptianPhoneSchema.safeParse(normalizePhone(wa)).success) { setError(undefined); return true; }
     setError('invalid_phone');
     return false;
   };
   const save = async () => {
     try {
-      await safeRpc('set_my_whatsapp', { p_phone: same ? null : wa.trim() }, () => true);
+      await safeRpc('set_my_whatsapp', { p_phone: same ? null : normalizePhone(wa) }, () => true);
     } catch {
       /* السيرفر لسه مش متحدّث: الحفظ الأساسي اتعمل خلاص */
     }
