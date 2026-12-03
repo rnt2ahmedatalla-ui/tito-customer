@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { BOOT_HASH, supabase } from '@/lib/supabase';
 import type { Profile } from '@/types/database';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 
@@ -22,8 +22,6 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
 }
 
-/** لينكات الإيميل (تأكيد / تغيير باسورد) بترجع بالتوكن في الـ hash، بنلقطه قبل أي حاجة تمسحه */
-const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash : '';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 

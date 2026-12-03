@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
+import { reportHandled } from '@/features/profile/useProfile';
 import { extractErrorCode, getErrorReferenceId, mapErrorToI18nKey } from '@/lib/errors';
 import { canAttempt, recordAttempt } from '@/lib/rate-limit';
 import type { BookingExtra, BookingWithDetails, Payment } from '@/types/database';
@@ -100,6 +101,7 @@ export function useCancelBooking() {
         return;
       }
       const code = extractErrorCode(error);
+      if (code === 'UNKNOWN' || code === 'NETWORK') reportHandled(error, 'booking');
       toast.error(t(mapErrorToI18nKey(code)), {
         description: code === 'UNKNOWN' ? t('errors.reference', { id: getErrorReferenceId(error) }) : undefined,
       });

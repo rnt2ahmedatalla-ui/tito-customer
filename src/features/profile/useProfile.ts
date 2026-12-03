@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/supabase';
+import { rawRpc, safeRpc } from '@/lib/rawRpc';
+import { reportError } from '@/lib/errorReport';
 import { extractErrorCode, getErrorReferenceId, mapErrorToI18nKey } from '@/lib/errors';
 
 export function useUpdateProfile() {
@@ -10,25 +11,37 @@ export function useUpdateProfile() {
 
   return useMutation({
     mutationFn: async ({ fullName, phone }: { fullName: string; phone: string }) => {
-      const send = () => supabase.rpc('update_my_profile', { p_full_name: fullName, p_phone: phone });
-      let { error } = await send();
-      // النت فصل لحظة أو الجلسة كانت بتتجدد: محاولة تانية بعد ثانية ونص (الحفظ نفسه آمن يتكرر)
-      if (error && ['NETWORK', 'UNKNOWN'].includes(extractErrorCode(error))) {
+      const args = { p_full_name: fullName.trim(), p_phone: phone.trim() };
+      const retryable = (e: unknown) => ['NETWORK', 'UNKNOWN', 'SIGNED_OUT'].includes(extractErrorCode(e));
+      try {
+        // الطلب العادي، ولو فشل قبل ما يوصل أو علّق: طريق احتياطي مباشر (الحفظ آمن يتكرر)
+        await safeRpc('update_my_profile', args, retryable);
+      } catch (e) {
+        if (!retryable(e)) throw e;
         await new Promise((r) => setTimeout(r, 1500));
-        ({ error } = await send());
+        await rawRpc('update_my_profile', args);
       }
-      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profile'] });
-      toast.success(t('profile.save'));
+      toast.success(t('profile.saved'));
     },
     onError: (error) => {
       const code = extractErrorCode(error);
+      if (code === 'UNKNOWN' || code === 'NETWORK') reportHandled(error, 'profile-save');
       const key = mapErrorToI18nKey(code);
       toast.error(t(key), {
         description: code === 'UNKNOWN' ? t('errors.reference', { id: getErrorReferenceId(error) }) : undefined,
       });
     },
   });
+}
+
+/** الأخطاء اللي بتظهر للعميل برقم مرجع بتتسجل في سجل الأخطاء في الأدمن بنصها الكامل */
+export function reportHandled(error: unknown, where: string) {
+  const e = (error ?? {}) as { message?: string; details?: string; hint?: string; code?: string };
+  const text = [e.message, e.code, e.hint].filter(Boolean).join(' | ') || String(error);
+  const err = new Error(`${text} (ref ${getErrorReferenceId(error)})`);
+  err.stack = [e.details, (error as Error)?.stack].filter(Boolean).join('\n');
+  reportError(err, where);
 }

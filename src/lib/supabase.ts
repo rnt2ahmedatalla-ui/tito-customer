@@ -30,6 +30,20 @@ export const timedFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(id));
 };
 
+/**
+ * لينكات الإيميل (تأكيد حساب / تغيير باسورد) بترجع بالتوكن في الـ hash (#access_token=...).
+ * العميل الأساسي شغال PKCE، فلو شاف الـ hash ده بيعتبره دخول فاشل ويمسح الجلسة.
+ * بنلقط الـ hash ونشيله من العنوان قبل ما العميل يتعمل، وصفحة الدخول بتكمّل بيه (useAuth).
+ */
+export const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash : '';
+if (typeof window !== 'undefined' && /(^|[#&])access_token=/.test(BOOT_HASH)) {
+  try {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  } catch {
+    /* ignore */
+  }
+}
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   global: { fetch: timedFetch },
   auth: {

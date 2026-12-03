@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/Input';
 import { egyptianPhoneSchema } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
-
-type Rpc = (fn: string, a: Record<string, unknown>) => Promise<{ error: unknown }>;
+import { safeRpc } from '@/lib/rawRpc';
 
 /** رقم واتساب منفصل عن رقم المكالمات (اختياري). فاضي = نفس رقم المكالمات. */
 export function useWhatsAppPhone(active: boolean) {
@@ -34,7 +33,7 @@ export function useWhatsAppPhone(active: boolean) {
   };
   const save = async () => {
     try {
-      await (supabase.rpc as unknown as Rpc)('set_my_whatsapp', { p_phone: same ? null : wa.trim() });
+      await safeRpc('set_my_whatsapp', { p_phone: same ? null : wa.trim() }, () => true);
     } catch {
       /* السيرفر لسه مش متحدّث: الحفظ الأساسي اتعمل خلاص */
     }
