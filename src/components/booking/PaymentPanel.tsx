@@ -214,6 +214,20 @@ export function PaymentPanel({
             <p className="text-sm font-bold text-espresso">
               {i18n.language?.startsWith('ar') ? '2) بعد التحويل اضغط هنا' : '2) After transferring, tap here'}
             </p>
+            <ol data-pay-sequence className="space-y-1 rounded-btn bg-white/70 p-2.5 text-[13px] leading-6 text-espresso">
+              {(i18n.language?.startsWith('ar')
+                ? ['حوّل المبلغ من تطبيق الدفع.', 'ارجع للصفحة دي.', 'اضغط «حوّلت المبلغ» تحت.']
+                : ['Transfer the amount in your payment app.', 'Come back to this page.', 'Tap “I transferred the amount” below.']
+              ).map((line, i) => (
+                <li key={line} className="flex items-start gap-2">
+                  <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-gold/30 text-[11px] font-bold">{i + 1}</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs font-bold text-red-700">
+              {i18n.language?.startsWith('ar') ? 'من غير الضغط على «حوّلت المبلغ» حجزك مش بيتسجل.' : 'Without tapping “I transferred the amount”, your booking is not registered.'}
+            </p>
             <Button fullWidth size="lg" loading={loading} onClick={handleSent}>
               {i18n.language?.startsWith('ar') ? 'حوّلت المبلغ' : 'I transferred the amount'}
             </Button>
