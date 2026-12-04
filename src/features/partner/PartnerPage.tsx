@@ -66,7 +66,7 @@ export default function PartnerPage() {
   return (
     <PageShell>
       <div className="space-y-4">
-        <div className="relative overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-[#4a2a17] via-[#341A0E] to-[#1f0e06] p-5 text-cream shadow-warm-raised">
+        <div className="keep-light-tokens relative overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-[#4a2a17] via-[#341A0E] to-[#1f0e06] p-5 text-cream shadow-warm-raised">
           <span className="pointer-events-none absolute -end-10 -top-10 size-40 rounded-full bg-gold/15 blur-2xl" aria-hidden />
           <p className="text-xs tracking-[0.3em] text-cream/60">{(s.shop || "TITO'S STUDIO").toUpperCase()}</p>
           <h1 className="mt-1 text-xl font-bold">{s.label ? L(`أرقام المحل — لـ ${s.label}`, `Shop numbers — for ${s.label}`) : L('أرقام المحل', 'Shop numbers')}</h1>
