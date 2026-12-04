@@ -29,7 +29,9 @@ export function InAppBrowserNotice() {
   return (
     <div role={trouble ? 'alert' : 'note'} className="keep-light-tokens relative z-[60] flex flex-wrap items-center gap-x-3 gap-y-2 bg-gradient-to-l from-[#1c0f08] via-[#3a2112] to-[#1c0f08] px-3 py-2 text-[#FAF6F0]">
       <p className="min-w-0 flex-1 basis-44 text-xs leading-5">
-        {trouble
+        {app.ios
+          ? L('الحجز مش ماشي معاك؟ من النقط الثلاثة (⋯) فوق اختار «افتح في المتصفح»، أو انسخ اللينك وافتحه في سفاري.', 'Booking acting up? Tap the three dots (⋯) and choose “Open in browser”, or copy the link.')
+          : trouble
           ? L('حصلت مشكلة في متصفح فيسبوك. افتح الموقع في كروم وهيشتغل تمام.', 'Something went wrong in this in-app browser. Open the site in Chrome.')
           : L('الحجز مش ماشي معاك؟ افتح الموقع في كروم (Google Chrome).', 'If booking acts up here, open the site in Chrome for a smoother experience.')}
       </p>
