@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { BellRing, Check, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
 import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
@@ -20,7 +20,6 @@ import { GoogleIcon } from '@/components/auth/GoogleIcon';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
-import { ExtraCard } from '@/components/booking/ExtraCard';
 import { DateStrip } from '@/components/booking/DateStrip';
 import { SeasonNotice } from '@/components/booking/SeasonNotice';
 import { useSeasons } from '@/features/booking/useSeasons';
@@ -203,6 +202,7 @@ export default function BookingPage() {
   const bookingId = params.get('booking');
 
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [holdExpired, setHoldExpired] = useState(false);
   const [pendingAction, setPendingAction] = useState<'book' | 'pay_at_shop' | null>(null);
   const [notes, setNotes] = useState('');
@@ -421,18 +421,45 @@ export default function BookingPage() {
 
   const extrasVisible = extraServices.filter((e) => !staffId || offers(staffId, [e.id]));
   const extrasPicker = extrasVisible.length > 0 ? (
-    <div className="mt-8">
-      <h2 className="text-lg font-semibold text-espresso">{t('booking.extras')}</h2>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {extrasVisible.map((extra) => (
-          <ExtraCard
-            key={extra.id}
-            extra={extra}
-            selected={extraIds.includes(extra.id)}
-            onToggle={() => toggleExtra(extra.id)}
-          />
-        ))}
-      </div>
+    <div className="mt-4 rounded-card border border-default">
+      <button
+        type="button"
+        aria-expanded={extrasOpen}
+        onClick={() => setExtrasOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-start"
+      >
+        <span className="text-sm font-semibold text-espresso">
+          {t('booking.extras')}
+          <span className="ms-1.5 text-xs font-normal text-ink">
+            {extraIds.length ? (i18n.language?.startsWith('ar') ? `(${extraIds.length} مختارة)` : `(${extraIds.length} selected)`) : i18n.language?.startsWith('ar') ? '(اختياري)' : '(optional)'}
+          </span>
+        </span>
+        <ChevronDown className={cn('size-4 shrink-0 text-bark transition-transform', extrasOpen && 'rotate-180')} aria-hidden />
+      </button>
+      {extrasOpen ? (
+        <div className="flex flex-wrap gap-1.5 border-t border-default p-3">
+          {extrasVisible.map((extra) => {
+            const on = extraIds.includes(extra.id);
+            const ar = i18n.language?.startsWith('ar');
+            return (
+              <button
+                key={extra.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleExtra(extra.id)}
+                className={cn(
+                  'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-espresso transition-colors',
+                  on ? 'border-gold bg-gold/15 ring-1 ring-gold' : 'border-default bg-white',
+                )}
+              >
+                {on ? <Check className="size-3.5 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3.5 text-bark/60" strokeWidth={3} aria-hidden />}
+                <span>{ar ? extra.name_ar : extra.name_en || extra.name_ar}</span>
+                <span className="font-latin text-[11px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   ) : null;
 
@@ -955,8 +982,8 @@ export default function BookingPage() {
       {/* Step 3: Review */}
       {step === 'review' && selectedService ? (
         <section>
-          <h1 className="text-2xl font-bold text-espresso">{t('booking.reviewTitle')}</h1>
-          <div className="mt-6 space-y-3 rounded-card border border-default p-4">
+          <h1 className="text-xl font-bold text-espresso">{t('booking.reviewTitle')}</h1>
+          <div className="mt-3 space-y-2 rounded-card border border-default p-3.5">
             {(
               [
                 [t('booking.service'), i18n.language === 'ar' ? selectedService.name_ar : selectedService.name_en || selectedService.name_ar],
@@ -965,21 +992,21 @@ export default function BookingPage() {
                 ...(chosenStaff ? ([[i18n.language === 'ar' ? 'الحلاق' : 'Barber', chosenStaff.name]] as const) : anyStaff ? ([[i18n.language === 'ar' ? 'الحلاق' : 'Barber', i18n.language === 'ar' ? 'أي حلاق متاح (بيتحدد تلقائي)' : 'Any available (assigned automatically)']] as const) : []),
               ] as const
             ).map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <span className="text-sm text-ink">{label}</span>
-                <span className="break-words font-medium sm:text-end">{value}</span>
+              <div key={label} className="flex items-start justify-between gap-3">
+                <span className="shrink-0 text-sm text-ink">{label}</span>
+                <span className="min-w-0 break-words text-end text-sm font-medium">{value}</span>
               </div>
             ))}
             {selectedExtras.map((extra) => (
-              <div key={extra.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <span className="text-sm text-ink">+ {i18n.language === 'ar' ? extra.name_ar : extra.name_en || extra.name_ar}</span>
-                <span className="font-latin font-medium sm:text-end">{formatEGP(priceOf(extra, staffId))}</span>
+              <div key={extra.id} className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-sm text-ink">+ {i18n.language === 'ar' ? extra.name_ar : extra.name_en || extra.name_ar}</span>
+                <span className="shrink-0 font-latin text-sm font-medium">{formatEGP(priceOf(extra, staffId))}</span>
               </div>
             ))}
             {prodPick.lines.map((l) => (
-              <div key={l.p.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <span className="text-sm text-ink">+ {i18n.language === 'ar' ? l.p.name_ar : l.p.name_en || l.p.name_ar}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>
-                <span className="font-latin font-medium sm:text-end">{formatEGP(l.total)}</span>
+              <div key={l.p.id} className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-sm text-ink">+ {i18n.language === 'ar' ? l.p.name_ar : l.p.name_en || l.p.name_ar}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>
+                <span className="shrink-0 font-latin text-sm font-medium">{formatEGP(l.total)}</span>
               </div>
             ))}
             {offDiscount > 0 ? (
@@ -994,7 +1021,7 @@ export default function BookingPage() {
                 <span className="font-latin">− {formatEGP(coupon.discount)}</span>
               </div>
             ) : null}
-            <div className="flex items-center justify-between gap-3 border-t border-default pt-4">
+            <div className="flex items-center justify-between gap-3 border-t border-default pt-2.5">
               <span className="text-ink">{t('booking.price')}</span>
               <span className="text-lg font-bold text-espresso font-latin">{formatEGP(grandTotal)}</span>
             </div>
@@ -1206,23 +1233,24 @@ export default function BookingPage() {
       {/* Navigation */}
       {step !== 'success' && step !== 'payment' ? (
         <StickyBottomBar>
-          <div className={cn('flex gap-2', step === 'review' ? 'flex-col min-[420px]:flex-row min-[420px]:items-stretch' : 'flex-row items-stretch')}>
+          <div className={cn('flex gap-2', 'flex-row items-stretch')}>
             {stepIndex > 0 ? (
               <Button
                 variant="secondary"
                 onClick={() => goToStep(STEPS[stepIndex - 1])}
-                className={step === 'review' ? 'w-full min-[420px]:w-auto min-[420px]:flex-1' : 'w-auto shrink-0 px-4'}
+                className="w-auto shrink-0 px-4"
+                aria-label={t('common.back')}
               >
                 {i18n.language === 'ar' ? (
                   <ChevronRight className="size-4" aria-hidden />
                 ) : (
                   <ChevronLeft className="size-4" aria-hidden />
                 )}
-                {t('common.back')}
+                {step === 'review' ? null : t('common.back')}
               </Button>
             ) : null}
             {step === 'review' ? (
-              <div className="flex w-full min-w-0 flex-col gap-2 min-[420px]:flex-1">
+              <div className="flex w-full min-w-0 flex-1 flex-row flex-wrap gap-2">
                 {!user ? (
                   <GoogleSignInButton
                     variant="gold"
@@ -1250,21 +1278,21 @@ export default function BookingPage() {
                 ) : (
                   <>
                     <Button
-                      fullWidth
+                      className="min-w-0 flex-1 px-3"
                       onClick={() => handleConfirmBooking(false)}
                       loading={createBooking.isPending}
                     >
                       {t('booking.payNow')}
                     </Button>
                     {prepayRequired ? (
-                      <p className="rounded-btn bg-warning/10 p-2.5 text-center text-xs text-espresso">
+                      <p className="order-last basis-full rounded-btn bg-warning/10 p-2 text-center text-xs text-espresso">
                         {i18n.language === 'ar' ? 'بسبب غياب سابق، الحجز ده محتاج دفع مقدّم أونلاين.' : 'Because of a previous no-show, this booking needs online prepayment.'}
                       </p>
                     ) : null}
                     {settings.data?.allow_pay_at_shop && !prepayRequired ? (
                       <Button
                         variant="secondary"
-                        fullWidth
+                        className="min-w-0 flex-1 px-3"
                         onClick={() => handleConfirmBooking(true)}
                         loading={createBooking.isPending}
                       >
