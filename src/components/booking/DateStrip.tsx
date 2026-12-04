@@ -13,10 +13,13 @@ interface DateStripProps {
   fullyBookedDays?: Set<string>;
   waitlistEnabled?: boolean;
   seasons?: SeasonPeriod[];
+  /** أيام المستشفى: بتفضل موجودة وتتداس، بس مكتوب عليها «غير متاح» بدل «مكتمل» ومن غير جرس */
+  rosterDays?: Set<string>;
+  rosterLabel?: string;
   onSelect: (dateKey: string) => void;
 }
 
-export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, waitlistEnabled, seasons, onSelect }: DateStripProps) {
+export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, waitlistEnabled, seasons, rosterDays, rosterLabel, onSelect }: DateStripProps) {
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = formatDateKey(getCairoNow());
@@ -45,9 +48,11 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
         const key = formatDateKey(date);
         const season = seasonFor(seasons, key);
         const locked = seasonLocked(season);
-        const isFull = !locked && (fullyBookedDays?.has(key) ?? false);
+        const isRoster = !locked && (rosterDays?.has(key) ?? false) && (fullyBookedDays?.has(key) ?? false);
+        const isFull = !locked && !isRoster && (fullyBookedDays?.has(key) ?? false);
         // اليوم المكتمل يفضل قابل للضغط لو قايمة الانتظار شغالة (العميل يضيف نفسه منها)
-        const fullOpen = isFull && (waitlistEnabled ?? false);
+        // ويوم المستشفى بنفس الشكل بالظبط، بيتداس عشان يشوف أقرب معاد أو يطلب معاد خاص
+        const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
         // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
         const isClosed = locked || (season ? false : closedDays.has(date.getDay())) || (isFull && !fullOpen);
         const isSelected = selectedDate === key;
@@ -79,6 +84,10 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
             <span className="text-lg font-semibold font-latin">{format(date, 'd')}</span>
             {locked ? (
               <span className="text-[10px] font-medium text-gold">{i18n.language === 'ar' ? 'قريباً' : 'Soon'}</span>
+            ) : isRoster ? (
+              <span className={cn('max-w-full truncate text-[10px] font-semibold', isSelected ? 'text-espresso' : 'text-gold')}>
+                {rosterLabel || (i18n.language === 'ar' ? 'غير متاح' : 'Unavailable')}
+              </span>
             ) : isFull ? (
               fullOpen ? (
                 <span className={cn('flex items-center gap-0.5 text-[10px] font-semibold', isSelected ? 'text-espresso' : 'text-gold')}>

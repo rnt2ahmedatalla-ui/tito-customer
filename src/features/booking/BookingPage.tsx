@@ -28,6 +28,7 @@ import { SlotGrid } from '@/components/booking/SlotGrid';
 import { WaitlistPrompt } from '@/features/extras/WaitlistPrompt';
 import { PolicyNote } from './PolicyNote';
 import { SpecialRequestPrompt } from '@/features/extras/SpecialRequest';
+import { fmtClock, useRosterDays, type RosterDay } from './useRosterDays';
 import { useFeatureFlags, usePrepayRequired } from '@/features/extras/useExtras';
 import { AddToCalendar } from '@/components/booking/AddToCalendar';
 import { AddProductCta, ProductsPicker, parseProductsParam, stringifyProducts, useChosenProducts } from '@/features/products/HomeProducts';
@@ -94,6 +95,58 @@ function NoTimeHelp({ day, serviceId, waitlist, full, authed, onSignIn }: { day:
           <span className="text-xs leading-snug text-ink">{L('اطلب وقت برّه مواعيد الشغل', 'Ask for a time outside opening hours')}</span>
         </button>
       </div>
+    </div>
+  );
+}
+
+/** يوم مستشفى: «غير متاح» + أقرب معاد + معاد خاص بعد الشيفت لو الحلاق حدد وقته */
+function RosterDayHelp({ day, info, label, nearest, serviceId, authed, onSignIn, onGo }: {
+  day: string; info: RosterDay; label: string; nearest: string | null; serviceId: string | null; authed: boolean; onSignIn: () => void; onGo: (d: string) => void;
+}) {
+  const { i18n } = useTranslation();
+  const ar = i18n.language === 'ar';
+  const L = (a: string, e: string) => (ar ? a : e);
+  const [special, setSpecial] = useState(false);
+  useEffect(() => setSpecial(false), [day]);
+  const nearestLabel = nearest
+    ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${nearest}T12:00:00Z`))
+    : null;
+  const tile = 'flex min-h-[5.5rem] flex-col items-start gap-1 rounded-card border border-default bg-white p-3 text-start transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:border-gold active:scale-[0.98]';
+  if (special && !authed) {
+    return (
+      <div className="mt-5 animate-pop rounded-card border border-gold/50 bg-white p-4 text-center">
+        <p className="text-sm font-semibold text-espresso">{L('سجّل دخولك الأول عشان نقدر نبلّغك', 'Sign in first so we can notify you')}</p>
+        <div className="mt-3 flex justify-center"><GoogleSignInButton variant="gold" label={L('الدخول بجوجل', 'Sign in with Google')} onClick={onSignIn} className="max-w-md" /></div>
+        <button type="button" onClick={() => setSpecial(false)} className="mt-2 text-xs font-medium text-ink underline-offset-4 hover:underline">{L('رجوع', 'Back')}</button>
+      </div>
+    );
+  }
+  if (special) return <div className="mt-5 animate-pop"><SpecialRequestPrompt day={day} serviceId={serviceId} defaultOpen onClose={() => setSpecial(false)} /></div>;
+  return (
+    <div className="mt-2 animate-rise">
+      <p className="rounded-card border border-default bg-sand/40 px-4 py-3 text-center text-sm text-ink">
+        {ar ? `اليوم ده ${label}` : 'This day is unavailable'}
+      </p>
+      {nearestLabel || info.special ? (
+        <div className={cn('mt-4 grid gap-2', nearestLabel && info.special ? 'grid-cols-2' : 'grid-cols-1')}>
+          {nearestLabel && nearest ? (
+            <button type="button" onClick={() => onGo(nearest)} className={tile}>
+              <span className="flex size-8 items-center justify-center rounded-full bg-gold/15 text-gold"><ChevronLeft className="size-4" /></span>
+              <span className="text-sm font-semibold text-espresso">{L('أقرب معاد', 'Nearest time')}</span>
+              <span className="text-xs leading-snug text-ink">{nearestLabel}</span>
+            </button>
+          ) : null}
+          {info.special ? (
+            <button type="button" onClick={() => setSpecial(true)} className={tile}>
+              <span className="flex size-8 items-center justify-center rounded-full bg-gold/15 text-gold"><Star className="size-4" /></span>
+              <span className="text-sm font-semibold text-espresso">{L('معاد خاص', 'Special time')}</span>
+              <span className="text-xs leading-snug text-ink">
+                {L(`اطلب من ${fmtClock(info.from, true)} لـ ${fmtClock(info.to, true)} — بيستنى موافقة المحل`, `Request ${fmtClock(info.from, false)}–${fmtClock(info.to, false)} — needs the shop's approval`)}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -325,6 +378,24 @@ export default function BookingPage() {
       if (q?.isSuccess && q.data === 0) full.add(formatDateKey(d));
     });
     return full;
+  }, [dates, dayAvailability]);
+
+  const roster = useRosterDays(dates.length ? formatDateKey(dates[0]!) : null, dates.length ? formatDateKey(dates[dates.length - 1]!) : null);
+  // يوم المستشفى = يوم روستر ومفيهوش ولا معاد (لو حلاق تاني شغال اليوم بيفضل عادي)
+  const rosterDays = useMemo(() => {
+    const out = new Set<string>();
+    roster.data?.days.forEach((_, k) => { if (fullyBookedDays.has(k)) out.add(k); });
+    return out;
+  }, [roster.data, fullyBookedDays]);
+  // أقرب يوم بعده فيه مواعيد فعلاً
+  const nearestOpenAfter = useCallback((from: string) => {
+    for (let i = 0; i < dates.length; i++) {
+      const k = formatDateKey(dates[i]!);
+      if (k <= from) continue;
+      const q = dayAvailability[i];
+      if (q?.isSuccess && q.data > 0) return k;
+    }
+    return null;
   }, [dates, dayAvailability]);
 
   const stepIndex = STEPS.indexOf(step);
@@ -814,11 +885,27 @@ export default function BookingPage() {
               fullyBookedDays={fullyBookedDays}
               waitlistEnabled={!!featureFlags.data?.waitlist}
               seasons={seasons.data}
+              rosterDays={rosterDays}
+              rosterLabel={i18n.language === 'ar' ? roster.data?.label : undefined}
               onSelect={(d) => updateParams({ date: d, slot: null })}
             />
             <SeasonNotice dates={dates} seasons={seasons.data} />
           </div>
-          {date && !noneOffers && (!staffNeeded || staffSel) ? (
+          {date && rosterDays.has(date) && roster.data?.days.get(date) && !noneOffers && (!staffNeeded || staffSel) ? (
+            <div className="mt-6">
+              <h2 className="mb-3 text-lg font-semibold text-espresso">{t('booking.selectTime')}</h2>
+              <RosterDayHelp
+                day={date}
+                info={roster.data.days.get(date)!}
+                label={roster.data.label}
+                nearest={roster.data.nearest ? nearestOpenAfter(date) : null}
+                serviceId={serviceId ?? null}
+                authed={!!user}
+                onSignIn={() => void signIn()}
+                onGo={(d) => updateParams({ date: d, slot: null })}
+              />
+            </div>
+          ) : date && !noneOffers && (!staffNeeded || staffSel) ? (
             <div className="mt-6">
               <h2 className="mb-3 text-lg font-semibold text-espresso">{t('booking.selectTime')}</h2>
               <SlotGrid
