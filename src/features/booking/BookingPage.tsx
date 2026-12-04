@@ -454,7 +454,7 @@ export default function BookingPage() {
               >
                 {on ? <Check className="size-3.5 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3.5 text-bark/60" strokeWidth={3} aria-hidden />}
                 <span>{ar ? extra.name_ar : extra.name_en || extra.name_ar}</span>
-                <span className="font-latin text-[11px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
+                <span dir="ltr" className="font-latin text-[11px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
               </button>
             );
           })}
