@@ -82,7 +82,7 @@ export function InstallButton({ className, dark = false }: { className?: string;
         )}
       >
         <Download className="size-4" aria-hidden />
-        <span className="whitespace-nowrap text-xs sm:text-sm">{label}</span>
+        <span className="whitespace-nowrap text-xs max-[359px]:sr-only sm:text-sm">{label}</span>
       </button>
         <button
           type="button"

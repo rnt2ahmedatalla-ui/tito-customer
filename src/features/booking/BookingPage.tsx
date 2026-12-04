@@ -1278,7 +1278,7 @@ export default function BookingPage() {
                 ) : (
                   <>
                     <Button
-                      className="min-w-0 flex-1 px-3"
+                      className="min-w-0 flex-1 whitespace-nowrap px-2 text-sm min-[360px]:px-3 min-[360px]:text-base"
                       onClick={() => handleConfirmBooking(false)}
                       loading={createBooking.isPending}
                     >
@@ -1292,7 +1292,7 @@ export default function BookingPage() {
                     {settings.data?.allow_pay_at_shop && !prepayRequired ? (
                       <Button
                         variant="secondary"
-                        className="min-w-0 flex-1 px-3"
+                        className="min-w-0 flex-1 whitespace-nowrap px-2 text-sm min-[360px]:px-3 min-[360px]:text-base"
                         onClick={() => handleConfirmBooking(true)}
                         loading={createBooking.isPending}
                       >
