@@ -62,6 +62,24 @@
     inner.appendChild(t);
     inner.appendChild(sub);
     inner.appendChild(btn);
+    // متصفح فيسبوك/إنستجرام/ماسنجر الداخلي: التحديث غالبًا مش هيحل، الحل كروم
+    try {
+      var ua = navigator.userAgent || '';
+      if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger/i.test(ua)) {
+        var ios = /iPhone|iPad|iPod/i.test(ua);
+        sub.textContent = ios
+          ? 'لو مفتحش: من النقط الثلاثة (⋯) فوق اختار «افتح في المتصفح»'
+          : 'لو مفتحش، افتح الموقع في كروم (Google Chrome)';
+        if (!ios) {
+          var u = new URL(location.href);
+          var a = document.createElement('a');
+          a.textContent = 'افتح في كروم';
+          a.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=' + u.protocol.replace(':', '') + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+          a.style.cssText = 'display:block;margin:12px auto 0;background:#E6C878;color:#1c0f08;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:700;text-decoration:none;max-width:220px';
+          inner.appendChild(a);
+        }
+      }
+    } catch (e) { /* ignore */ }
     box.appendChild(inner);
     document.body.appendChild(box);
   }
