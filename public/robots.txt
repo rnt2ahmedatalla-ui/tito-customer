@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /bookings
+Disallow: /profile
+Disallow: /screen/
+Disallow: /turn
+Disallow: /turn/
+Disallow: /partner/
+
+Sitemap: https://tito-customer.pages.dev/sitemap.xml

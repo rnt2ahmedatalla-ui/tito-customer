@@ -83,6 +83,30 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
   [/^\/screen/, 'شاشة الدور', 'Queue screen'],
 ];
 
+const PUBLIC_ORIGIN = import.meta.env.VITE_PUBLIC_ORIGIN || 'https://tito-customer.pages.dev';
+const DEFAULT_DESCRIPTION = 'احجز دورك في tito — صالون حلاقة فاخر في مصر';
+
+function setMeta(name: string, content: string, property = false) {
+  const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
+  let el = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    if (property) el.setAttribute('property', name); else el.setAttribute('name', name);
+    document.head.appendChild(el);
+  }
+  el.content = content;
+}
+
+function setCanonical(url: string) {
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.rel = 'canonical';
+    document.head.appendChild(el);
+  }
+  el.href = url;
+}
+
 /** عنوان تاب واحد متّسق: «Tito Studio | الصفحة» */
 function PageTitle() {
   const { pathname } = useLocation();
@@ -90,12 +114,19 @@ function PageTitle() {
   const ar = !!i18n.language?.startsWith('ar');
   const shop = BRAND;
   useEffect(() => {
-    if (pathname === '/') {
-      document.title = shop;
-      return;
-    }
     const hit = PAGE_NAMES.find(([re]) => re.test(pathname));
-    document.title = `${shop} | ${hit ? (ar ? hit[1] : hit[2]) : ar ? 'الصفحة مش موجودة' : 'Page not found'}`;
+    const label = pathname === '/' ? '' : hit ? (ar ? hit[1] : hit[2]) : ar ? 'الصفحة مش موجودة' : 'Page not found';
+    const title = label ? `${shop} | ${label}` : shop;
+    const url = `${PUBLIC_ORIGIN}${pathname === '/' ? '/' : pathname}`;
+    const description = hit ? `${ar ? hit[1] : hit[2]} — ${DEFAULT_DESCRIPTION}` : DEFAULT_DESCRIPTION;
+    document.title = title;
+    setCanonical(url);
+    setMeta('description', description);
+    setMeta('og:title', title, true);
+    setMeta('og:description', description, true);
+    setMeta('og:url', url, true);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
   }, [pathname, shop, ar]);
   const { user, loading } = useAuth();
   const hit = PAGE_NAMES.find(([re]) => re.test(pathname));
