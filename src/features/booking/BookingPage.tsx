@@ -713,7 +713,16 @@ export default function BookingPage() {
             </Link>
           </div>
           <div className="mt-4 space-y-4">
-            {services.isLoading ? <div aria-hidden className="h-[54px]" /> : null}
+            {services.isLoading ? (
+              <div role="status" aria-live="polite" className="rounded-card border border-default bg-white/70 px-4 py-5 text-center text-sm text-ink">
+                {i18n.language === 'ar' ? 'جاري تحميل الخدمات والأسعار…' : 'Loading services and prices…'}
+              </div>
+            ) : null}
+            {services.isError ? (
+              <div role="alert" className="rounded-card border border-red-200 bg-red-50 px-4 py-5 text-center text-sm text-red-900">
+                {i18n.language === 'ar' ? 'حصلت مشكلة في تحميل الخدمات. جرّب تحديث الصفحة.' : 'We could not load the services. Please refresh and try again.'}
+              </div>
+            ) : null}
             {specialGroups.length ? (
               <div role="tablist" aria-label={i18n.language === 'ar' ? 'نوع الخدمة' : 'Service type'} className="grid grid-cols-2 gap-1 rounded-full border border-default bg-white p-1 shadow-sm">
                 {[{ k: 'regular', label: i18n.language === 'ar' ? 'خدمات المحل' : 'Shop services', icon: Scissors }, ...specialGroups.map((g) => ({ k: g, label: i18n.language === 'ar' ? g : (GROUP_EN[g] ?? g), icon: Crown }))].slice(0, 2).map((x) => {
