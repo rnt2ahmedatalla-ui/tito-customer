@@ -2,7 +2,7 @@ import { usePrepayRequired } from '@/features/extras/useExtras';
 import { brandName } from '@/lib/brand';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info, Mail } from 'lucide-react';
+import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info, Mail, Scissors, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { nullableArg, supabase } from '@/lib/supabase';
@@ -68,7 +68,7 @@ export default function GroupBookingPage() {
     queryFn: async () => {
       const { data, error: e } = await supabase
         .from('services')
-        .select('id, name_ar, name_en, price_egp, duration_minutes, description_ar, description_en')
+        .select('id, name_ar, name_en, price_egp, duration_minutes, description_ar, description_en, is_special, special_group')
         .eq('is_active', true)
         .eq('is_extra', false)
         .order('sort_order');
@@ -78,6 +78,20 @@ export default function GroupBookingPage() {
     staleTime: 60_000,
   });
   const services = servicesQuery.data ?? [];
+  // نفس تقسيمة صفحة الحجز العادي: خدمات المحل لوحدها، وكل باقة (زي باقات العريس) في قسم لوحدها
+  const GROUP_EN: Record<string, string> = { 'باقات العريس': 'Groom packages', 'باقات خاصة': 'Special packages' };
+  const svcMeta = (x: Service) => x as Service & { is_special?: boolean | null; special_group?: string | null };
+  const serviceGroups = useMemo(() => {
+    const regular = services.filter((x) => !svcMeta(x).is_special);
+    const specials = services.filter((x) => !!svcMeta(x).is_special);
+    const names = Array.from(new Set(specials.map((x) => svcMeta(x).special_group || 'باقات خاصة')));
+    const out: Array<{ key: string; label: string; items: Service[] }> = [];
+    if (regular.length) out.push({ key: 'regular', label: isAr ? 'خدمات المحل' : 'Shop services', items: regular });
+    for (const n of names) {
+      out.push({ key: n, label: isAr ? n : (GROUP_EN[n] ?? n), items: specials.filter((x) => (svcMeta(x).special_group || 'باقات خاصة') === n) });
+    }
+    return out;
+  }, [services, isAr]);
   const byId = useMemo(() => new Map(services.map((s) => [s.id, s])), [services]);
 
   const extrasQuery = useQuery({
@@ -488,8 +502,14 @@ export default function GroupBookingPage() {
               <p className="mb-2 flex items-center gap-1.5 rounded-xl bg-gold/10 px-3 py-2 text-xs text-bark">
                 <Info className="size-4 shrink-0" />{isAr ? 'اضغط على «تفاصيل» في أي خدمة عشان تعرف بتشمل إيه' : 'Tap Details on any service to see what it includes'}
               </p>
+              {serviceGroups.map((grp) => (
+              <div key={grp.key} className="space-y-2">
+                <p className="flex items-center gap-1.5 pt-1 text-sm font-bold text-espresso">
+                  {grp.key === 'regular' ? <Scissors className="size-4 text-gold" /> : <Crown className="size-4 text-gold" />}
+                  {grp.label}
+                </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {services.map((s, si) => {
+                {grp.items.map((s, si) => {
                   const q = qtyOf(s.id);
                   return (
                     <div key={s.id} className="space-y-1.5">
@@ -534,6 +554,8 @@ export default function GroupBookingPage() {
                   );
                 })}
               </div>
+              </div>
+              ))}
               </>
             )}
             <Button className="w-full" disabled={picks.length === 0} onClick={() => setStep('times')}>
