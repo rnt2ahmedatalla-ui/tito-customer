@@ -77,14 +77,15 @@ export function useAvailableSlots(
   staffId: string | null = null,
   enabled = true,
   durationMin: number | null = null,
+  windowed = false,
 ) {
   return useQuery({
-    queryKey: ['slots', serviceId, date, staffId, durationMin],
+    queryKey: ['slots', serviceId, date, staffId, durationMin, windowed],
     queryFn: async (): Promise<string[]> => {
       if (!serviceId || !date) return [];
       // الوقت الكلي (حلاقة + إضافات ليها وقت) بنبعته بس لو فيه إضافة بوقت، غير كده الطلب زي ما كان
       const dur: Record<string, unknown> = durationMin ? { p_duration_min: durationMin } : {};
-      if (staffId) {
+      if (staffId && !windowed) {
         const rpcUntyped = supabase.rpc.bind(supabase);
         const { data, error } = await rpcUntyped(
           staffId === 'any' ? 'get_available_slots_any' : 'get_available_slots_staff',
@@ -96,7 +97,7 @@ export function useAvailableSlots(
         return ((data ?? []) as Array<{ start_at: string }>).map((s) => s.start_at);
       }
       const rpcPlain = supabase.rpc.bind(supabase);
-      const { data, error } = await rpcPlain('get_available_slots', { p_service_id: serviceId, p_date: date, ...dur });
+      const { data, error } = await rpcPlain(windowed ? 'get_available_slots_window' : 'get_available_slots', { p_service_id: serviceId, p_date: date, ...dur });
       if (error) throw error;
       return ((data ?? []) as Array<{ start_at: string }>).map((s) => s.start_at);
     },

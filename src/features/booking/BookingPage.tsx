@@ -307,7 +307,11 @@ export default function BookingPage() {
                 };
   const extraMinutes = selectedExtras.reduce((sum, e) => sum + Number((e as { duration_minutes?: number | string | null }).duration_minutes ?? 0), 0);
   const durationMin = extraMinutes > 0 && selectedService ? Number(selectedService.duration_minutes) + extraMinutes : null;
-  const slots = useAvailableSlots(serviceId, date, staffSel, !noneOffers && (!staffNeeded || !!staffSel), durationMin);
+  const maxDays = (selectedService && sp(selectedService).is_special && sp(selectedService).max_days_ahead) || settings.data?.max_days_ahead || 14;
+  const dates = useMemo(() => getDateRange(maxDays), [maxDays]);
+  const roster = useRosterDays(dates.length ? formatDateKey(dates[0]!) : null, dates.length ? formatDateKey(dates[dates.length - 1]!) : null);
+  const dayWin = date ? roster.data?.days.get(date) : undefined;
+  const slots = useAvailableSlots(serviceId, date, staffSel, !noneOffers && (!staffNeeded || !!staffSel), durationMin, !staffNeeded && !!(dayWin?.from && dayWin?.to));
   const orderSubtotal = (selectedService ? priceOf(selectedService, staffId) : 0) + extrasTotal;
   // لو "أي حلاق" وفيه حلاق ليه سعر مختلف، السعر النهائي بيتحدد حسب الحلاق
   const priceMayVary =
@@ -327,8 +331,6 @@ export default function BookingPage() {
     setCoupon(null);
   }, [orderSubtotal]);
   // الباقات الخاصة (زي العريس) ليها مدى حجز أطول من الخدمات العادية
-  const maxDays = (selectedService && sp(selectedService).is_special && sp(selectedService).max_days_ahead) || settings.data?.max_days_ahead || 14;
-  const dates = useMemo(() => getDateRange(maxDays), [maxDays]);
 
   const closedDays = useMemo(() => {
     const closed = new Set<number>();
@@ -340,14 +342,14 @@ export default function BookingPage() {
 
   // الأيام اللي مواعيدها خلصت: بنسأل عن كل يوم مرة واحدة ونخفيه عن العميل
   // أيام المستشفى + نوافذ الفتح المحفوظة لكل يوم في المدى الظاهر
-  const roster = useRosterDays(dates.length ? formatDateKey(dates[0]!) : null, dates.length ? formatDateKey(dates[dates.length - 1]!) : null);
   const dayAvailability = useQueries({
     queries: dates.map((d) => {
       const key = formatDateKey(d);
       return {
         queryKey: ['day-availability', serviceId, key, staffSel, durationMin, roster.data?.days.get(key)?.from ?? ''],
         queryFn: async (): Promise<number> => {
-          if (staffSel) {
+          const winK = roster.data?.days.get(key);
+          if (staffSel && !(!staffNeeded && winK?.from && winK?.to)) {
             const rpcStaff = supabase.rpc.bind(supabase);
             const r = await rpcStaff(
               staffSel === 'any' ? 'get_available_slots_any' : 'get_available_slots_staff',
