@@ -2,7 +2,7 @@ import { usePrepayRequired } from '@/features/extras/useExtras';
 import { brandName } from '@/lib/brand';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info } from 'lucide-react';
+import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { nullableArg, supabase } from '@/lib/supabase';
@@ -10,6 +10,8 @@ import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { AuthSheet } from '@/components/auth/AuthSheet';
+import { MailProviderIcons } from '@/components/auth/MailProviderIcons';
 import { useAuth, useProfile, useSignIn, isProfileComplete } from '@/features/profile/useAuth';
 import { useSettings } from '@/features/home/useHomeData';
 import { formatEGP } from '@/lib/money';
@@ -51,6 +53,7 @@ export default function GroupBookingPage() {
   const settings = useSettings();
 
   const [step, setStep] = useState<'services' | 'times' | 'review' | 'pay' | 'done'>('services');
+  const [authOpen, setAuthOpen] = useState(false);
   const [descService, setDescService] = useState<{ name: string; desc: string; price: number; minutes: number } | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [busy, setBusy] = useState(false);
@@ -423,8 +426,20 @@ export default function GroupBookingPage() {
       <PageShell>
         <div className="mx-auto flex max-w-md flex-col items-center gap-5 py-16 text-center">
           <p className="font-semibold text-espresso">{isAr ? 'سجّل دخول عشان تحجز لأكتر من شخص' : 'Sign in to book for more than one person'}</p>
-          <GoogleSignInButton variant="gold" label={isAr ? 'سجّل بجوجل' : 'Sign in with Google'} onClick={() => void signIn()} />
+          <div className="flex w-full flex-col gap-3">
+            <GoogleSignInButton variant="gold" label={isAr ? 'سجّل بجوجل' : 'Sign in with Google'} onClick={() => void signIn()} />
+            <div className="flex items-center gap-3 text-xs text-ink/70"><span className="h-px flex-1 bg-espresso/10" />{isAr ? 'أو' : 'or'}<span className="h-px flex-1 bg-espresso/10" /></div>
+            <button
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              className="inline-flex min-h-12 flex-col items-center justify-center gap-2 rounded-btn border-2 border-espresso/15 bg-white px-5 py-3 font-bold text-espresso transition hover:border-gold hover:bg-sand/30"
+            >
+              <span className="inline-flex items-center gap-3"><Mail className="size-5 text-gold" />{isAr ? 'كمّل بإيميل وباسورد' : 'Continue with email & password'}</span>
+              <MailProviderIcons />
+            </button>
+          </div>
         </div>
+        <AuthSheet open={authOpen} recovery={false} onClose={() => setAuthOpen(false)} onGoogle={() => signIn().catch(() => undefined)} />
       </PageShell>
     );
   }
