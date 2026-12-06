@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { MailProviderIcons } from '@/components/auth/MailProviderIcons';
-import { useAuth, useProfile, useSignIn, isProfileComplete } from '@/features/profile/useAuth';
+import { useAuth, useProfile, isProfileComplete } from '@/features/profile/useAuth';
 import { useSettings } from '@/features/home/useHomeData';
 import { formatEGP } from '@/lib/money';
 import { formatCairoTime } from '@/lib/time';
@@ -47,9 +47,8 @@ export default function GroupBookingPage() {
   const { i18n } = useTranslation();
   const isAr = i18n.language?.startsWith('ar');
   const queryClient = useQueryClient();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signInGoogle } = useAuth();
   const profile = useProfile();
-  const signIn = useSignIn();
   const settings = useSettings();
 
   const [step, setStep] = useState<'services' | 'times' | 'review' | 'pay' | 'done'>('services');
@@ -427,7 +426,7 @@ export default function GroupBookingPage() {
         <div className="mx-auto flex max-w-md flex-col items-center gap-5 py-16 text-center">
           <p className="font-semibold text-espresso">{isAr ? 'سجّل دخول عشان تحجز لأكتر من شخص' : 'Sign in to book for more than one person'}</p>
           <div className="flex w-full flex-col gap-3">
-            <GoogleSignInButton variant="gold" label={isAr ? 'سجّل بجوجل' : 'Sign in with Google'} onClick={() => void signIn()} />
+            <GoogleSignInButton variant="gold" label={isAr ? 'سجّل بجوجل' : 'Sign in with Google'} onClick={() => void signInGoogle().catch(() => undefined)} />
             <div className="flex items-center gap-3 text-xs text-ink/70"><span className="h-px flex-1 bg-espresso/10" />{isAr ? 'أو' : 'or'}<span className="h-px flex-1 bg-espresso/10" /></div>
             <button
               type="button"
@@ -439,7 +438,7 @@ export default function GroupBookingPage() {
             </button>
           </div>
         </div>
-        <AuthSheet open={authOpen} recovery={false} onClose={() => setAuthOpen(false)} onGoogle={() => signIn().catch(() => undefined)} />
+        <AuthSheet open={authOpen} recovery={false} onClose={() => setAuthOpen(false)} onGoogle={() => signInGoogle().catch(() => undefined)} />
       </PageShell>
     );
   }

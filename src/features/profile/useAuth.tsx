@@ -19,6 +19,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   signIn: () => Promise<void>;
+  signInGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -193,9 +194,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       loading,
       signIn,
+      signInGoogle,
       signOut,
     }),
-    [session, loading, signIn, signOut],
+    [session, loading, signIn, signInGoogle, signOut],
   );
 
   return (
