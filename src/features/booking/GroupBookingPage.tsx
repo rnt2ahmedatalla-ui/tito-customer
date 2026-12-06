@@ -2,7 +2,7 @@ import { usePrepayRequired } from '@/features/extras/useExtras';
 import { brandName } from '@/lib/brand';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Copy, Check, Store, Smartphone, Landmark } from 'lucide-react';
+import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { nullableArg, supabase } from '@/lib/supabase';
@@ -19,7 +19,8 @@ import { instapayLink } from '@/lib/payLinks';
 import { extractErrorCode } from '@/lib/errors';
 import { isMissingFunction } from '@/lib/rpcMissing';
 import { ProfileModal } from '@/components/layout/ProfileModal';
-import { ServiceCard } from '@/components/booking/ServiceCard';
+import { ServiceTile } from '@/components/booking/ServiceTile';
+import { Sheet } from '@/components/ui/Sheet';
 import { ExtraCard } from '@/components/booking/ExtraCard';
 import { StaffAvatar } from '@/components/staff/StaffParts';
 import { useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
@@ -50,6 +51,7 @@ export default function GroupBookingPage() {
   const settings = useSettings();
 
   const [step, setStep] = useState<'services' | 'times' | 'review' | 'pay' | 'done'>('services');
+  const [descService, setDescService] = useState<{ name: string; desc: string; price: number; minutes: number } | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -468,15 +470,26 @@ export default function GroupBookingPage() {
                 : `People: ${picks.length} of 3. If two people want the same service, tap + under it.`}
             </p>
             {servicesQuery.isLoading ? <Skeleton className="h-32" /> : (
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {services.map((s) => {
+              <>
+              <p className="mb-2 flex items-center gap-1.5 rounded-xl bg-gold/10 px-3 py-2 text-xs text-bark">
+                <Info className="size-4 shrink-0" />{isAr ? 'اضغط على «تفاصيل» في أي خدمة عشان تعرف بتشمل إيه' : 'Tap Details on any service to see what it includes'}
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {services.map((s, si) => {
                   const q = qtyOf(s.id);
                   return (
                     <div key={s.id} className="space-y-1.5">
-                      <ServiceCard
+                      <ServiceTile
                         service={s}
+                        index={si}
                         selected={q > 0}
                         onSelect={() => (q > 0 ? clearService(s.id) : addPerson(s.id))}
+                        onDetails={() => setDescService({
+                          name: isAr ? s.name_ar : (s.name_en || s.name_ar),
+                          desc: (isAr ? s.description_ar : (s.description_en || s.description_ar)) ?? '',
+                          price: Number(s.price_egp),
+                          minutes: Number(s.duration_minutes),
+                        })}
                       />
                       {q > 0 ? (
                         <div className="flex items-center justify-between gap-3 rounded-btn bg-gold/10 px-3 py-2">
@@ -507,6 +520,7 @@ export default function GroupBookingPage() {
                   );
                 })}
               </div>
+              </>
             )}
             <Button className="w-full" disabled={picks.length === 0} onClick={() => setStep('times')}>
               {isAr ? 'كمّل' : 'Continue'}
@@ -722,6 +736,18 @@ export default function GroupBookingPage() {
           </section>
         ) : null}
       </div>
+
+      <Sheet open={!!descService} onClose={() => setDescService(null)} title={descService?.name ?? ''}>
+        {descService ? (
+          <div className="space-y-3">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{descService.desc}</p>
+            <div className="flex gap-2">
+              <div className="flex-1 rounded-xl bg-sand/50 px-3 py-2"><div className="text-[11px] text-ink">{isAr ? 'السعر' : 'Price'}</div><div className="font-latin text-base font-bold text-bark">{formatEGP(descService.price)}</div></div>
+              <div className="flex-1 rounded-xl bg-sand/50 px-3 py-2"><div className="text-[11px] text-ink">{isAr ? 'المدة' : 'Duration'}</div><div className="font-latin text-base font-bold text-bark">{descService.minutes}{isAr ? 'د' : 'm'}</div></div>
+            </div>
+          </div>
+        ) : null}
+      </Sheet>
 
       <ProfileModal
         open={showProfileModal}
