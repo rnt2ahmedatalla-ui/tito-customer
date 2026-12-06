@@ -339,11 +339,13 @@ export default function BookingPage() {
   }, [workingHours.data]);
 
   // الأيام اللي مواعيدها خلصت: بنسأل عن كل يوم مرة واحدة ونخفيه عن العميل
+  // أيام المستشفى + نوافذ الفتح المحفوظة لكل يوم في المدى الظاهر
+  const roster = useRosterDays(dates.length ? formatDateKey(dates[0]!) : null, dates.length ? formatDateKey(dates[dates.length - 1]!) : null);
   const dayAvailability = useQueries({
     queries: dates.map((d) => {
       const key = formatDateKey(d);
       return {
-        queryKey: ['day-availability', serviceId, key, staffSel, durationMin],
+        queryKey: ['day-availability', serviceId, key, staffSel, durationMin, roster.data?.days.get(key)?.from ?? ''],
         queryFn: async (): Promise<number> => {
           if (staffSel) {
             const rpcStaff = supabase.rpc.bind(supabase);
@@ -357,7 +359,10 @@ export default function BookingPage() {
             return ((r.data ?? []) as unknown[]).length;
           }
           const rpcPlain = supabase.rpc.bind(supabase);
-          const { data, error } = await rpcPlain('get_available_slots', {
+          // يوم روستر فيه نافذة فتح محفوظة: المواعيد جوه النافذة بس
+          const win = roster.data?.days.get(key);
+          const fn = win?.from && win?.to ? 'get_available_slots_window' : 'get_available_slots';
+          const { data, error } = await rpcPlain(fn, {
             p_service_id: serviceId as string,
             p_date: key,
             ...(durationMin ? { p_duration_min: durationMin } : {}),
@@ -380,7 +385,6 @@ export default function BookingPage() {
     return full;
   }, [dates, dayAvailability]);
 
-  const roster = useRosterDays(dates.length ? formatDateKey(dates[0]!) : null, dates.length ? formatDateKey(dates[dates.length - 1]!) : null);
   // يوم المستشفى = يوم روستر ومفيهوش ولا معاد (لو حلاق تاني شغال اليوم بيفضل عادي)
   const rosterDays = useMemo(() => {
     const out = new Set<string>();
