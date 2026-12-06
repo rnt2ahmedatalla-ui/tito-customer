@@ -13,7 +13,7 @@ import { ArrowRight, BellRing, Moon, CalendarPlus, Clock, Hourglass, Scissors, S
 import { cn } from '@/lib/cn';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/features/profile/useAuth';
-import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { SignInButton } from '@/components/auth/SignInButton';
 import { PRAYER_NAMES, fmtLeft, nextPrayer, usePrayerTimes } from '@/lib/usePrayer';
 import { stripAyahMarks, useFaithRotator } from '@/lib/useFaith';
 
@@ -162,7 +162,7 @@ export default function TurnScreenPage() {
           <>
             <Scissors className="size-12 text-[rgb(var(--t-gold))]" />
             <p className="text-xl font-bold">{L('سجّل دخول عشان تشوف دورك لايف', 'Sign in to see your live turn')}</p>
-            <GoogleSignInButton label={L('سجّل دخول', 'Sign in')} onClick={() => void signIn()} />
+            <SignInButton onClick={() => void signIn()} />
           </>
         ) : next.isLoading || loading ? (
           <div className="size-16 animate-spin rounded-full border-4 border-[rgb(var(--t-gold)/0.30)] border-t-[rgb(var(--t-gold))]" />

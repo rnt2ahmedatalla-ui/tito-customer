@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
-import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { SignInButton } from '@/components/auth/SignInButton';
 import { useAuth, useProfile, useSignIn, useSignOut } from './useAuth';
 import { useUpdateProfile } from './useProfile';
 import { setLanguage } from '@/i18n';
@@ -92,11 +92,7 @@ export default function ProfilePage() {
         <div className="mx-auto flex max-w-md flex-col items-center gap-5 py-16 text-center">
           <p className="text-base font-semibold text-espresso">{t('booking.loginRequired')}</p>
           <InAppBrowserNotice className="w-full text-start" />
-          <GoogleSignInButton
-            variant="gold"
-            label={t('booking.signInGoogle')}
-            onClick={() => void signIn()}
-          />
+          <SignInButton onClick={() => void signIn()} />
         </div>
       </PageShell>
     );

@@ -17,7 +17,7 @@ import { useAvailableSlots, useCreateBooking, useSubmitPayment, useBooking, useA
 import { ProfileModal } from '@/components/layout/ProfileModal';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { GoogleIcon } from '@/components/auth/GoogleIcon';
-import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { SignInButton } from '@/components/auth/SignInButton';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
@@ -69,7 +69,7 @@ function NoTimeHelp({ day, serviceId, waitlist, full, authed, onSignIn }: { day:
     return (
       <div className="mt-5 animate-pop rounded-card border border-gold/50 bg-white p-4 text-center">
         <p className="text-sm font-semibold text-espresso">{L('سجّل دخولك الأول عشان نقدر نبلّغك', 'Sign in first so we can notify you')}</p>
-        <div className="mt-3 flex justify-center"><GoogleSignInButton variant="gold" label={L('الدخول بجوجل', 'Sign in with Google')} onClick={onSignIn} className="max-w-md" /></div>
+        <div className="mt-3"><SignInButton onClick={onSignIn} className="max-w-md" /></div>
         <button type="button" onClick={() => setPick(null)} className="mt-2 text-xs font-medium text-ink underline-offset-4 hover:underline">{L('رجوع', 'Back')}</button>
       </div>
     );
@@ -115,7 +115,7 @@ function RosterDayHelp({ day, info, label, nearest, serviceId, authed, onSignIn,
     return (
       <div className="mt-5 animate-pop rounded-card border border-gold/50 bg-white p-4 text-center">
         <p className="text-sm font-semibold text-espresso">{L('سجّل دخولك الأول عشان نقدر نبلّغك', 'Sign in first so we can notify you')}</p>
-        <div className="mt-3 flex justify-center"><GoogleSignInButton variant="gold" label={L('الدخول بجوجل', 'Sign in with Google')} onClick={onSignIn} className="max-w-md" /></div>
+        <div className="mt-3"><SignInButton onClick={onSignIn} className="max-w-md" /></div>
         <button type="button" onClick={() => setSpecial(false)} className="mt-2 text-xs font-medium text-ink underline-offset-4 hover:underline">{L('رجوع', 'Back')}</button>
       </div>
     );
@@ -1075,9 +1075,7 @@ export default function BookingPage() {
               <p className="mt-1 text-sm text-ink">{t('profile.completeProfileDesc')}</p>
               <InAppBrowserNotice className="mt-4 text-start" />
               <div className="mt-5 flex justify-center">
-                <GoogleSignInButton
-                  variant="gold"
-                  label={t('booking.signInGoogle')}
+                <SignInButton
                   onClick={() => signIn()}
                   loading={authLoading}
                   className="max-w-md"
@@ -1267,9 +1265,7 @@ export default function BookingPage() {
             {step === 'review' ? (
               <div className="flex w-full min-w-0 flex-1 flex-row flex-wrap gap-2">
                 {!user ? (
-                  <GoogleSignInButton
-                    variant="gold"
-                    label={t('booking.signInGoogle')}
+                  <SignInButton
                     onClick={() => signIn()}
                     loading={authLoading}
                   />

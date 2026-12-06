@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Copy, Gift, MessageCircle, Share2 } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
+import { SignInButton } from '@/components/auth/SignInButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/profile/useAuth';
 import { cn } from '@/lib/cn';
@@ -100,7 +101,7 @@ export default function GiftsPage() {
               {okAmount ? L(`اطلب كارت بـ ${formatEGP(value)}`, `Request a ${formatEGP(value)} card`) : L('اطلب الكارت', 'Request card')}
             </Button>
           ) : (
-            <Button fullWidth size="lg" onClick={() => void signIn()}>{L('سجّل دخول عشان تطلب', 'Sign in to request')}</Button>
+            <SignInButton onClick={() => void signIn()} />
           )}
           <p className="text-xs text-ink">{L('بعد الطلب ادفع بالطريقة اللي بتدفع بيها الحجز، أو في المحل. أول ما الدفع يوصل بيتفعّل الكارت ويوصلك الكود تبعته لصاحبك.', 'After requesting, pay like you pay for bookings or at the shop. Once paid, the card is activated and you get the code to share.')}{f.gift_valid_days > 0 ? L(` الكارت صالح ${f.gift_valid_days} يوم من التفعيل.`, ` Valid ${f.gift_valid_days} days from activation.`) : ''}</p>
         </section>
