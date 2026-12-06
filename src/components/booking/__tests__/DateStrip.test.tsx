@@ -44,19 +44,19 @@ describe('DateStrip full-day waitlist', () => {
     expect(onSelect).toHaveBeenCalledWith(FULL_KEY);
   });
 
-  it('waitlist off: full day is disabled and shows مكتمل', () => {
+  it('waitlist off: full day shows مكتمل and stays tappable', () => {
     const { onSelect } = renderStrip(undefined);
     const btn = screen.getByText('مكتمل').closest('button')!;
-    expect(btn.disabled).toBe(true);
+    expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalled();
   });
 
-  it('waitlist off=false: full day is disabled', () => {
+  it('waitlist off=false: full day stays tappable', () => {
     const { onSelect } = renderStrip(false);
     const btn = screen.getByText('مكتمل').closest('button')!;
-    expect(btn.disabled).toBe(true);
+    expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalled();
   });
 });

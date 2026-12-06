@@ -100,6 +100,9 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
               ) : (
                 <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'مكتمل' : 'Full'}</span>
               )
+            ) : isClosed ? (
+              // يوم مقفول (إجازة أسبوعية): يبان «غير متاح» زي أيام المستشفى، عادي وبيتداس
+              <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'غير متاح' : 'Unavailable'}</span>
             ) : isToday ? (
               <span className={cn('text-[10px] font-medium', isSelected ? 'text-espresso' : 'text-gold')}>
                 {t('home.today')}
