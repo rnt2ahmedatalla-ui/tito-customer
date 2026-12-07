@@ -179,7 +179,6 @@ export default function BookingsPage() {
   const queryClientMain = useQueryClient();
   const balance = ledger.reduce((sum, r) => sum + r.points, 0);
   const [pointsOpen, setPointsOpen] = useState(false);
-  const [cancelId, setCancelId] = useState<string | null>(null);
   const [introSeen, setIntroSeen] = useState(() => { try { return localStorage.getItem('tito_points_intro') === '1'; } catch { return true; } });
   const pointsText = !loyalty
     ? ''
@@ -320,25 +319,6 @@ export default function BookingsPage() {
           </Button>
         </div>
       ) : null}
-      <Sheet open={!!cancelId} title={t('bookings.cancel')} onClose={() => setCancelId(null)}>
-        <p className="text-sm text-ink">{t('bookings.cancelConfirm')}</p>
-        <div className="mt-4 flex gap-2">
-          <Button variant="ghost" className="flex-1" onClick={() => setCancelId(null)}>
-            {isAr ? 'رجوع' : 'Back'}
-          </Button>
-          <Button
-            variant="danger"
-            className="flex-1"
-            disabled={cancelBooking.isPending}
-            onClick={() => {
-              if (!cancelId) return;
-              cancelBooking.mutate(cancelId, { onSettled: () => setCancelId(null) });
-            }}
-          >
-            {isAr ? 'أكد الإلغاء' : 'Cancel booking'}
-          </Button>
-        </div>
-      </Sheet>
       <Sheet open={pointsOpen && !!loyalty?.enabled} title={<>{i18n.language === 'ar' ? '⭐ نقاطك' : '⭐ Your points'}: <span className="font-latin">{balance}</span></>} onClose={() => setPointsOpen(false)}>
             <p className="text-xs text-ink">{pointsText}</p>
             {ledger.length > 0 ? (
@@ -524,7 +504,11 @@ export default function BookingsPage() {
                       variant="danger"
                       className="w-full sm:w-auto"
                       disabled={!canCancel || cancelBooking.isPending}
-                      onClick={() => setCancelId(booking.id)}
+                      onClick={() => {
+                        if (window.confirm(t('bookings.cancelConfirm'))) {
+                          cancelBooking.mutate(booking.id);
+                        }
+                      }}
                       title={!canCancel ? t('bookings.cancelDisabled', { hours: cancelWindowHours }) : undefined}
                     >
                       {t('bookings.cancel')}
