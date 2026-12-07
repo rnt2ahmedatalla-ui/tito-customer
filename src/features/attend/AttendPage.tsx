@@ -20,6 +20,8 @@ type Info = {
   service_en?: string | null;
   shop?: string | null;
   past?: boolean;
+  /** من إمتى يقدر يأكد إنه جاي (قبل المعاد بمدة إعدادات تأكيد الحضور) */
+  opens_at?: string | null;
 };
 
 /** تأكيد الحضور من لينك الواتساب — من غير تسجيل دخول */
@@ -56,12 +58,16 @@ export default function AttendPage() {
     onError: (e) => {
       // NOT_ACTIVE / NOT_FOUND: الحجز اتغيّر أو عدّى. غير كده غالباً النت
       const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
-      if (/NOT_ACTIVE|NOT_FOUND/.test(msg)) setDone('inactive');
+      if (/TOO_EARLY/.test(msg)) { void info.refetch(); toast.message(L('لسه بدري على التأكيد — هتقدر تأكد قبل معادك بشوية', 'Too early to confirm — you can confirm closer to your time')); }
+      else if (/NOT_ACTIVE|NOT_FOUND/.test(msg)) setDone('inactive');
       else toast.error(L('حصلت مشكلة، اتأكد من النت وجرّب تاني', 'Something went wrong, check your connection and try again'));
     },
   });
 
   const v = info.data;
+  // التأكيد بيتفتح بس قبل المعاد بالمدة المحددة في الإعدادات؛ قبلها يقدر يلغي بس
+  const opensAt = v?.opens_at ? new Date(v.opens_at) : null;
+  const tooEarly = !!opensAt && opensAt.getTime() > Date.now();
   const service = ar ? v?.service_ar : v?.service_en || v?.service_ar;
   const first = (v?.name ?? '').trim().split(/\s+/)[0] ?? '';
   const state: 'loading' | 'missing' | 'cancelled' | 'past' | 'coming' | 'ask' | 'error' =
@@ -149,7 +155,7 @@ export default function AttendPage() {
       <div className="mt-4 space-y-4">
         <p className="text-lg text-ink">
           {first ? L(`أهلاً ${first} 👋`, `Hi ${first} 👋`) : L('أهلاً 👋', 'Hi 👋')}{' '}
-          {L('إنت جاي في معادك؟', 'Are you coming to your appointment?')}
+          {tooEarly ? L('ده حجزك 👇', 'Here is your booking 👇') : L('إنت جاي في معادك؟', 'Are you coming to your appointment?')}
         </p>
         {card}
         {askCancel ? (
@@ -166,9 +172,17 @@ export default function AttendPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button fullWidth size="lg" loading={answer.isPending} onClick={() => answer.mutate(true)}>
-              <CheckCircle2 className="size-5" /> {L('أيوه، جاي', 'Yes, I’m coming')}
-            </Button>
+            {tooEarly && opensAt ? (
+              <p className="flex flex-1 items-center justify-center gap-2 rounded-btn border border-gold/40 bg-gold/10 px-3 py-3 text-center text-sm text-espresso">
+                <Clock className="size-4 shrink-0 text-gold" aria-hidden />
+                {L(`تأكيد الحضور بيفتح ${formatCairoDate(opensAt.toISOString(), locale)} الساعة ${formatCairoTime(opensAt.toISOString(), locale)}`,
+                  `Confirming opens ${formatCairoDate(opensAt.toISOString(), locale)} at ${formatCairoTime(opensAt.toISOString(), locale)}`)}
+              </p>
+            ) : (
+              <Button fullWidth size="lg" loading={answer.isPending} onClick={() => answer.mutate(true)}>
+                <CheckCircle2 className="size-5" /> {L('أيوه، جاي', 'Yes, I’m coming')}
+              </Button>
+            )}
             <Button variant="secondary" fullWidth size="lg" disabled={answer.isPending} onClick={() => setAskCancel(true)}>
               {L('مش هقدر آجي', 'I can’t make it')}
             </Button>
