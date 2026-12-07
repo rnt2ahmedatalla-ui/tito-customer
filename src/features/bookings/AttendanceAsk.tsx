@@ -26,7 +26,9 @@ export function AttendanceAsk({ bookingId, asked, attendance }: { bookingId: str
       void qc.invalidateQueries({ queryKey: ['bookings'] });
       void qc.invalidateQueries({ queryKey: ['slots'] });
     },
-    onError: () => toast.error(L('معرفناش نسجّل ردك. جرّب تاني.', 'Could not save your reply. Try again.')),
+    onError: (e) => toast.error(/TOO_EARLY/.test(String((e as Error)?.message ?? e))
+      ? L('لسه بدري على التأكيد — هتقدر تأكد قبل معادك بشوية', 'Too early — you can confirm closer to your time')
+      : L('معرفناش نسجّل ردك. جرّب تاني.', 'Could not save your reply. Try again.')),
   });
 
   if (attendance === 'coming') {
