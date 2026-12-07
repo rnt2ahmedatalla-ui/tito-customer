@@ -85,6 +85,9 @@ export default function TurnScreenPage() {
   const left = Math.max(0, target - now);
   const hh = Math.floor(left / 3_600_000), mm = Math.floor((left % 3_600_000) / 60_000), ss = Math.floor((left % 60_000) / 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
+  // حجز بعيد؟ نعرض بالأيام والساعات بدل عدّاد ساعات ضخم (187:26:44)
+  const dd = Math.floor(hh / 24);
+  const farOff = dd >= 1;
 
   const cfgQ = useQuery({
     queryKey: ['turn-screen-config'],
@@ -107,7 +110,13 @@ export default function TurnScreenPage() {
             </div>
             <div className="w-full rounded-[2rem] border border-[rgb(var(--t-gold)/0.30)] bg-[rgb(var(--t-w)/0.05)] p-6 backdrop-blur">
               <p className="text-sm text-[rgb(var(--t-w)/0.70)]">{L('فاضل على دورك', 'Time to your turn')}</p>
-              <p className="font-latin text-6xl font-black tabular-nums tracking-tight text-[rgb(var(--t-gold))]" dir="ltr">{hh > 0 ? `${hh}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`}</p>
+              {farOff ? (
+                <p className="text-4xl font-black tracking-tight text-[rgb(var(--t-gold))]">
+                  {ar ? `${dd} يوم و ${hh % 24} ساعة` : `${dd}d ${hh % 24}h`}
+                </p>
+              ) : (
+                <p className="font-latin text-6xl font-black tabular-nums tracking-tight text-[rgb(var(--t-gold))]" dir="ltr">{hh > 0 ? `${hh}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`}</p>
+              )}
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[rgb(var(--t-w)/0.80)]"><Clock className="size-4" />{L('معادك', 'Your time')} <span className="font-latin font-bold">{timeFmt.format(target)}</span></p>
             </div>
     </>) : null,

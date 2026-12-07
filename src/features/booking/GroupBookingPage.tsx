@@ -1,6 +1,6 @@
 import { usePrepayRequired } from '@/features/extras/useExtras';
 import { brandName } from '@/lib/brand';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info, Scissors, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -182,6 +182,29 @@ export default function GroupBookingPage() {
     });
   };
   const clearService = (id: string) => setPicks((prev) => prev.filter((p) => p.serviceId !== id));
+
+  // أول يوم فيه مواعيد فعلية: بدل ما الصفحة تفتح على النهارده (ممكن يكون مقفول أو مليان)
+  const [autoDayTried, setAutoDayTried] = useState(false);
+  useEffect(() => {
+    if (autoDayTried || step !== 'times') return;
+    const first = picks[0];
+    if (!first || first.slot) return;
+    let alive = true;
+    setAutoDayTried(true);
+    void (async () => {
+      for (let i = 0; i < 10; i++) {
+        const d = new Date(Date.now() + i * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+        const r = await supabase.rpc('get_available_slots', { p_service_id: first.serviceId, p_date: d });
+        if (!alive) return;
+        const n = ((r.data ?? []) as unknown[]).length;
+        if (!r.error && n > 0) {
+          if (d !== first.date) updatePick(0, { date: d });
+          return;
+        }
+      }
+    })();
+    return () => { alive = false; };
+  }, [step, picks, autoDayTried]);
 
   const durationOf = (serviceId: string) => Number(byId.get(serviceId)?.duration_minutes ?? 0);
   const endOf = (p: Pick): number | null =>
