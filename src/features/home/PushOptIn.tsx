@@ -7,8 +7,9 @@ import { enablePushDetailed, onPushChanged, pushIsOn, pushSupported, resyncPush,
 import { notifySnoozed, snoozeNotify } from '@/lib/notifyPrompt';
 import { IosInstallGuide } from '@/components/layout/IosInstallGuide';
 
-/** كارت في الرئيسية: فعّل تذكيرات المواعيد على موبايلك (إشعار قبل المعاد) */
-export function PushOptIn() {
+/** كارت: فعّل تذكيرات المواعيد على موبايلك (إشعار قبل المعاد).
+ *  afterBooking: بيظهر بعد الحجز على طول — أهم لحظة — حتى لو العميل قفل الكارت قبل كده */
+export function PushOptIn({ afterBooking = false }: { afterBooking?: boolean } = {}) {
   const { i18n } = useTranslation();
   const isAr = !!i18n.language?.startsWith('ar');
   const { user } = useAuth();
@@ -18,7 +19,7 @@ export function PushOptIn() {
   useEffect(() => {
     if (!user) { setState('hidden'); return; }
     // «مش دلوقتي» بيخفيها 3 أيام بس، وبعدين بترجع لحد ما يفعّلها
-    const dismissed = notifySnoozed();
+    const dismissed = afterBooking ? false : notifySnoozed();
     void (async () => {
       if (!pushSupported()) {
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -31,12 +32,12 @@ export function PushOptIn() {
       if (dismissed) { setState('hidden'); return; }
       setState(Notification.permission === 'denied' ? 'denied' : 'ask');
     })();
-  }, [user, isAr]);
+  }, [user, isAr, afterBooking]);
 
   useEffect(() => onPushChanged(() => { void withTimeout(pushIsOn(), 3000).then((on) => { if (on) setState('hidden'); }).catch(() => undefined); }), []);
 
   if (state === 'hidden') return null;
-  const hide = () => { snoozeNotify(); setState('hidden'); };
+  const hide = () => { if (!afterBooking) snoozeNotify(); setState('hidden'); };
 
   return (
     <div className="relative animate-rise rounded-2xl border border-gold/40 bg-cream p-3.5 pe-11 shadow-warm-raised">
@@ -64,7 +65,11 @@ export function PushOptIn() {
             </>
           ) : (
             <>
-              <p className="mt-0.5 text-sm text-ink">{isAr ? 'فعّلها عشان توصلك تذكيرات مواعيدك وأي تغيير فيها والعروض — حتى والموقع مقفول.' : 'Turn them on to get appointment reminders, changes and offers — even when the site is closed.'}</p>
+              <p className="mt-0.5 text-sm text-ink">
+                {afterBooking
+                  ? (isAr ? 'عشان يوصلك تذكير قبل معادك، وسؤال «هتيجي؟» قبلها بشوية، وأي تغيير في المعاد — حتى والموقع مقفول.' : 'So you get a reminder before your appointment, the «are you coming?» check, and any change — even when the site is closed.')
+                  : (isAr ? 'فعّلها عشان توصلك تذكيرات مواعيدك وأي تغيير فيها والعروض — حتى والموقع مقفول.' : 'Turn them on to get appointment reminders, changes and offers — even when the site is closed.')}
+              </p>
               <button
                 type="button"
                 disabled={state === 'busy'}

@@ -26,6 +26,7 @@ import { StaffAvatar } from '@/components/staff/StaffParts';
 import { useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
 import { cn } from '@/lib/cn';
 import { findFirstOpenDay } from './firstOpenDay';
+import { PushOptIn } from '@/features/home/PushOptIn';
 
 type Service = {
   id: string;
@@ -811,6 +812,7 @@ export default function GroupBookingPage() {
               ) : null}
               <Link to="/bookings" className="text-sm text-gold underline">{isAr ? 'حجوزاتي' : 'My bookings'}</Link>
             </div>
+            <div className="text-start"><PushOptIn afterBooking /></div>
           </section>
         ) : null}
       </div>

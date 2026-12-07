@@ -47,6 +47,7 @@ import { appUrl, buildWhatsAppUrl } from '@/lib/urls';
 import { extractErrorCode } from '@/lib/errors';
 import type { PaymentMethod } from '@/types/database';
 import { cn } from '@/lib/cn';
+import { PushOptIn } from '@/features/home/PushOptIn';
 
 const STEPS = ['service', 'datetime', 'review', 'payment', 'success'] as const;
 type Step = (typeof STEPS)[number];
@@ -1280,6 +1281,8 @@ export default function BookingPage() {
           </div>
         </section>
       ) : null}
+      {/* بعد الحجز على طول: فعّل الإشعارات عشان التذكير وسؤال «هتيجي؟» يوصلوه */}
+      {step === 'success' ? <PushOptIn afterBooking /> : null}
 
       {/* Navigation */}
       {step !== 'success' && step !== 'payment' ? (
