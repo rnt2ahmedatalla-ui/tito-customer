@@ -45,8 +45,19 @@ export function LiveTurn({ bookingId, startAt, endAt }: { bookingId: string; sta
       void qc.invalidateQueries({ queryKey: ['my-turn', bookingId] });
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
-    onError: (e) => toast.error((e as Error).message.includes('ETA_OFF') ? L('الطلبات دي متوقفة حالياً — تعالى في معادك 🙏', 'These requests are turned off — please come on time') : L('معرفناش نسجّل ده، جرّب تاني', 'Could not save, try again')),
+    onError: (e) => toast.error((e as Error).message.includes('TOO_EARLY') ? L('لسه بدري — هتقدر تأكد قبل معادك بشوية', 'Too early — you can confirm closer to your time') : (e as Error).message.includes('ETA_OFF') ? L('الطلبات دي متوقفة حالياً — تعالى في معادك 🙏', 'These requests are turned off — please come on time') : L('معرفناش نسجّل ده، جرّب تاني', 'Could not save, try again')),
   });
+  // «في معادي / متأخر / بدري» بيظهروا بس قبل المعاد بالوقت المحدد في إعدادات تأكيد الحضور (مش من أول ما يحجز)
+  const win = useQuery({
+    queryKey: ['attendance-window'],
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const r = await rpc('attendance_window_min');
+      if (r.error) throw new Error(r.error.message);
+      return Number(r.data ?? 210);
+    },
+  });
+  const inWindow = win.data != null && new Date(startAt).getTime() - Date.now() <= win.data * 60_000;
   const [swapOpen, setSwapOpen] = useState(false);
   // مفاتيح من لوحة التحكم (لو العمود لسه مش موجود = شغال زي الأول)
   const st = useSettings().data as (Record<string, unknown> | null | undefined);
@@ -82,11 +93,11 @@ export function LiveTurn({ bookingId, startAt, endAt }: { bookingId: string; sta
       ) : null}
       {!called ? (
         <div className="flex flex-wrap gap-1.5">
-          {etaOn ? [10, 20].map((m) => (
+          {etaOn && inWindow ? [10, 20].map((m) => (
             <button key={m} type="button" disabled={eta.isPending} onClick={() => eta.mutate(m)} className={cn('inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-transform active:scale-95', (t?.eta_status === 'pending' ? t?.eta_request : t?.my_eta_minutes) === m ? 'border-warning bg-warning/15 text-warning' : 'border-default bg-white text-espresso')}><Timer className="size-3.5" />{L(`محتاج أتأخر ${m} د`, `Need ${m} min more`)}</button>
           )) : null}
-          {etaOn ? <button type="button" disabled={eta.isPending} onClick={() => eta.mutate(-15)} className={cn('inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-transform active:scale-95', ((t?.eta_status === 'pending' ? t?.eta_request : t?.my_eta_minutes) ?? 0) < 0 ? 'border-success bg-success/10 text-success' : 'border-default bg-white text-espresso')}><Zap className="size-3.5" />{L('ممكن آجي بدري؟', 'Can I come early?')}</button> : null}
-          <button type="button" disabled={eta.isPending} onClick={() => eta.mutate(0)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-default bg-white px-3 text-xs font-semibold text-espresso transition-transform active:scale-95"><Clock className="size-3.5" />{L('في معادي', 'On time')}</button>
+          {etaOn && inWindow ? <button type="button" disabled={eta.isPending} onClick={() => eta.mutate(-15)} className={cn('inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-transform active:scale-95', ((t?.eta_status === 'pending' ? t?.eta_request : t?.my_eta_minutes) ?? 0) < 0 ? 'border-success bg-success/10 text-success' : 'border-default bg-white text-espresso')}><Zap className="size-3.5" />{L('ممكن آجي بدري؟', 'Can I come early?')}</button> : null}
+          {inWindow ? <button type="button" disabled={eta.isPending} onClick={() => eta.mutate(0)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-default bg-white px-3 text-xs font-semibold text-espresso transition-transform active:scale-95"><Clock className="size-3.5" />{L('في معادي', 'On time')}</button> : null}
           <Link to={`/turn/${bookingId}`} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-espresso px-3 text-xs font-semibold text-cream transition-transform active:scale-95"><MonitorSmartphone className="size-3.5" />{L('افتح شاشة الدور', 'Open turn screen')}</Link>
           {swapsOn ? <button type="button" onClick={() => setSwapOpen((v) => !v)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-default bg-white px-3 text-xs font-semibold text-espresso transition-transform active:scale-95"><ArrowLeftRight className="size-3.5" />{L('بدّل معادي مع حد', 'Swap with someone')}</button> : null}
         </div>

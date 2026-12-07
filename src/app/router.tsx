@@ -3,31 +3,33 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useAuth } from '@/features/profile/useAuth';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from '@/lib/lazyPage';
+import { RouteError } from './RouteError';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { VT } from '@/lib/viewTransition';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-const HomePage = lazy(() => import('@/features/home/HomePage'));
-const BookingPage = lazy(() => import('@/features/booking/BookingPage'));
-const GroupBookingPage = lazy(() => import('@/features/booking/GroupBookingPage'));
-const BookingsPage = lazy(() => import('@/features/bookings/BookingsPage'));
-const MovePage = lazy(() => import('@/features/move/MovePage'));
-const AttendPage = lazy(() => import('@/features/attend/AttendPage'));
-const RatePage = lazy(() => import('@/features/rate/RatePage'));
-const ReviewPage = lazy(() => import('@/features/rate/ReviewPage'));
-const ProductsPage = lazy(() => import('@/features/products/ProductsPage'));
-const ProductOrderPage = lazy(() => import('@/features/products/ProductOrderPage'));
-const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
-const NotFoundPage = lazy(() => import('@/features/NotFoundPage'));
-const GalleryPage = lazy(() => import('@/features/gallery/GalleryPage'));
-const QueueScreenPage = lazy(() => import('@/features/screen/QueueScreenPage'));
-const GiftsPage = lazy(() => import('@/features/growth/GiftsPage'));
-const GiftViewPage = lazy(() => import('@/features/growth/GiftViewPage'));
-const StylesList = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StylesList })));
-const StyleDetail = lazy(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StyleDetail })));
-const PartnerPage = lazy(() => import('@/features/partner/PartnerPage'));
-const TurnScreenPage = lazy(() => import('@/features/screen/TurnScreenPage'));
+const HomePage = lazyPage(() => import('@/features/home/HomePage'));
+const BookingPage = lazyPage(() => import('@/features/booking/BookingPage'));
+const GroupBookingPage = lazyPage(() => import('@/features/booking/GroupBookingPage'));
+const BookingsPage = lazyPage(() => import('@/features/bookings/BookingsPage'));
+const MovePage = lazyPage(() => import('@/features/move/MovePage'));
+const AttendPage = lazyPage(() => import('@/features/attend/AttendPage'));
+const RatePage = lazyPage(() => import('@/features/rate/RatePage'));
+const ReviewPage = lazyPage(() => import('@/features/rate/ReviewPage'));
+const ProductsPage = lazyPage(() => import('@/features/products/ProductsPage'));
+const ProductOrderPage = lazyPage(() => import('@/features/products/ProductOrderPage'));
+const ProfilePage = lazyPage(() => import('@/features/profile/ProfilePage'));
+const NotFoundPage = lazyPage(() => import('@/features/NotFoundPage'));
+const GalleryPage = lazyPage(() => import('@/features/gallery/GalleryPage'));
+const QueueScreenPage = lazyPage(() => import('@/features/screen/QueueScreenPage'));
+const GiftsPage = lazyPage(() => import('@/features/growth/GiftsPage'));
+const GiftViewPage = lazyPage(() => import('@/features/growth/GiftViewPage'));
+const StylesList = lazyPage(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StylesList })));
+const StyleDetail = lazyPage(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StyleDetail })));
+const PartnerPage = lazyPage(() => import('@/features/partner/PartnerPage'));
+const TurnScreenPage = lazyPage(() => import('@/features/screen/TurnScreenPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
 const PRELOAD = [
@@ -147,7 +149,7 @@ function withSuspense(Component: React.ComponentType) {
 const basename = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') || undefined;
 
 const router = createBrowserRouter(
-  [
+  ([
     { path: '/', element: withSuspense(HomePage) },
     { path: '/book', element: withSuspense(BookingPage) },
     { path: '/book/group', element: withSuspense(GroupBookingPage) },
@@ -169,7 +171,7 @@ const router = createBrowserRouter(
     { path: '/turn/:id', element: withSuspense(TurnScreenPage) },
     { path: '/partner/:token', element: withSuspense(PartnerPage) },
     { path: '*', element: withSuspense(NotFoundPage) },
-  ],
+  ] as const).map((r) => ({ ...r, errorElement: <RouteError /> })),
   { basename },
 );
 

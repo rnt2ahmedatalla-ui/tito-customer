@@ -97,7 +97,7 @@ export function useAvailableSlots(
         return ((data ?? []) as Array<{ start_at: string }>).map((s) => s.start_at);
       }
       const rpcPlain = supabase.rpc.bind(supabase);
-      const { data, error } = await rpcPlain(windowed ? 'get_available_slots_window' : 'get_available_slots', { p_service_id: serviceId, p_date: date, ...dur });
+      const { data, error } = await rpcPlain('get_available_slots', { p_service_id: serviceId, p_date: date, ...dur });
       if (error) throw error;
       return ((data ?? []) as Array<{ start_at: string }>).map((s) => s.start_at);
     },

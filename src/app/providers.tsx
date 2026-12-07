@@ -23,8 +23,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // بعد أي تحديث للموقع: لو ملف قديم اتشال، نحدّث الصفحة تلقائي بدل ما العميل يتطرد
     const onPreloadError = (e: Event) => {
-      e.preventDefault();
-      reloadOnceForNewVersion();
+      // نمنع الخطأ بس لو هنحدّث فعلاً؛ غير كده الاستيراد بيرجع فاضي والصفحة بتقع («reading 'default'»)
+      if (reloadOnceForNewVersion()) e.preventDefault();
     };
     window.addEventListener('vite:preloadError', onPreloadError);
     const stopFresh = startFreshnessWatch();

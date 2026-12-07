@@ -319,6 +319,14 @@ export function minutesUntil(iso: string | null | undefined, nowMs: number): num
 export function formatDuration(min: number, ar: boolean): string {
   if (min <= 0) return ar ? 'دلوقتي' : 'now';
   if (min < 60) return ar ? `${min} دقيقة` : `${min} min`;
+  // أكتر من يوم: أيام وساعات بدل "187 ساعة"
+  if (min >= 24 * 60) {
+    const d = Math.floor(min / 1440);
+    const hr = Math.floor((min % 1440) / 60);
+    const ds = ar ? (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? `${d} أيام` : `${d} يوم`) : `${d}d`;
+    if (!hr) return ds;
+    return ar ? `${ds} و${hr === 1 ? 'ساعة' : hr === 2 ? 'ساعتين' : `${hr} س`}` : `${ds} ${hr}h`;
+  }
   const h = Math.floor(min / 60);
   const m = min % 60;
   if (ar) {

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { daysLabel, splitCountdown } from './countdown';
 import { DEFAULT_TURN_CONFIG, normalizeTurnConfig, turnVars, TURN_FONTS, type TurnBlockKey } from './turnConfig';
 import '@fontsource/tajawal/500.css';
 import '@fontsource/tajawal/700.css';
@@ -83,8 +84,9 @@ export default function TurnScreenPage() {
   const dayFmt = useMemo(() => new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }), [ar]);
   const target = t ? Date.parse(t.eta) : b ? Date.parse(b.start_at) : 0;
   const left = Math.max(0, target - now);
-  const hh = Math.floor(left / 3_600_000), mm = Math.floor((left % 3_600_000) / 60_000), ss = Math.floor((left % 60_000) / 1000);
+  const { days, hh, mm, ss } = splitCountdown(left);
   const pad = (n: number) => String(n).padStart(2, '0');
+  const clock = hh > 0 || days > 0 ? `${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`;
 
   const cfgQ = useQuery({
     queryKey: ['turn-screen-config'],
@@ -107,7 +109,10 @@ export default function TurnScreenPage() {
             </div>
             <div className="w-full rounded-[2rem] border border-[rgb(var(--t-gold)/0.30)] bg-[rgb(var(--t-w)/0.05)] p-6 backdrop-blur">
               <p className="text-sm text-[rgb(var(--t-w)/0.70)]">{L('فاضل على دورك', 'Time to your turn')}</p>
-              <p className="font-latin text-6xl font-black tabular-nums tracking-tight text-[rgb(var(--t-gold))]" dir="ltr">{hh > 0 ? `${hh}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`}</p>
+              {days > 0 ? (
+                <p className="font-latin text-3xl font-black text-[rgb(var(--t-gold))]">{daysLabel(days, ar)}</p>
+              ) : null}
+              <p className={cn('font-latin font-black tabular-nums tracking-tight text-[rgb(var(--t-gold))]', days > 0 ? 'text-5xl' : 'text-6xl')} dir="ltr">{clock}</p>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[rgb(var(--t-w)/0.80)]"><Clock className="size-4" />{L('معادك', 'Your time')} <span className="font-latin font-bold">{timeFmt.format(target)}</span></p>
             </div>
     </>) : null,
