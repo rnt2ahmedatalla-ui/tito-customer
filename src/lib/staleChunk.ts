@@ -45,8 +45,7 @@ export function installStaleChunkGuard(): void {
     if (isStaleChunkError(e)) hardReload();
   };
   window.addEventListener('vite:preloadError', (e) => {
-    e.preventDefault?.();
-    hardReload();
+    if (hardReload()) e.preventDefault?.();
   });
   window.addEventListener('unhandledrejection', (e) => onErr(e.reason));
   window.addEventListener('error', (e) => onErr(e.error ?? e.message));
