@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
 import { SeasonNotice } from '@/components/booking/SeasonNotice';
-import { useSeasons } from '@/features/booking/useSeasons';
+import { seasonFor, useSeasons } from '@/features/booking/useSeasons';
 import { SlotGrid } from '@/components/booking/SlotGrid';
 import { WaitlistPrompt } from '@/features/extras/WaitlistPrompt';
 import { PolicyNote } from './PolicyNote';
@@ -372,7 +372,9 @@ export default function BookingPage() {
           if (error) throw error;
           return ((data ?? []) as unknown[]).length;
         },
-        enabled: step === 'datetime' && !!serviceId && !noneOffers && (!staffNeeded || !!staffSel) && !closedDays.has(d.getDay()),
+        // اليوم المقفول أسبوعياً لسه بنسأل عنه لو فيه فتحة محفوظة (موسم أو نافذة يوم مستشفى)
+        enabled: step === 'datetime' && !!serviceId && !noneOffers && (!staffNeeded || !!staffSel)
+          && (!closedDays.has(d.getDay()) || !!seasonFor(seasons.data, key) || !!roster.data?.days.get(key)?.from),
         staleTime: 60_000,
         retry: 0,
       };
@@ -385,6 +387,16 @@ export default function BookingPage() {
       if (q?.isSuccess && q.data === 0) full.add(formatDateKey(d));
     });
     return full;
+  }, [dates, dayAvailability]);
+
+  // الأيام اللي فيها مواعيد متاحة فعلاً — عشان يوم إجازة اتفتح بمواعيد مايظهرش «غير متاح»
+  const openDays = useMemo(() => {
+    const out = new Set<string>();
+    dates.forEach((d, i) => {
+      const q = dayAvailability[i];
+      if (q?.isSuccess && typeof q.data === 'number' && q.data > 0) out.add(formatDateKey(d));
+    });
+    return out;
   }, [dates, dayAvailability]);
 
   // يوم المستشفى = يوم روستر ومفيهوش ولا معاد (لو حلاق تاني شغال اليوم بيفضل عادي)
@@ -684,6 +696,28 @@ export default function BookingPage() {
     return buildWhatsAppUrl(settings.data.shop_whatsapp);
   })();
 
+  // الحجز أونلاين مقفول: قبل كده الصفحة كانت بتكمل وتوري مواعيد والعميل يفشل في آخر خطوة
+  if (settings.data && settings.data.booking_open === false) {
+    return (
+      <PageShell>
+        <section role="alert" className="mx-auto mt-6 max-w-md rounded-card border border-default bg-white p-6 text-center">
+          <p className="text-base font-semibold text-espresso">{t('home.bookingClosed')}</p>
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 text-sm font-semibold text-white"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              {i18n.language === 'ar' ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}
+            </a>
+          ) : null}
+        </section>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell withActionBar={step !== 'success' && step !== 'payment'}>
       {/* إشعار التطبيق الجديد — هنا بس، ومش بيظهر مع شريط إشعارات الرئيسية في نفس الشاشة */}
@@ -925,6 +959,7 @@ export default function BookingPage() {
               selectedDate={date}
               closedDays={closedDays}
               fullyBookedDays={fullyBookedDays}
+              openDays={openDays}
               waitlistEnabled={!!featureFlags.data?.waitlist}
               seasons={seasons.data}
               rosterDays={rosterDays}

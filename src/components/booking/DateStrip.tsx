@@ -11,6 +11,8 @@ interface DateStripProps {
   selectedDate: string | null;
   closedDays: Set<number>;
   fullyBookedDays?: Set<string>;
+  /** الأيام اللي فيها مواعيد متاحة فعلاً — يوم إجازة اتفتح بمواعيد مايتعرضش كأنه مقفول */
+  openDays?: Set<string>;
   waitlistEnabled?: boolean;
   seasons?: SeasonPeriod[];
   /** أيام المستشفى: بتفضل موجودة وتتداس، بس مكتوب عليها «غير متاح» بدل «مكتمل» ومن غير جرس */
@@ -19,7 +21,7 @@ interface DateStripProps {
   onSelect: (dateKey: string) => void;
 }
 
-export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, waitlistEnabled, seasons, rosterDays, rosterLabel, onSelect }: DateStripProps) {
+export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, openDays, waitlistEnabled, seasons, rosterDays, rosterLabel, onSelect }: DateStripProps) {
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = formatDateKey(getCairoNow());
@@ -54,7 +56,7 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, wa
         // ويوم المستشفى بنفس الشكل بالظبط، بيتداس عشان يشوف أقرب معاد أو يطلب معاد خاص
         const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
         // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
-        const isClosed = locked || (season ? false : closedDays.has(date.getDay())) || (isFull && !fullOpen);
+        const isClosed = locked || (season ? false : (closedDays.has(date.getDay()) && !(openDays?.has(key) ?? false))) || (isFull && !fullOpen);
         const isSelected = selectedDate === key;
         // الأيام اللي فيها مواعيد متاحة فعلاً: هي بس اللي بتاخد إطار دهبي
         const hasSlots = !isClosed && !isFull && !isRoster && !locked;

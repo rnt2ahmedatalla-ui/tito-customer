@@ -462,6 +462,30 @@ export default function GroupBookingPage() {
         : '';
   const payLink = activeMethod === 'instapay' ? instapayLink(payValue) : null;
 
+  // الحجز أونلاين مقفول: مانكملش ونوري مواعيد والعميل يفشل في الآخر
+  if (settings.data && settings.data.booking_open === false) {
+    return (
+      <PageShell>
+        <section role="alert" className="mx-auto mt-6 max-w-md rounded-card border border-default bg-white p-6 text-center">
+          <p className="text-base font-semibold text-espresso">
+            {isAr ? 'الحجز مغلق حالياً — تواصل معانا على الواتساب' : 'Booking is currently closed — contact us on WhatsApp'}
+          </p>
+          {settings.data.shop_whatsapp ? (
+            <a
+              href={buildWhatsAppUrl(settings.data.shop_whatsapp, isAr ? 'أهلاً 👋 عايز أحجز أكتر من شخص' : 'Hi 👋 I would like to book for more than one person')}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 text-sm font-semibold text-white"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              {isAr ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}
+            </a>
+          ) : null}
+        </section>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell>
       <div className="mx-auto max-w-2xl space-y-5">
