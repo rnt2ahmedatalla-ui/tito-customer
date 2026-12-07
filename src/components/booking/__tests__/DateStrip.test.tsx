@@ -60,3 +60,50 @@ describe('DateStrip full-day waitlist', () => {
     expect(onSelect).toHaveBeenCalled();
   });
 });
+
+// 2026-11-26 = خميس (getDay()=4)، 2026-11-27 = جمعة
+const D1_KEY = key(D1);
+const D2_KEY = key(D2);
+
+function renderDayOffStrip(closedDays: Set<number>, openDays?: Set<string>) {
+  render(
+    <DateStrip
+      dates={[D1, D2]}
+      selectedDate={null}
+      closedDays={closedDays}
+      fullyBookedDays={new Set()}
+      openDays={openDays}
+      onSelect={vi.fn()}
+    />,
+  );
+  const btn = (k: string) => document.querySelector(`[data-day="${k}"]`) as HTMLButtonElement;
+  return { btn };
+}
+
+describe('DateStrip يوم الإجازة اللي اتفتح بمواعيد', () => {
+  afterEach(() => cleanup());
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
+  it('إجازة أسبوعية من غير مواعيد: بتظهر «غير متاح» من غير إطار دهبي', () => {
+    const { btn } = renderDayOffStrip(new Set([4]));
+    const b = btn(D1_KEY);
+    expect(b.textContent).toContain('غير متاح');
+    expect(b.className).not.toContain('border-2');
+  });
+
+  it('نفس اليوم لما يكون فيه مواعيد فعلية (openDays): مابيتعرضش «غير متاح» وبياخد الإطار الدهبي', () => {
+    const { btn } = renderDayOffStrip(new Set([4]), new Set([D1_KEY]));
+    const b = btn(D1_KEY);
+    expect(b.textContent).not.toContain('غير متاح');
+    expect(b.className).toContain('border-2');
+    expect(b.disabled).toBe(false);
+  });
+
+  it('باقي الأيام المقفولة أسبوعياً لسه «غير متاح» حتى لو يوم تاني اتفتح', () => {
+    const { btn } = renderDayOffStrip(new Set([4, 5]), new Set([D1_KEY]));
+    expect(btn(D1_KEY).textContent).not.toContain('غير متاح');
+    expect(btn(D2_KEY).textContent).toContain('غير متاح');
+  });
+});
