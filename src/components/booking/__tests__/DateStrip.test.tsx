@@ -107,3 +107,27 @@ describe('DateStrip يوم الإجازة اللي اتفتح بمواعيد', (
     expect(btn(D2_KEY).textContent).toContain('غير متاح');
   });
 });
+
+describe('DateStrip يوم مقفول أسبوعياً مواعيده خلصت', () => {
+  afterEach(() => cleanup());
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
+  it('بيبان «غير متاح» مش «مكتمل»', () => {
+    render(
+      <DateStrip
+        dates={[D1]}
+        selectedDate={null}
+        closedDays={new Set([4])}
+        fullyBookedDays={new Set([D1_KEY])}
+        waitlistEnabled
+        onSelect={vi.fn()}
+      />,
+    );
+    const b = document.querySelector(`[data-day="${D1_KEY}"]`) as HTMLButtonElement;
+    expect(b.textContent).toContain('غير متاح');
+    expect(b.textContent).not.toContain('مكتمل');
+    expect(b.className).not.toContain('border-2');
+  });
+});

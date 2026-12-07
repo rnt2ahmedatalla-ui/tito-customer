@@ -51,12 +51,14 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
         const season = seasonFor(seasons, key);
         const locked = seasonLocked(season);
         const isRoster = !locked && (rosterDays?.has(key) ?? false) && (fullyBookedDays?.has(key) ?? false);
-        const isFull = !locked && !isRoster && (fullyBookedDays?.has(key) ?? false);
+        // يوم إجازة أسبوعية (من غير فتحة محفوظة) مينفعش يتعرض «مكتمل» ولا يدّي دعوة قايمة انتظار
+        const weekdayClosed = season ? false : (closedDays.has(date.getDay()) && !(openDays?.has(key) ?? false));
+        const isFull = !locked && !isRoster && !weekdayClosed && (fullyBookedDays?.has(key) ?? false);
         // اليوم المكتمل يفضل قابل للضغط لو قايمة الانتظار شغالة (العميل يضيف نفسه منها)
         // ويوم المستشفى بنفس الشكل بالظبط، بيتداس عشان يشوف أقرب معاد أو يطلب معاد خاص
         const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
         // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
-        const isClosed = locked || (season ? false : (closedDays.has(date.getDay()) && !(openDays?.has(key) ?? false))) || (isFull && !fullOpen);
+        const isClosed = locked || weekdayClosed || (isFull && !fullOpen);
         const isSelected = selectedDate === key;
         // الأيام اللي فيها مواعيد متاحة فعلاً: هي بس اللي بتاخد إطار دهبي
         const hasSlots = !isClosed && !isFull && !isRoster && !locked;

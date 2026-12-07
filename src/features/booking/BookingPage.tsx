@@ -373,7 +373,9 @@ export default function BookingPage() {
           return ((data ?? []) as unknown[]).length;
         },
         // اليوم المقفول أسبوعياً لسه بنسأل عنه لو فيه فتحة محفوظة (موسم أو نافذة يوم مستشفى)
+        // وبنستنى ساعات العمل تتحمّل الأول، عشان مانسألش عن يوم مقفول بالغلط في أول لحظة
         enabled: step === 'datetime' && !!serviceId && !noneOffers && (!staffNeeded || !!staffSel)
+          && workingHours.isFetched
           && (!closedDays.has(d.getDay()) || !!seasonFor(seasons.data, key) || !!roster.data?.days.get(key)?.from),
         staleTime: 60_000,
         retry: 0,
