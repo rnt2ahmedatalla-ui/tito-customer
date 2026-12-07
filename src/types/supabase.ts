@@ -2266,6 +2266,8 @@ export type Database = {
       }
       services: {
         Row: {
+          is_special: boolean | null
+          special_group: string | null
           is_archived: boolean
           created_at: string
           description_ar: string | null
@@ -2281,6 +2283,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          is_special?: boolean | null
+          special_group?: string | null
           is_archived?: boolean
           created_at?: string
           description_ar?: string | null
@@ -2296,6 +2300,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          is_special?: boolean | null
+          special_group?: string | null
           is_archived?: boolean
           created_at?: string
           description_ar?: string | null

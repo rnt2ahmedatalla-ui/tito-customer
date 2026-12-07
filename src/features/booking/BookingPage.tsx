@@ -363,7 +363,8 @@ export default function BookingPage() {
           const rpcPlain = supabase.rpc.bind(supabase);
           // يوم روستر فيه نافذة فتح محفوظة: المواعيد جوه النافذة بس
           const win = roster.data?.days.get(key);
-          const fn = win?.from && win?.to ? 'get_available_slots_window' : 'get_available_slots';
+          // من v179 الدالة العادية بتحسب نافذة يوم الروستر لوحدها، ونفس الدالة اللي بيتأكد منها إنشاء الحجز
+          const fn = 'get_available_slots';
           const { data, error } = await rpcPlain(fn, {
             p_service_id: serviceId as string,
             p_date: key,

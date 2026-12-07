@@ -1,6 +1,6 @@
 import { usePrepayRequired } from '@/features/extras/useExtras';
 import { brandName } from '@/lib/brand';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Copy, Check, Store, Smartphone, Landmark, Info, Scissors, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import { ExtraCard } from '@/components/booking/ExtraCard';
 import { StaffAvatar } from '@/components/staff/StaffParts';
 import { useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
 import { cn } from '@/lib/cn';
+import { findFirstOpenDay } from './firstOpenDay';
 
 type Service = {
   id: string;
@@ -182,6 +183,36 @@ export default function GroupBookingPage() {
     });
   };
   const clearService = (id: string) => setPicks((prev) => prev.filter((p) => p.serviceId !== id));
+
+  // أول ما العميل يختار أول شخص: نفتح على أول يوم فيه مواعيد فاضية بدل النهارده لو مقفول/مليان
+  const [autoDay, setAutoDay] = useState<'idle' | 'done'>('idle');
+  const firstPick = picks[0];
+  const firstStaff = firstPick ? resolveStaff(firstPick) : null;
+  const firstNone = firstPick ? noneOffers(firstPick) : false;
+  useEffect(() => {
+    if (!firstPick) { if (autoDay !== 'idle') setAutoDay('idle'); return; }
+    if (autoDay === 'done' || firstNone || firstPick.slot || firstPick.date !== todayStr()) return;
+    let cancelled = false;
+    const sid = firstPick.serviceId, uid = firstPick.uid, st = firstStaff;
+    void findFirstOpenDay(todayStr(), async (day) => {
+      const { data, error } = !st
+        ? await supabase.rpc('get_available_slots', { p_service_id: sid, p_date: day })
+        : st === 'any'
+          ? await supabase.rpc('get_available_slots_any', { p_service_id: sid, p_date: day })
+          : await supabase.rpc('get_available_slots_staff', { p_service_id: sid, p_date: day, p_staff_id: st });
+      if (error) throw error;
+      return ((data ?? []) as unknown[]).length > 0;
+    }).then((day) => {
+      if (cancelled) return;
+      setAutoDay('done');
+      if (!day || day === todayStr()) return;
+      setPicks((prev) => (prev[0]?.uid === uid && !prev[0].slot && prev[0].date === todayStr()
+        ? prev.map((p) => ({ ...p, date: day, slot: null }))
+        : prev));
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstPick?.uid, firstPick?.serviceId, firstPick?.date, firstPick?.slot, firstStaff, firstNone, autoDay]);
 
   const durationOf = (serviceId: string) => Number(byId.get(serviceId)?.duration_minutes ?? 0);
   const endOf = (p: Pick): number | null =>
@@ -472,7 +503,7 @@ export default function GroupBookingPage() {
           </p>
           {settings.data.shop_whatsapp ? (
             <a
-              href={buildWhatsAppUrl(settings.data.shop_whatsapp, isAr ? 'أهلاً 👋 عايز أحجز أكتر من شخص' : 'Hi 👋 I would like to book for more than one person')}
+              href={buildWhatsAppUrl(settings.data.shop_whatsapp, isAr ? 'أهلاً 👋 عايز أحجز أكتر من شخص' : 'Hi 👋 I would like to book for more than one person') ?? undefined}
               target="_blank"
               rel="noreferrer"
               className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 text-sm font-semibold text-white"
