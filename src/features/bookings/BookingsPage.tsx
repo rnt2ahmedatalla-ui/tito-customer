@@ -1,6 +1,7 @@
 import { RebookReminderPicker, VisitProgressCard } from '@/features/home/GrowthCards';
 import { useEffect, useMemo, useState } from 'react';
-import { Star as StarIcon } from 'lucide-react';
+import { Search, Star as StarIcon } from 'lucide-react';
+import { hitText } from '@/lib/searchText';
 import { SpecialRequestsButton } from '@/features/extras/SpecialRequest';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -212,6 +213,7 @@ export default function BookingsPage() {
   const settings = useSettings();
   const cancelBooking = useCancelBooking();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [bq, setBq] = useState('');
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
 
   const cancelWindowHours = settings.data?.cancel_window_hours ?? 3;
@@ -240,6 +242,9 @@ export default function BookingsPage() {
   }, [bookings.data, now]);
 
   const list = tab === 'upcoming' ? upcoming : past;
+  const shown = bq.trim()
+    ? list.filter((b) => hitText(bq, b.service?.name_ar, b.service?.name_en, b.start_at, ...(b.extras ?? []).flatMap((x) => [x.name_ar, x.name_en])))
+    : list;
   // آخر حلاقة خلصت: عليها «فكّرني بالحلاقة الجاية» (لو مفيش حجز جاي)
   // «فكّرني بالحلاقة الجاية»: على أقرب حجز جاي مؤكد، ولو مفيش فعلى آخر حلاقة خلصت
   const latestCompletedId = useMemo(() => {
@@ -362,6 +367,20 @@ export default function BookingsPage() {
         <InactiveBanner />
       </div>
 
+      {upcoming.length + past.length > 0 ? (
+        <label className="relative mt-4 block">
+          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-bark/60" />
+          <input
+            type="search"
+            value={bq}
+            onChange={(e) => setBq(e.target.value)}
+            placeholder={i18n.language === 'ar' ? 'دوّر في حجوزاتك…' : 'Search your bookings…'}
+            aria-label={i18n.language === 'ar' ? 'بحث في الحجوزات' : 'Search bookings'}
+            className="w-full rounded-full border border-default bg-white py-2.5 pe-4 ps-9 text-sm text-espresso placeholder:text-bark/50 focus:border-gold focus:outline-none"
+          />
+        </label>
+      ) : null}
+
       <div className="mt-4 flex gap-2" role="tablist">
         {(['upcoming', 'past'] as const).map((key) => (
           <button
@@ -386,13 +405,15 @@ export default function BookingsPage() {
         <div className="mt-6 space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32" />)}
         </div>
-      ) : list.length === 0 ? (
+      ) : shown.length === 0 ? (
         <p className="mt-8 text-center text-ink">
-          {tab === 'upcoming' ? t('bookings.emptyUpcoming') : t('bookings.emptyPast')}
+          {bq.trim()
+            ? (i18n.language === 'ar' ? `مفيش حجز فيه «${bq.trim()}».` : `No booking matches “${bq.trim()}”.`)
+            : tab === 'upcoming' ? t('bookings.emptyUpcoming') : t('bookings.emptyPast')}
         </p>
       ) : (
         <div className="stagger mt-6 space-y-4">
-          {list.map((booking) => {
+          {shown.map((booking) => {
             const serviceName = i18n.language === 'ar' ? booking.service.name_ar : booking.service.name_en;
             const canCancel =
               booking.status === 'confirmed' || booking.status === 'pending_payment'

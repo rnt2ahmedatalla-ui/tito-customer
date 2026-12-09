@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Search, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { hitText } from '@/lib/searchText';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
 import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
@@ -249,6 +250,7 @@ export default function BookingPage() {
   const specialGroups = Array.from(new Set(mainServices.filter((x) => sp(x).is_special).map((x) => sp(x).special_group || 'باقات خاصة')));
   const extraServices = catalog.filter((service) => service.is_extra);
   const [svcTabRaw, setSvcTab] = useState<string | null>(null);
+  const [svcQ, setSvcQ] = useState('');
   const [descSeen, setDescSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('tito_service_desc_seen') || '[]'); } catch { return []; } });
   const [descService, setDescService] = useState<(typeof mainServices)[number] | null>(null);
   const [descHintSeen, setDescHintSeen] = useState(() => { try { return localStorage.getItem('tito_service_desc_hint') === '1'; } catch { return true; } });
@@ -780,7 +782,51 @@ export default function BookingPage() {
                 })}
               </div>
             ) : null}
-            {svcTab === 'regular' || !specialGroups.length ? (
+            <label className="relative mt-4 block">
+              <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-bark/60" />
+              <input
+                type="search"
+                value={svcQ}
+                onChange={(e) => setSvcQ(e.target.value)}
+                placeholder={i18n.language === 'ar' ? 'دوّر على خدمة أو باقة…' : 'Search a service or package…'}
+                aria-label={i18n.language === 'ar' ? 'بحث في الخدمات والباقات' : 'Search services and packages'}
+                className="w-full rounded-full border border-default bg-white py-2.5 pe-4 ps-9 text-sm text-espresso placeholder:text-bark/50 focus:border-gold focus:outline-none"
+              />
+            </label>
+            {svcQ.trim() ? (
+              <BookBlock icon={Search} title={i18n.language === 'ar' ? 'نتايج البحث' : 'Search results'}>
+                {(() => {
+                  const q = svcQ.trim();
+                  const hits = mainServices.filter((x) => hitText(q, x.name_ar, x.name_en, sp(x).description_ar, sp(x).description_en, sp(x).special_group));
+                  if (!hits.length) {
+                    return <p className="px-1 py-2 text-sm text-ink">{i18n.language === 'ar' ? 'مفيش خدمة أو باقة بالاسم ده.' : 'No service or package matches that.'}</p>;
+                  }
+                  return (
+                    <div className="space-y-2">
+                      {hits.map((service) => {
+                        const on = serviceId === service.id;
+                        return (
+                          <button key={service.id} type="button" aria-pressed={on} onClick={() => updateParams({ service: service.id })}
+                            className={cn('flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition-colors', on ? 'border-gold bg-gold/10' : 'border-default bg-white')}>
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand text-bark">
+                              <ServiceIcon name={`${service.name_ar} ${service.name_en ?? ''}`} icon={(service as { icon?: string | null }).icon} className="size-5" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-bold text-espresso">{i18n.language === 'ar' ? service.name_ar : service.name_en || service.name_ar}</span>
+                              <span className="mt-0.5 block text-[11px] text-ink">
+                                {sp(service).is_special ? (i18n.language === 'ar' ? 'باقة' : 'Package') : (i18n.language === 'ar' ? 'خدمة' : 'Service')}
+                                {' · '}⏱ {arHours(Number(service.duration_minutes), i18n.language === 'ar')}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-latin text-base font-bold text-espresso">{formatEGP(priceOf(service, staffId))}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </BookBlock>
+            ) : svcTab === 'regular' || !specialGroups.length ? (
               <BookBlock icon={Scissors} title={t('booking.stepService')}>
                 {!descHintSeen && regularServices.some((x) => (sp(x).description_ar ?? '').trim()) ? (
                   <p className="mb-2 flex items-center gap-1.5 rounded-xl bg-gold/10 px-3 py-2 text-xs text-bark">
