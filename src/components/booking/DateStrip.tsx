@@ -59,6 +59,8 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
         const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
         // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
         const isClosed = locked || weekdayClosed || (isFull && !fullOpen);
+        // اليوم المقفول مش بيتختار خالص (كان بيتحدد دهبي وبعدها يقول «غير متاح»)
+        const notSelectable = locked || weekdayClosed;
         const isSelected = selectedDate === key;
         // الأيام اللي فيها مواعيد متاحة فعلاً: هي بس اللي بتاخد إطار دهبي
         const hasSlots = !isClosed && !isFull && !isRoster && !locked;
@@ -74,14 +76,15 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
             role="option"
             data-day={key}
             aria-selected={isSelected}
-            disabled={locked}
-            onClick={() => onSelect(key)}
+            disabled={notSelectable}
+            onClick={() => { if (!notSelectable) onSelect(key); }}
             className={cn(
               'flex w-[4.5rem] shrink-0 snap-start flex-col items-center gap-0.5 rounded-btn border px-1 py-2.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand active:scale-95',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2',
               // اليوم المختار: مليان دهبي
               isSelected && 'border-gold bg-gold text-espresso shadow-xs',
               locked && 'cursor-not-allowed border-gold/40 bg-gold/10 text-ink/60',
+              notSelectable && 'cursor-not-allowed',
               // يوم فيه مواعيد متاحة: إطار دهبي بس من غير مليان
               !isSelected && hasSlots && 'border-2 border-gold bg-cream text-espresso hover:bg-gold/10',
               // «غير متاح» / مكتمل: عادي من غير دهبي، بس بيتداس عشان المعاد الخاص

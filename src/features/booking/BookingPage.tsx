@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { offpeakPct, useGrowthFlags } from '@/features/growth/useGrowth';
 import { brandName } from '@/lib/brand';
 import { GroomRequest } from './GroomRequest';
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
 import { SeasonNotice } from '@/components/booking/SeasonNotice';
-import { seasonFor, useSeasons } from '@/features/booking/useSeasons';
+import { seasonFor, seasonLocked, useSeasons } from '@/features/booking/useSeasons';
 import { SlotGrid } from '@/components/booking/SlotGrid';
 import { WaitlistPrompt } from '@/features/extras/WaitlistPrompt';
 import { PolicyNote } from './PolicyNote';
@@ -435,6 +435,38 @@ export default function BookingPage() {
   );
 
   const goToStep = (s: Step) => updateParams({ step: s });
+
+  // أول يوم فيه مواعيد فعلاً — الصفحة تفتح عليه بدل ما تقف على يوم مقفول
+  const firstBookable = useMemo(() => {
+    for (let i = 0; i < dates.length; i++) {
+      const k = formatDateKey(dates[i]!);
+      if (seasonLocked(seasonFor(seasons.data, k))) continue;
+      const win = roster.data?.days.get(k);
+      if (closedDays.has(dates[i]!.getDay()) && !openDays.has(k) && !win?.from) continue;
+      const q = dayAvailability[i];
+      if (q?.isSuccess && typeof q.data === 'number' && q.data > 0) return k;
+    }
+    return null;
+  }, [dates, dayAvailability, closedDays, openDays, roster.data, seasons.data]);
+
+  // اليوم اللي واقف عليه العميل لو مقفول أو خلص، ننقله لأول يوم متاح
+  const autoJumped = useRef<string | null>(null);
+  useEffect(() => {
+    if (step !== 'datetime' || !firstBookable) return;
+    if (date === firstBookable) return;
+    if (date) {
+      const i = dates.findIndex((d) => formatDateKey(d) === date);
+      const q = i >= 0 ? dayAvailability[i] : undefined;
+      if (q && !q.isFetched) return; // لسه بنسأل عن اليوم ده
+      const win = roster.data?.days.get(date);
+      const dayClosed = i >= 0 && closedDays.has(dates[i]!.getDay()) && !openDays.has(date) && !win?.from;
+      const bookable = !!q?.isSuccess && typeof q.data === 'number' && q.data > 0;
+      if (bookable && !dayClosed) return; // اليوم اللي اختاره العميل شغّال، مانلمسوش
+    }
+    if (autoJumped.current === firstBookable) return;
+    autoJumped.current = firstBookable;
+    updateParams({ date: firstBookable, slot: null });
+  }, [step, date, firstBookable, dates, dayAvailability, closedDays, openDays, roster.data, updateParams]);
 
   const toggleExtra = (id: string) => {
     const next = extraIds.includes(id) ? extraIds.filter((item) => item !== id) : [...extraIds, id];
