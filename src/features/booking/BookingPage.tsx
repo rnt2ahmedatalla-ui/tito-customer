@@ -410,15 +410,19 @@ export default function BookingPage() {
     return out;
   }, [roster.data, fullyBookedDays]);
   // أقرب يوم بعده فيه مواعيد فعلاً
+  // أقرب يوم فيه مواعيد: بنستنى المواسم (الأيام المفتوحة استثنائياً) تتحمّل، ومابنعديش على يوم لسه بيتسأل عنه —
+  // كان بيقول «الثلاثاء» والاتنين (يوم إجازة اتفتح) لسه ماتسألش عنه
   const nearestOpenAfter = useCallback((from: string) => {
+    if (!seasons.isFetched || !roster.isFetched) return null;
     for (let i = 0; i < dates.length; i++) {
       const k = formatDateKey(dates[i]!);
       if (k <= from) continue;
       const q = dayAvailability[i];
+      if (q?.isFetching || (q?.isPending && q.fetchStatus !== 'idle')) return null;
       if (q?.isSuccess && q.data > 0) return k;
     }
     return null;
-  }, [dates, dayAvailability]);
+  }, [dates, dayAvailability, seasons.isFetched, roster.isFetched]);
 
   const stepIndex = STEPS.indexOf(step);
 
