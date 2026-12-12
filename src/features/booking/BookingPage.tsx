@@ -18,6 +18,7 @@ import { ProfileModal } from '@/components/layout/ProfileModal';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { GoogleIcon } from '@/components/auth/GoogleIcon';
 import { SignInButton } from '@/components/auth/SignInButton';
+import { GuestBookingSheet } from './GuestBookingSheet';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
@@ -203,6 +204,8 @@ export default function BookingPage() {
   const bookingId = params.get('booking');
 
   const [showProfileModal, setShowProfileModal] = useState(false);
+  // حجز من غير حساب (اسم + رقم): للي جوجل صعب عليه — بيشتغل لو الدفع في المحل مسموح ومفتاحه شغال من الأدمن
+  const [guestOpen, setGuestOpen] = useState(false);
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [holdExpired, setHoldExpired] = useState(false);
   const [pendingAction, setPendingAction] = useState<'book' | 'pay_at_shop' | null>(null);
@@ -1342,10 +1345,30 @@ export default function BookingPage() {
             {step === 'review' ? (
               <div className="flex w-full min-w-0 flex-1 flex-row flex-wrap gap-2">
                 {!user ? (
-                  <SignInButton
-                    onClick={() => signIn()}
-                    loading={authLoading}
-                  />
+                  settings.data?.allow_pay_at_shop && (settings.data as { guest_booking_enabled?: boolean | null } | undefined)?.guest_booking_enabled !== false ? (
+                    <div className="flex w-full min-w-0 flex-col gap-2">
+                      <Button
+                        fullWidth
+                        size="lg"
+                        onClick={() => {
+                          if (needsAddress && notes.trim().length < 6) {
+                            toast.error(i18n.language === 'ar' ? 'اكتب العنوان بالتفصيل في الملاحظات (المنطقة والشارع وأي علامة)' : 'Please write the full address in the notes');
+                            document.getElementById('booking-notes')?.focus();
+                            return;
+                          }
+                          setGuestOpen(true);
+                        }}
+                      >
+                        {i18n.language?.startsWith('ar') ? 'احجز برقم موبايلك' : 'Book with your mobile number'}
+                      </Button>
+                      <SignInButton onClick={() => signIn()} loading={authLoading} />
+                    </div>
+                  ) : (
+                    <SignInButton
+                      onClick={() => signIn()}
+                      loading={authLoading}
+                    />
+                  )
                 ) : !isProfileComplete(profile.data) ? (
                   <Button
                     fullWidth
@@ -1408,6 +1431,19 @@ export default function BookingPage() {
         </StickyBottomBar>
       ) : null}
 
+      {!user && serviceId && slot && selectedService ? (
+        <GuestBookingSheet
+          open={guestOpen}
+          onClose={() => setGuestOpen(false)}
+          serviceId={serviceId}
+          startAt={slot}
+          extraIds={extraIds}
+          notes={notes.trim() || null}
+          serviceName={i18n.language === 'ar' ? selectedService.name_ar : selectedService.name_en}
+          shopWhatsapp={settings.data?.shop_whatsapp}
+          onSignInInstead={() => { setGuestOpen(false); void signIn(); }}
+        />
+      ) : null}
       <ProfileModal
         open={showProfileModal}
         onClose={() => setShowProfileModal(false)}
