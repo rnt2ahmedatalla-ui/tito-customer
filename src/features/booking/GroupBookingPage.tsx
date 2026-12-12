@@ -154,15 +154,17 @@ export default function GroupBookingPage() {
   
   const prepayRequired = usePrepayRequired().data === true;
   const allowShop = !!settings.data?.allow_pay_at_shop && !prepayRequired;
-  const hasInstapay = !!settings.data?.instapay_number?.trim();
-  const hasVodafone = !!settings.data?.vodafone_cash_number?.trim();
+  // الدفع الأونلاين مقفول من الأدمن: الحجز الجماعي كمان «في المحل» بس (كان بيعرض InstaPay وفودافون كاش برضه)
+  const onlineOn = settings.data ? settings.data.online_payment_enabled !== false : true;
+  const hasInstapay = onlineOn && !!settings.data?.instapay_number?.trim();
+  const hasVodafone = onlineOn && !!settings.data?.vodafone_cash_number?.trim();
   const availableMethods: PayChoice[] = [
     ...(allowShop ? (['shop'] as const) : []),
     ...(hasInstapay ? (['instapay'] as const) : []),
     ...(hasVodafone ? (['vodafone_cash'] as const) : []),
   ];
   // لو الأدمن قفل الدفع في المحل والعميل كان مختاره، بنشيله
-  const activeMethod = method && availableMethods.includes(method) ? method : null;
+  const activeMethod = method && availableMethods.includes(method) ? method : availableMethods.length === 1 ? availableMethods[0]! : null;
 
   const MAX_PEOPLE = 3;
   const qtyOf = (id: string) => picks.filter((p) => p.serviceId === id).length;
