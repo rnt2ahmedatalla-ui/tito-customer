@@ -25,6 +25,7 @@ import { HomeRebook, useHomeCardVariant } from '@/features/home/HomeRebook';
 import { PhotoPromptCard, VisitProgressCard } from '@/features/home/GrowthCards';
 import { WaitEstimateCard, InactiveBanner, RatePrompt } from '@/features/extras/ExtrasCards';
 import { NextBookingCard } from '@/features/cancel/NextBookingCard';
+import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
 
 
 /** last hero texts we saw, so a repeat visit paints the real text at once instead of a skeleton that changes height */
@@ -92,6 +93,7 @@ export default function HomePage() {
     <PageShell marketing darkHeader>
       {/* أول حاجة في الصفحة: طلب تفعيل الإشعارات، وبيظهر كل زيارة لحد ما يفعّلها.
           برة الهيرو عشان ما يتقصّش لو الشاشة قصيرة */}
+      <MoveHostNotice />
       <div className="flow-root w-full bg-espresso [&:not(:has(div>*))]:hidden">
         <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-5">
           <NotifyBanner />
