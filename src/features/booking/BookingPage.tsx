@@ -19,6 +19,7 @@ import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { GoogleIcon } from '@/components/auth/GoogleIcon';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { GuestBookingSheet } from './GuestBookingSheet';
+import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
@@ -1271,6 +1272,21 @@ export default function BookingPage() {
               </div>
             ) : null}
             <div className="mt-8 flex flex-col gap-3">
+              {booking.data ? (
+                <div className="rounded-btn bg-white/10 p-3 empty:hidden">
+                  <BookingCodeBox
+                    code={(booking.data as { cancel_code?: string | null }).cancel_code ?? null}
+                    token={(booking.data as { attend_token?: string | null }).attend_token ?? null}
+                    startAt={booking.data.start_at}
+                    serviceName={
+                      i18n.language === 'ar'
+                        ? selectedService?.name_ar ?? booking.data.service_name_ar ?? ''
+                        : selectedService?.name_en ?? booking.data.service_name_en ?? booking.data.service_name_ar ?? ''
+                    }
+                    dark
+                  />
+                </div>
+              ) : null}
               {booking.data && selectedService ? (
                 <div className="rounded-btn bg-white/10 p-3 text-start empty:hidden">
                   <AddToCalendar

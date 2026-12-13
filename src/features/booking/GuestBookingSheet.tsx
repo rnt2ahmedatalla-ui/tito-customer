@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { supabase } from '@/lib/supabase';
 import { extractErrorCode } from '@/lib/errors';
-import { buildWhatsAppUrl } from '@/lib/urls';
 import { formatCairoDate, formatCairoTime } from '@/lib/time';
+import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
+import { rememberGuestBooking, saveGuestProfile, savedGuestProfile } from '@/features/cancel/guestBookings';
 
 /*
  * حجز من غير حساب: اسم + رقم موبايل بس.
@@ -29,31 +29,15 @@ type Props = {
   onSignInInstead: () => void;
 };
 
-type Done = { id: string; token: string; start_at: string; price: number; phone: string };
-
-const GUEST_KEY = 'tito_guest_bookings';
-const NAME_KEY = 'tito_guest_profile';
-
-function rememberGuest(d: Done, name: string) {
-  try {
-    const list = JSON.parse(localStorage.getItem(GUEST_KEY) ?? '[]') as Array<{ token: string; start_at: string }>;
-    const keep = list.filter((x) => new Date(x.start_at).getTime() > Date.now() - 86_400_000).slice(-9);
-    localStorage.setItem(GUEST_KEY, JSON.stringify([...keep, { token: d.token, start_at: d.start_at }]));
-    localStorage.setItem(NAME_KEY, JSON.stringify({ name, phone: d.phone }));
-  } catch { /* المتصفح مانع التخزين: عادي */ }
-}
-
-function savedGuest(): { name: string; phone: string } {
-  try { return { name: '', phone: '', ...(JSON.parse(localStorage.getItem(NAME_KEY) ?? '{}') as object) }; } catch { return { name: '', phone: '' }; }
-}
+type Done = { id: string; token: string; code?: string | null; start_at: string; price: number; phone: string };
 
 export function GuestBookingSheet(p: Props) {
   const { i18n } = useTranslation();
   const ar = !i18n.language?.startsWith('en');
   const L = (a: string, e: string) => (ar ? a : e);
   const qc = useQueryClient();
-  const [name, setName] = useState(() => savedGuest().name);
-  const [phone, setPhone] = useState(() => savedGuest().phone);
+  const [name, setName] = useState(() => savedGuestProfile().name);
+  const [phone, setPhone] = useState(() => savedGuestProfile().phone);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
@@ -75,7 +59,8 @@ export function GuestBookingSheet(p: Props) {
       });
       if (error) throw error;
       const d = data as Done;
-      rememberGuest(d, name.trim());
+      rememberGuestBooking({ token: d.token, start_at: d.start_at });
+      saveGuestProfile(name.trim(), d.phone);
       setDone(d);
       void qc.invalidateQueries({ queryKey: ['slots'] });
       void qc.invalidateQueries({ queryKey: ['next_slot'] });
@@ -102,13 +87,6 @@ export function GuestBookingSheet(p: Props) {
   };
 
   const when = done ? `${formatCairoDate(done.start_at, i18n.language)} · ${formatCairoTime(done.start_at, i18n.language)}` : '';
-  const manage = done ? `${window.location.origin}/attend/${done.token}` : '';
-  const waUrl = done && p.shopWhatsapp
-    ? buildWhatsAppUrl(p.shopWhatsapp, L(
-      `أهلاً، أنا ${name.trim()} 👋\nحجزت ${p.serviceName}\n📅 ${when}\nرقمي: ${done.phone}`,
-      `Hi, I'm ${name.trim()} 👋\nI booked ${p.serviceName}\n📅 ${when}\nMy number: ${done.phone}`,
-    ))
-    : null;
 
   return (
     <Sheet open={p.open} onClose={p.onClose} title={done ? L('الحجز اتأكد ✓', 'Booking confirmed ✓') : L('احجز برقم موبايلك', 'Book with your mobile number')}>
@@ -121,13 +99,13 @@ export function GuestBookingSheet(p: Props) {
             <p className="font-latin font-semibold text-espresso" dir="auto">{when}</p>
             <p className="mt-1 text-sm text-ink">{L('الدفع في المحل', 'Pay at the shop')}</p>
           </div>
-          {waUrl ? (
-            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 font-bold text-white">
-              <MessageCircle className="size-5" aria-hidden />{L('ابعتلنا الحجز على واتساب', 'Send us the booking on WhatsApp')}
-            </a>
-          ) : null}
-          <p className="text-xs text-ink">{L('لو حابب تلغي أو تأكد إنك جاي، من هنا (اتحفظ على موبايلك):', 'To cancel or confirm you’re coming (saved on this phone):')}</p>
-          <Link to={`/attend/${done.token}`} onClick={p.onClose} className="block break-all rounded-btn border border-default bg-sand/40 px-3 py-2 text-sm font-semibold text-espresso" dir="ltr">{manage.replace(/^https?:\/\//, '')}</Link>
+          <BookingCodeBox
+            code={done.code}
+            token={done.token}
+            startAt={done.start_at}
+            serviceName={p.serviceName}
+            name={name.trim()}
+          />
           <Button fullWidth variant="secondary" onClick={() => { p.onClose(); window.location.assign('/'); }}>{L('تمام', 'Done')}</Button>
         </div>
       ) : (

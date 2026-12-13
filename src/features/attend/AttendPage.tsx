@@ -7,8 +7,12 @@ import { CalendarCheck2, CalendarX2, CheckCircle2, Clock, Scissors } from 'lucid
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { MessageCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { buildWhatsAppUrl } from '@/lib/urls';
 import { formatCairoDate, formatCairoTime } from '@/lib/time';
+import { useSettings } from '@/features/home/useHomeData';
+import { cancelAllowed, useCancelSettings } from '@/features/cancel/cancelSettings';
 
 type Info = {
   ok?: boolean;
@@ -33,6 +37,10 @@ export default function AttendPage() {
   const locale = ar ? 'ar' : 'en';
   const [done, setDone] = useState<'coming' | 'not_coming' | 'inactive' | null>(null);
   const [askCancel, setAskCancel] = useState(false);
+  // الإلغاء من الموقع اتقفل (فات الميعاد أو المفتاح مقفول في الإعدادات): بنحوّله واتساب
+  const [cancelClosed, setCancelClosed] = useState<'deadline' | 'off' | null>(null);
+  const cancelCfg = useCancelSettings();
+  const settings = useSettings();
 
   const info = useQuery({
     queryKey: ['attend', token],
@@ -47,7 +55,10 @@ export default function AttendPage() {
 
   const answer = useMutation({
     mutationFn: async (coming: boolean) => {
-      const { data, error } = await supabase.rpc('attendance_by_token', { p_token: token, p_coming: coming });
+      // الإلغاء له دالته الخاصة: بتراعي آخر ميعاد للإلغاء ومفتاح لينك الواتساب
+      const { data, error } = coming
+        ? await supabase.rpc('attendance_by_token', { p_token: token, p_coming: true })
+        : await supabase.rpc('cancel_by_token' as never, { p_token: token } as never);
       if (error) throw error;
       return data === 'not_coming' ? 'not_coming' : 'coming';
     },
@@ -59,6 +70,8 @@ export default function AttendPage() {
       // NOT_ACTIVE / NOT_FOUND: الحجز اتغيّر أو عدّى. غير كده غالباً النت
       const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
       if (/TOO_EARLY/.test(msg)) { void info.refetch(); toast.message(L('لسه بدري على التأكيد — هتقدر تأكد قبل معادك بشوية', 'Too early to confirm — you can confirm closer to your time')); }
+      else if (/CANCEL_CLOSED/.test(msg)) { setAskCancel(false); setCancelClosed('deadline'); }
+      else if (/CANCEL_LINK_OFF/.test(msg)) { setAskCancel(false); setCancelClosed('off'); }
       else if (/NOT_ACTIVE|NOT_FOUND/.test(msg)) setDone('inactive');
       else toast.error(L('حصلت مشكلة، اتأكد من النت وجرّب تاني', 'Something went wrong, check your connection and try again'));
     },
@@ -68,6 +81,11 @@ export default function AttendPage() {
   // التأكيد بيتفتح بس قبل المعاد بالمدة المحددة في الإعدادات؛ قبلها يقدر يلغي بس
   const opensAt = v?.opens_at ? new Date(v.opens_at) : null;
   const tooEarly = !!opensAt && opensAt.getTime() > Date.now();
+  // الإلغاء متاح بس لو المفتاح شغال ولسه في الميعاد (ونفس الحاجة السيرفر بيتأكد منها)
+  const canCancelHere = !cancelClosed && cancelCfg.waLink && !!v?.start_at && cancelAllowed(v.start_at, cancelCfg.deadline, cancelCfg.hours);
+  const shopWhatsapp = settings.data?.shop_whatsapp
+    ? buildWhatsAppUrl(settings.data.shop_whatsapp, L('أهلاً، عايز ألغي حجزي أو أعدّله', 'Hi, I want to cancel or change my booking'))
+    : null;
   const service = ar ? v?.service_ar : v?.service_en || v?.service_ar;
   const first = (v?.name ?? '').trim().split(/\s+/)[0] ?? '';
   const state: 'loading' | 'missing' | 'cancelled' | 'past' | 'coming' | 'ask' | 'error' =
@@ -183,9 +201,30 @@ export default function AttendPage() {
                 <CheckCircle2 className="size-5" /> {L('أيوه، جاي', 'Yes, I’m coming')}
               </Button>
             )}
-            <Button variant="secondary" fullWidth size="lg" disabled={answer.isPending} onClick={() => setAskCancel(true)}>
-              {L('مش هقدر آجي', 'I can’t make it')}
-            </Button>
+            {canCancelHere ? (
+              <Button variant="secondary" fullWidth size="lg" disabled={answer.isPending} onClick={() => setAskCancel(true)}>
+                {L('مش هقدر آجي', 'I can’t make it')}
+              </Button>
+            ) : (
+              <div className="flex flex-1 flex-col gap-2 rounded-btn border border-default bg-white p-3 text-center">
+                <p className="text-sm text-ink">
+                  {cancelClosed === 'off'
+                    ? L('الإلغاء من الموقع مقفول دلوقتي.', 'Online cancellation is off right now.')
+                    : L(`الإلغاء من الموقع بيتقفل قبل المعاد بـ ${cancelCfg.hours} ساعة.`, `Online cancellation closes ${cancelCfg.hours} hours before your time.`)}
+                </p>
+                {shopWhatsapp ? (
+                  <a
+                    href={shopWhatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[#25D366] px-4 text-sm font-bold text-[#0b3d1e]"
+                  >
+                    <MessageCircle className="size-4" aria-hidden />
+                    {L('كلّمنا على واتساب', 'Message us on WhatsApp')}
+                  </a>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
       </div>

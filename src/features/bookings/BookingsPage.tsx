@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { useBookings, useCancelBooking } from './useBookings';
+import { useCancelSettings } from '@/features/cancel/cancelSettings';
 import { useSettings } from '@/features/home/useHomeData';
 import { useAuth, useSignIn } from '@/features/profile/useAuth';
 import { useActiveStaff } from '@/features/booking/useBooking';
@@ -210,6 +211,7 @@ export default function BookingsPage() {
     },
   });
   const settings = useSettings();
+  const cancelCfg = useCancelSettings();
   const cancelBooking = useCancelBooking();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
@@ -292,6 +294,14 @@ export default function BookingsPage() {
           <p className="text-base font-semibold text-espresso">{t('booking.loginRequired')}</p>
           <InAppBrowserNotice className="w-full text-start" />
           <SignInButton onClick={() => void signIn()} />
+          {cancelCfg.code ? (
+            <p className="text-sm text-ink">
+              {i18n.language?.startsWith('ar') ? 'حجزت من غير حساب؟ ' : 'Booked without an account? '}
+              <Link to="/my-booking" className="font-semibold underline underline-offset-4">
+                {i18n.language?.startsWith('ar') ? 'ادخل برقمك وكود الحجز' : 'Use your number and booking code'}
+              </Link>
+            </p>
+          ) : null}
         </div>
       </PageShell>
     );

@@ -24,6 +24,7 @@ import { QuickRebook } from '@/features/home/QuickActions';
 import { HomeRebook, useHomeCardVariant } from '@/features/home/HomeRebook';
 import { PhotoPromptCard, VisitProgressCard } from '@/features/home/GrowthCards';
 import { WaitEstimateCard, InactiveBanner, RatePrompt } from '@/features/extras/ExtrasCards';
+import { NextBookingCard } from '@/features/cancel/NextBookingCard';
 
 
 /** last hero texts we saw, so a repeat visit paints the real text at once instead of a skeleton that changes height */
@@ -109,7 +110,7 @@ export default function HomePage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 pb-24 pt-16 sm:px-5 sm:pb-24 sm:pt-28">
-          <div className="mb-5 space-y-2 empty:hidden">{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
+          <div className="mb-5 space-y-2 empty:hidden"><NextBookingCard />{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
           <Logo variant="dark" mark height={56} className="animate-rise sm:!h-[72px]" />
           {settings.isLoading && !heroCache ? (
             <div className="mt-4 space-y-3">

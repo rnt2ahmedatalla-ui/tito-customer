@@ -30,6 +30,7 @@ const StylesList = lazyPage(() => import('@/features/growth/StylesPages').then((
 const StyleDetail = lazyPage(() => import('@/features/growth/StylesPages').then((m) => ({ default: m.StyleDetail })));
 const PartnerPage = lazyPage(() => import('@/features/partner/PartnerPage'));
 const TurnScreenPage = lazyPage(() => import('@/features/screen/TurnScreenPage'));
+const MyBookingPage = lazyPage(() => import('@/features/cancel/MyBookingPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
 const PRELOAD = [
@@ -77,6 +78,7 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
   [/^\/book\/group/, 'حجز جماعي', 'Group booking'],
   [/^\/book(\/|$)/, 'احجز دورك', 'Book'],
   [/^\/bookings/, 'حجوزاتي', 'My bookings'],
+  [/^\/my-booking/, 'حجزي', 'My booking'],
   [/^\/products/, 'منتجاتنا', 'Products'],
   [/^\/profile/, 'حسابي', 'My account'],
   [/^\/gallery/, 'شغلنا', 'Our work'],
@@ -154,6 +156,7 @@ const router = createBrowserRouter(
     { path: '/book', element: withSuspense(BookingPage) },
     { path: '/book/group', element: withSuspense(GroupBookingPage) },
     { path: '/bookings', element: withSuspense(BookingsPage) },
+    { path: '/my-booking', element: withSuspense(MyBookingPage) },
     { path: '/move/:token', element: withSuspense(MovePage) },
     { path: '/attend/:token', element: withSuspense(AttendPage) },
     { path: '/rate/:token', element: withSuspense(RatePage) },
