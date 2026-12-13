@@ -16,7 +16,6 @@ import { useCancelBooking } from '../bookings/useBookings';
 import { useAvailableSlots, useCreateBooking, useSubmitPayment, useBooking, useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
 import { ProfileModal } from '@/components/layout/ProfileModal';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
-import { GoogleIcon } from '@/components/auth/GoogleIcon';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { GuestBookingSheet } from './GuestBookingSheet';
 import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
@@ -1180,19 +1179,9 @@ export default function BookingPage() {
           <PolicyNote />
           {!user && !authLoading ? (
             <div className="mt-6 rounded-card border-2 border-gold/70 bg-white p-5 text-center shadow-warm sm:p-6">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-sand/60 shadow-2xs">
-                <GoogleIcon className="size-6" />
-              </div>
-              <h3 className="mt-3 text-base font-bold text-espresso">{t('booking.loginRequired')}</h3>
+              <h3 className="text-base font-bold text-espresso">{t('booking.loginRequired')}</h3>
               <p className="mt-1 text-sm text-ink">{t('profile.completeProfileDesc')}</p>
               <InAppBrowserNotice className="mt-4 text-start" />
-              <div className="mt-5 flex justify-center">
-                <SignInButton
-                  onClick={() => signIn()}
-                  loading={authLoading}
-                  className="max-w-md"
-                />
-              </div>
             </div>
           ) : user && !isProfileComplete(profile.data) ? (
             <div className="mt-6 rounded-card border-2 border-warning/60 bg-warning/10 p-5 text-center shadow-warm">

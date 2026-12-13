@@ -1,7 +1,6 @@
 import { type ButtonHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoogleIcon } from './GoogleIcon';
-import { MailProviderIcons } from './MailProviderIcons';
 import { cn } from '@/lib/cn';
 
 interface SignInButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,7 +37,6 @@ export function SignInButton({
         <GoogleIcon className="size-4 shrink-0" />
       </span>
       <span className="whitespace-nowrap text-sm font-bold sm:text-base">{text}</span>
-      <MailProviderIcons />
     </button>
   );
 }
