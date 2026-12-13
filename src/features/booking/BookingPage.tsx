@@ -452,7 +452,10 @@ export default function BookingPage() {
       const win = roster.data?.days.get(k);
       if (closedDays.has(dates[i]!.getDay()) && !openDays.has(k) && !win?.from) continue;
       const q = dayAvailability[i];
-      if (q?.isSuccess && typeof q.data === 'number' && q.data > 0) return k;
+      // استنى رد كل يوم قبله الأول: من غير كده أول يوم بيرد بمواعيد (مش أول يوم في الترتيب)
+      // هو اللي بيكسب، والصفحة بتفتح على يوم بعيد (كان بيوديه ٢١ بدل ١٤)
+      if (!q || (!q.isFetched && q.fetchStatus !== 'idle')) return null;
+      if (q.isSuccess && typeof q.data === 'number' && q.data > 0) return k;
     }
     return null;
   }, [dates, dayAvailability, closedDays, openDays, roster.data, seasons.data]);
