@@ -429,6 +429,9 @@ export default function BookingPage() {
   }, [dates, dayAvailability, seasons.isFetched, roster.isFetched]);
 
   const stepIndex = STEPS.indexOf(step);
+  // اللينك بيوصل قبل ما قايمة الخدمات تتحمّل: بنستنى لحد ما تتحمّل بدل ما نعرض خطوة فاضية
+  // (ده كان بيخلي العميل الجاي من واتساب يشوف «اختار الخدمة» فاضية وسعر ٠)
+  const waitingServices = !services.isFetched && (!!serviceId || step === 'review');
 
   // بنقرا الـparams الحالية من React نفسه (functional update) مش من نسخة قديمة محفوظة في الـclosure:
   // كان ممكن اتنين تحديثات في نفس اللحظة يكتبوا فوق بعض، فيضيع ?service أو ?step
@@ -492,6 +495,12 @@ export default function BookingPage() {
     autoJumped.current = firstBookable;
     updateParams({ date: firstBookable, slot: null });
   }, [step, date, firstBookable, dates, dayAvailability, closedDays, openDays, roster.data, updateParams]);
+
+  // لينك خدمة مش موجودة (كود قديم أو مكتوب غلط): منسيبش العميل على خطوة فاضية — نرجّعه لقايمة الخدمات
+  useEffect(() => {
+    if (!services.isFetched || !serviceId || chosen) return;
+    updateParams({ service: null, step: 'service', slot: null, date: null });
+  }, [services.isFetched, serviceId, chosen, updateParams]);
 
   const toggleExtra = (id: string) => {
     const next = extraIds.includes(id) ? extraIds.filter((item) => item !== id) : [...extraIds, id];
@@ -805,7 +814,14 @@ export default function BookingPage() {
       ) : null}
 
       {/* Step 1: Service + extras side by side */}
-      {step === 'service' ? (
+      {waitingServices ? (
+        <div className="space-y-3 py-6" aria-busy="true" aria-label={i18n.language === 'ar' ? 'بحمّل الخدمة' : 'Loading the service'}>
+          <div className="h-8 w-40 animate-pulse rounded-btn bg-sand" />
+          <div className="h-24 animate-pulse rounded-card bg-sand" />
+          <div className="h-24 animate-pulse rounded-card bg-sand" />
+        </div>
+      ) : null}
+      {!waitingServices && step === 'service' ? (
         <section>
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h1 className="text-2xl font-bold text-espresso">{t('booking.selectService')}</h1>
@@ -938,7 +954,7 @@ export default function BookingPage() {
       ) : null}
 
       {/* Step 2: Date & Time */}
-      {step === 'datetime' ? (
+      {!waitingServices && step === 'datetime' ? (
         <section>
           <h1 className="text-2xl font-bold text-espresso">{t('booking.selectDate')}</h1>
           {noneOffers ? (
@@ -1091,7 +1107,7 @@ export default function BookingPage() {
       />
 
       {/* Step 3: Review */}
-      {step === 'review' && selectedService ? (
+      {!waitingServices && step === 'review' && selectedService ? (
         <section>
           <h1 className="text-xl font-bold text-espresso">{t('booking.reviewTitle')}</h1>
           <div className="mt-3 space-y-2 rounded-card border border-default p-3.5">
@@ -1191,7 +1207,7 @@ export default function BookingPage() {
       ) : null}
 
       {/* Step 4: Payment */}
-      {step === 'payment' && booking.data && settings.data ? (
+      {!waitingServices && step === 'payment' && booking.data && settings.data ? (
         <section>
           <h1 className="text-2xl font-bold text-espresso">{t('booking.paymentTitle')}</h1>
           {holdExpired || (booking.data.hold_expires_at && isExpired(booking.data.hold_expires_at)) ? (
@@ -1244,7 +1260,7 @@ export default function BookingPage() {
       ) : null}
 
       {/* Step 5: Success */}
-      {step === 'success' ? (
+      {!waitingServices && step === 'success' ? (
         <section className="relative overflow-hidden rounded-card bg-espresso px-4 py-8 text-center text-cream sm:p-8">
           <LeatherPattern />
           <div className="relative">
