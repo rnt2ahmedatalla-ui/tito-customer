@@ -41,7 +41,7 @@ export function SignInButton({
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white shadow-2xs">
           <GoogleIcon className="size-4 shrink-0" />
         </span>
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-espresso shadow-2xs">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-bark shadow-2xs">
           <MailGlyph className="size-3.5" />
         </span>
       </span>
