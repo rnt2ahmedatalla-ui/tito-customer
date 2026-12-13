@@ -1170,7 +1170,7 @@ export default function BookingPage() {
           </div>
           <PolicyNote />
           {!user && !authLoading ? (
-            <div className="mt-6 rounded-card border-2 border-gold/70 bg-white p-5 text-center shadow-warm sm:p-6">
+            <div className="mt-6 w-full self-start rounded-card border-2 border-gold/70 bg-white px-4 py-3 text-center shadow-warm">
               <h3 className="text-base font-bold text-espresso">{t('booking.loginRequired')}</h3>
               <p className="mt-1 text-sm text-ink">{t('profile.completeProfileDesc')}</p>
               <InAppBrowserNotice className="mt-4 text-start" />
