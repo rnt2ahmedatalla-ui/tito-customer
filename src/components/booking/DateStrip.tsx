@@ -117,6 +117,8 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
           </button>
         );
       })}
+      {/* مساحة زيادة في آخر الشريط: من غيرها آخر يوم مايقدرش يتوسّط وبيقف على الحرف */}
+      <span aria-hidden className="w-1/2 shrink-0" />
     </div>
   );
 }

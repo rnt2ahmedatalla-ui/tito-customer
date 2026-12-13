@@ -430,19 +430,33 @@ export default function BookingPage() {
 
   const stepIndex = STEPS.indexOf(step);
 
+  // بنقرا الـparams الحالية من React نفسه (functional update) مش من نسخة قديمة محفوظة في الـclosure:
+  // كان ممكن اتنين تحديثات في نفس اللحظة يكتبوا فوق بعض، فيضيع ?service أو ?step
   const updateParams = useCallback(
     (updates: Record<string, string | null>) => {
-      const next = new URLSearchParams(params);
-      Object.entries(updates).forEach(([k, v]) => {
-        if (v === null) next.delete(k);
-        else next.set(k, v);
-      });
-      setParams(next, { replace: true });
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        Object.entries(updates).forEach(([k, v]) => {
+          if (v === null) next.delete(k);
+          else next.set(k, v);
+        });
+        return next;
+      }, { replace: true });
     },
-    [params, setParams],
+    [setParams],
   );
 
   const goToStep = (s: Step) => updateParams({ step: s });
+
+  // لينك خدمة مباشر (/book?service=<id>): العميل جاي من كارت خدمة، فبنكمّل على خطوة المعاد
+  // بالخدمة والسعر محفوظين بدل ما يقف على اختيار الخدمة ويضغط «التالي» (وده اللي كان بيضيّع الاختيار)
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (deepLinked.current || step !== 'service' || !serviceId || !chosen) return;
+    if (params.get('step') !== null) return; // الخطوة متحددة في الرابط → سيبها زي ما هي
+    deepLinked.current = true;
+    updateParams({ step: 'datetime' });
+  }, [step, serviceId, chosen, params, updateParams]);
 
   // أول يوم فيه مواعيد فعلاً — الصفحة تفتح عليه بدل ما تقف على يوم مقفول
   const firstBookable = useMemo(() => {
