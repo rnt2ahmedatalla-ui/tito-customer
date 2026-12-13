@@ -206,7 +206,6 @@ export default function BookingPage() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   // حجز من غير حساب (اسم + رقم): للي جوجل صعب عليه — بيشتغل لو الدفع في المحل مسموح ومفتاحه شغال من الأدمن
   const [guestOpen, setGuestOpen] = useState(false);
-  const [extrasOpen, setExtrasOpen] = useState(false);
   const [holdExpired, setHoldExpired] = useState(false);
   const [pendingAction, setPendingAction] = useState<'book' | 'pay_at_shop' | null>(null);
   const [notes, setNotes] = useState('');
@@ -507,24 +506,17 @@ export default function BookingPage() {
   };
 
   const extrasVisible = extraServices.filter((e) => !staffId || offers(staffId, [e.id]));
+  // الإضافات مفتوحة على طول وبشكل مضغوط: العميل بيختار من غير ما يدوس يفتح (ولو اتفتح بضغطة مش هيفتحها)
   const extrasPicker = extrasVisible.length > 0 ? (
-    <div className="mt-4 rounded-card border border-default">
-      <button
-        type="button"
-        aria-expanded={extrasOpen}
-        onClick={() => setExtrasOpen((v) => !v)}
-        className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-start"
-      >
-        <span className="text-sm font-semibold text-espresso">
-          {t('booking.extras')}
-          <span className="ms-1.5 text-xs font-normal text-ink">
-            {extraIds.length ? (i18n.language?.startsWith('ar') ? `(${extraIds.length} مختارة)` : `(${extraIds.length} selected)`) : i18n.language?.startsWith('ar') ? '(اختياري)' : '(optional)'}
-          </span>
+    <div className="mt-3 rounded-card border border-default">
+      <p className="px-2.5 pt-2 text-xs font-semibold text-espresso">
+        {t('booking.extras')}
+        <span className="ms-1 font-normal text-ink">
+          {extraIds.length ? (i18n.language?.startsWith('ar') ? `(${extraIds.length} مختارة)` : `(${extraIds.length} selected)`) : i18n.language?.startsWith('ar') ? '(اختياري)' : '(optional)'}
         </span>
-        <ChevronDown className={cn('size-4 shrink-0 text-bark transition-transform', extrasOpen && 'rotate-180')} aria-hidden />
-      </button>
-      {extrasOpen ? (
-        <div className="flex flex-wrap gap-1.5 border-t border-default p-3">
+      </p>
+      {(
+        <div className="flex flex-wrap gap-1 p-2 pt-1.5">
           {extrasVisible.map((extra) => {
             const on = extraIds.includes(extra.id);
             const ar = i18n.language?.startsWith('ar');
@@ -535,18 +527,18 @@ export default function BookingPage() {
                 aria-pressed={on}
                 onClick={() => toggleExtra(extra.id)}
                 className={cn(
-                  'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-espresso transition-colors',
+                  'inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-5 text-espresso transition-colors',
                   on ? 'border-gold bg-gold/15 ring-1 ring-gold' : 'border-default bg-white',
                 )}
               >
-                {on ? <Check className="size-3.5 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3.5 text-bark/60" strokeWidth={3} aria-hidden />}
+                {on ? <Check className="size-3 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3 text-bark/60" strokeWidth={3} aria-hidden />}
                 <span>{ar ? extra.name_ar : extra.name_en || extra.name_ar}</span>
-                <span dir="ltr" className="font-latin text-[11px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
+                <span dir="ltr" className="font-latin text-[10px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
               </button>
             );
           })}
         </div>
-      ) : null}
+      )}
     </div>
   ) : null;
 
