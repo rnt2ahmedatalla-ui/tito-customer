@@ -18,6 +18,7 @@ import { ProfileModal } from '@/components/layout/ProfileModal';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { GuestBookingSheet } from './GuestBookingSheet';
+import { GUEST_BOOKING_PATH_OPEN } from '@/lib/bookingFlags';
 import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
@@ -1378,7 +1379,8 @@ export default function BookingPage() {
                   // الحساب هو الأساس: زرار كبير للدخول/إنشاء حساب، وحجز الضيف سطر صغير تحته
                   <div className="flex w-full min-w-0 flex-col gap-2">
                     <SignInButton onClick={() => signIn()} loading={authLoading} />
-                    {settings.data?.allow_pay_at_shop
+                    {GUEST_BOOKING_PATH_OPEN
+                      && settings.data?.allow_pay_at_shop
                       && (settings.data as { guest_booking_enabled?: boolean | null; guest_booking_closed?: boolean | null }).guest_booking_enabled !== false
                       && !(settings.data as { guest_booking_closed?: boolean | null }).guest_booking_closed ? (
                       <button
@@ -1459,7 +1461,7 @@ export default function BookingPage() {
         </StickyBottomBar>
       ) : null}
 
-      {!user && serviceId && slot && selectedService ? (
+      {GUEST_BOOKING_PATH_OPEN && !user && serviceId && slot && selectedService ? (
         <GuestBookingSheet
           open={guestOpen}
           onClose={() => setGuestOpen(false)}
