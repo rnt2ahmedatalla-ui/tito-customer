@@ -70,6 +70,8 @@ export function GuestBookingSheet(p: Props) {
       const code = extractErrorCode(e);
       setErr(
         /GUEST_HAS_BOOKING/.test(raw) ? L('الرقم ده عليه حجز جاي بالفعل. لو عايز تغيّره كلّمنا على واتساب.', 'This number already has an upcoming booking. Message us on WhatsApp to change it.')
+        : /GUEST_SIGNED_IN/.test(raw) ? L('إنت مسجل دخول بالفعل — احجز من حسابك.', 'You are signed in — book from your account.')
+        : /GUEST_CLOSED/.test(raw) ? L('حجز الضيف مقفول دلوقتي. اعمل حساب أو كلّمنا على واتساب.', 'Guest booking is closed right now. Create an account or message us on WhatsApp.')
         : /GUEST_BAD_PHONE/.test(raw) ? L('رقم الموبايل مش مظبوط', 'The mobile number is not valid')
         : /GUEST_BAD_NAME/.test(raw) ? L('اكتب اسمك (حرفين على الأقل)', 'Enter your name (at least 2 letters)')
         : code === 'SLOT_TAKEN' || code === 'SLOT_HELD' ? L('المعاد ده لسه اتحجز. ارجع واختار معاد تاني.', 'That time was just taken. Go back and pick another.')

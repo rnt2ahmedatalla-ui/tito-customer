@@ -1364,11 +1364,15 @@ export default function BookingPage() {
             {step === 'review' ? (
               <div className="flex w-full min-w-0 flex-1 flex-row flex-wrap gap-2">
                 {!user ? (
-                  settings.data?.allow_pay_at_shop && (settings.data as { guest_booking_enabled?: boolean | null } | undefined)?.guest_booking_enabled !== false ? (
-                    <div className="flex w-full min-w-0 flex-col gap-2">
-                      <Button
-                        fullWidth
-                        size="lg"
+                  // الحساب هو الأساس: زرار كبير للدخول/إنشاء حساب، وحجز الضيف سطر صغير تحته
+                  <div className="flex w-full min-w-0 flex-col gap-2">
+                    <SignInButton onClick={() => signIn()} loading={authLoading} />
+                    {settings.data?.allow_pay_at_shop
+                      && (settings.data as { guest_booking_enabled?: boolean | null; guest_booking_closed?: boolean | null }).guest_booking_enabled !== false
+                      && !(settings.data as { guest_booking_closed?: boolean | null }).guest_booking_closed ? (
+                      <button
+                        type="button"
+                        className="mx-auto min-h-9 px-2 text-xs font-semibold text-ink-70 underline underline-offset-4"
                         onClick={() => {
                           if (needsAddress && notes.trim().length < 6) {
                             toast.error(i18n.language === 'ar' ? 'اكتب العنوان بالتفصيل في الملاحظات (المنطقة والشارع وأي علامة)' : 'Please write the full address in the notes');
@@ -1378,16 +1382,10 @@ export default function BookingPage() {
                           setGuestOpen(true);
                         }}
                       >
-                        {i18n.language?.startsWith('ar') ? 'احجز برقم موبايلك' : 'Book with your mobile number'}
-                      </Button>
-                      <SignInButton onClick={() => signIn()} loading={authLoading} />
-                    </div>
-                  ) : (
-                    <SignInButton
-                      onClick={() => signIn()}
-                      loading={authLoading}
-                    />
-                  )
+                        {i18n.language?.startsWith('ar') ? 'احجز برقم واتساب وكود' : 'Book with a WhatsApp number and a code'}
+                      </button>
+                    ) : null}
+                  </div>
                 ) : !isProfileComplete(profile.data) ? (
                   <Button
                     fullWidth
