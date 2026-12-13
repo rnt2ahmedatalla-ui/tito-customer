@@ -7,6 +7,17 @@ const seen = new Set<string>();
 let sent = 0;
 /** الضجيج (انتقالات الـview، ريسايز، إلغاءات) بيتسجل في السجل وبس، والسيرفر هو اللي بيقرر يبعت إشعار ولا لأ */
 const DROP = /chrome-extension:|moz-extension:|safari-extension:|\[object Object\]/i;
+/** حالات عادية مش أعطال: انتقال View اتلغى لأنه اتبدل بانتقال أحدث (React)، أو التوكن بتاع الجلسة انتهى.
+ *  دي مش «خطأ حقيقي» — بنتجاهلها، والتوكن بنجدده بدل ما نبعت إشعار أحمر. */
+const SUPERSEDED = /view transition|transition was aborted|transition was skipped/i;
+const AUTH_STALE = /InvalidJWTToken|Invalid value for JWT claim|JWT expired|invalid jwt/i;
+let lastRefresh = 0;
+function refreshSessionQuietly() {
+  const now = Date.now();
+  if (now - lastRefresh < 30_000) return; // مش هنعمل ريفريش كل ثانية
+  lastRefresh = now;
+  void supabase.auth.refreshSession().catch(() => undefined);
+}
 let lastResize = 0;
 if (typeof window !== 'undefined') {
   window.addEventListener('resize', () => { lastResize = Date.now(); }, { passive: true });
@@ -47,6 +58,8 @@ export function reportError(err: unknown, where?: string) {
     const tag = where ?? (nearResize ? 'viewport' : undefined);
     const msg = (tag ? `[${tag}] ` : '') + (e.message || String(e)).slice(0, 480);
     if (DROP.test(msg)) return;
+    if (SUPERSEDED.test(msg)) return;
+    if (AUTH_STALE.test(msg)) { refreshSessionQuietly(); return; }
     if (seen.has(msg) || sent >= 10) return;
     seen.add(msg);
     sent += 1;
