@@ -498,6 +498,9 @@ export function ConnectSection() {
           )}
         </div>
       </div>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-ink">
+        <Link to="/privacy" className="underline underline-offset-4 hover:text-gold">{L('سياسة الخصوصية', 'Privacy policy')}</Link>
+      </div>
       <Sheet open={share} onClose={() => setShare(false)} title={L('شارك الموقع', 'Share the site')}>
         <ShareAndQr compact />
       </Sheet>

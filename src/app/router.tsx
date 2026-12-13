@@ -32,6 +32,7 @@ const PartnerPage = lazyPage(() => import('@/features/partner/PartnerPage'));
 const TurnScreenPage = lazyPage(() => import('@/features/screen/TurnScreenPage'));
 const MyBookingPage = lazyPage(() => import('@/features/cancel/MyBookingPage'));
 const SwitchHostPage = lazyPage(() => import('@/features/switchhost/SwitchHostPage'));
+const PrivacyPage = lazyPage(() => import('@/features/legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
 const PRELOAD = [
@@ -171,6 +172,7 @@ const router = createBrowserRouter(
     { path: '/gifts', element: withSuspense(GiftsPage) },
     { path: '/gift/:code', element: withSuspense(GiftViewPage) },
     { path: '/styles', element: withSuspense(StylesList) },
+    { path: '/privacy', element: withSuspense(PrivacyPage) },
     { path: '/styles/:slug', element: withSuspense(StyleDetail) },
     { path: '/screen/:token', element: withSuspense(QueueScreenPage) },
     { path: '/turn', element: withSuspense(TurnScreenPage) },
