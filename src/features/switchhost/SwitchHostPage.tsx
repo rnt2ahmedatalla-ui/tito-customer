@@ -73,8 +73,8 @@ export default function SwitchHostPage() {
       <h1 className="text-2xl font-bold text-espresso">{L('التطبيق الجديد من تيتو', 'The new Tito app')}</h1>
       <p className="mt-1 text-sm text-ink">
         {L(
-          'التطبيق اللي في إيدك على اللينك القديم، والجديد بقى على tito-customer.pages.dev. خطوتين وتخلص: ثبّت الجديد، وشغّل الإشعارات — وحجوزاتك ونقاطك زي ما هي.',
-          'The app in your hands uses the old link; the new one is on tito-customer.pages.dev. Two steps: install the new one and turn notifications on. Your bookings and points stay the same.',
+          'التطبيق اللي في إيدك على اللينك القديم، والجديد بقى على tito-customer.pages.dev. تلات خطوات قصيرة: ثبّت الجديد، ادخل بحسابك، وشغّل الإشعارات — وحجوزاتك ونقاطك زي ما هي.',
+          'The app in your hands uses the old link; the new one is on tito-customer.pages.dev. Three short steps: install it, sign in, and turn notifications on. Your bookings and points stay the same.',
         )}
       </p>
 
