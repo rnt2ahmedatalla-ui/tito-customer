@@ -1,6 +1,7 @@
 import { type ButtonHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoogleIcon } from './GoogleIcon';
+import { MailGlyph } from './MailGlyph';
 import { cn } from '@/lib/cn';
 
 interface SignInButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -9,7 +10,10 @@ interface SignInButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label?: string;
 }
 
-/** زر تسجيل الدخول الموحّد في كل شاشات الزبون: «تسجيل دخول» وأيقونات جوجل والإيميل جنبه، وبيفتح شيت الخيارين. */
+/**
+ * زر تسجيل الدخول الموحّد في كل شاشات الزبون: علامة جوجل وعلامة الإيميل جنب بعض (جوز واحد)،
+ * وبعدهما «تسجيل دخول». بيغطي الطريقتين الشغالين بس: جوجل والإيميل، وبيفتح شيت الخيارين.
+ */
 export function SignInButton({
   loading = false,
   fullWidth = true,
@@ -33,8 +37,13 @@ export function SignInButton({
       )}
       {...props}
     >
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white shadow-2xs">
-        <GoogleIcon className="size-4 shrink-0" />
+      <span className="flex shrink-0 items-center gap-1.5">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white shadow-2xs">
+          <GoogleIcon className="size-4 shrink-0" />
+        </span>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-espresso shadow-2xs">
+          <MailGlyph className="size-3.5" />
+        </span>
       </span>
       <span className="whitespace-nowrap text-sm font-bold sm:text-base">{text}</span>
     </button>
