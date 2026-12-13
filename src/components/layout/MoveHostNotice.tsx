@@ -32,11 +32,6 @@ export function MoveHostNotice() {
     setHidden(true);
     try { sessionStorage.setItem(KEY, '1'); } catch { /* ignore */ }
   };
-  const update = () => {
-    close();
-    // نفس النافذة: يفضل جوه التطبيق، مش تاب متصفح فاضي
-    window.location.assign(NEW_URL);
-  };
 
   return (
     <Sheet open onClose={close} title={L('نسخة جديدة من تطبيق تيتو', 'A new version of the Tito app')}>
@@ -54,9 +49,13 @@ export function MoveHostNotice() {
           )}
         </p>
         <div className="flex flex-col gap-2">
-          <Button fullWidth size="lg" onClick={update}>
+          <a
+            href={NEW_URL}
+            onClick={close}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-gold px-4 text-base font-bold text-espresso"
+          >
             {L('حدّث التطبيق', 'Update the app')}
-          </Button>
+          </a>
           <Button fullWidth variant="secondary" onClick={close}>
             {L('مش دلوقتي', 'Not now')}
           </Button>
