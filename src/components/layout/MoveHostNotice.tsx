@@ -9,6 +9,14 @@ const NEW_URL = 'https://tito-customer.pages.dev/switch';
 const OLD_HOST = 'tito-customer.vercel.app';
 const KEY = 'tito.move.host.sheet.hidden';
 
+/** على لينك بريفيو (*.pages.dev مش الأساسي) بنفضل في نفس المكان عشان الصفحة تكون موجودة */
+function target(): string {
+  if (typeof location === 'undefined') return NEW_URL;
+  const h = location.hostname;
+  if (h.endsWith('.pages.dev') && h !== 'tito-customer.pages.dev') return `${location.origin}/switch`;
+  return NEW_URL;
+}
+
 /**
  * للمثبّتين على اللينك القديم (Vercel) بس: شيت هادي فيه زرار واحد «حدّث التطبيق»
  * بيفتح صفحة التحويل على كلاودفلير، اللي فيها التثبيت والدخول والإشعارات خطوة خطوة.
@@ -50,7 +58,7 @@ export function MoveHostNotice() {
         </p>
         <div className="flex flex-col gap-2">
           <a
-            href={NEW_URL}
+            href={target()}
             onClick={close}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-gold px-4 text-base font-bold text-espresso"
           >
