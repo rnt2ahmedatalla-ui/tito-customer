@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { BellRing } from 'lucide-react';
@@ -26,17 +26,16 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = formatDateKey(getCairoNow());
 
-  // اليوم المختار (من الرابط أو بعد الرجوع) يبان دايماً في الشريط، بحركة ناعمة لو الشريط ظاهر
-  useEffect(() => {
+  // اليوم المختار (من الرابط أو بعد الرجوع) بيتوسّط في الشريط دايماً.
+  // المتصفح هو اللي يوسّطه (scrollIntoView) مش offset محسوب: بيحسب اتجاه RTL بنفسه
+  // ومابيتأثرش بمقاسات لسه ماستقرّتش.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !selectedDate) return;
     const btn = el.querySelector<HTMLElement>(`[data-day="${selectedDate}"]`);
     if (!btn || el.clientWidth === 0) return;
-    const b = btn.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    if (b.left >= r.left + 8 && b.right <= r.right - 8) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({ left: el.scrollLeft + (b.left + b.width / 2) - (r.left + r.width / 2), behavior: reduce ? 'auto' : 'smooth' });
+    btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'instant' as ScrollBehavior : 'smooth' });
   }, [selectedDate, dates.length]);
 
   return (
