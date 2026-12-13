@@ -32,7 +32,8 @@ export function MoveHostNotice() {
   });
   if (typeof location === 'undefined') return null;
   // ?tito-update-sheet=1 بتوري الشيت على أي جهاز (للمعاينة بس — مابتغيرش أي حاجة تانية)
-  const forced = new URLSearchParams(location.search).has('tito-update-sheet');
+  // ?tito-update-sheet=1 للمعاينة — ممنوعة على لينك كلاودفلير الأساسي عشان الشيت ما يظهرش على كلاودفلير أبداً
+  const forced = new URLSearchParams(location.search).has('tito-update-sheet') && location.hostname !== 'tito-customer.pages.dev';
   if (hidden) return null;
   if (!forced && (location.hostname !== OLD_HOST || !isStandalone())) return null;
 
