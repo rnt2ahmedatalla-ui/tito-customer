@@ -509,6 +509,14 @@ export default function BookingPage() {
   };
 
   const extrasVisible = extraServices.filter((e) => !staffId || offers(staffId, [e.id]));
+  const visKey = extrasVisible.map((e) => e.id).join(',');
+  // الحلاق اتغيّر وإضافة مختارة بقت مش من شغله: نشيلها بدل ما تفضل في السعر وهي مش متاحة
+  useEffect(() => {
+    if (!staffId || !extraIds.length) return;
+    const keep = extraIds.filter((id) => visKey.split(',').includes(id));
+    if (keep.length !== extraIds.length) updateParams({ extras: keep.length ? keep.join(',') : null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staffId, visKey, extraIds.join(',')]);
   // الإضافات مفتوحة على طول وبشكل مضغوط: العميل بيختار من غير ما يدوس يفتح (ولو اتفتح بضغطة مش هيفتحها)
   const extrasPicker = extrasVisible.length > 0 ? (
     <div className="mt-3 rounded-card border border-default">
@@ -520,18 +528,21 @@ export default function BookingPage() {
       </p>
       {(
         <div className="flex flex-wrap gap-1 p-2 pt-1.5">
-          {extrasVisible.map((extra) => {
+          {extraServices.map((extra) => {
             const on = extraIds.includes(extra.id);
+            const off = !!staffId && !offers(staffId, [extra.id]);
             const ar = i18n.language?.startsWith('ar');
             return (
               <button
                 key={extra.id}
                 type="button"
                 aria-pressed={on}
+                disabled={off}
+                title={off ? (i18n.language?.startsWith('ar') ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this add-on') : undefined}
                 onClick={() => toggleExtra(extra.id)}
                 className={cn(
                   'inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-5 text-espresso transition-colors',
-                  on ? 'border-gold bg-gold/15 ring-1 ring-gold' : 'border-default bg-white',
+                  off ? 'border-default bg-white opacity-45' : on ? 'border-gold bg-gold/15 ring-1 ring-gold' : 'border-default bg-white',
                 )}
               >
                 {on ? <Check className="size-3 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3 text-bark/60" strokeWidth={3} aria-hidden />}
@@ -851,7 +862,7 @@ export default function BookingPage() {
               <BookBlock icon={Scissors} title={t('booking.stepService')}>
                 {!descHintSeen && regularServices.some((x) => (sp(x).description_ar ?? '').trim()) ? (
                   <p className="mb-2 flex items-center gap-1.5 rounded-xl bg-gold/10 px-3 py-2 text-xs text-bark">
-                    <Info className="size-4 shrink-0" />{i18n.language === 'ar' ? 'اضغط على «تفاصيل» في أي خدمة عشان تعرف بتشمل إيه' : 'Tap Details on any service to see what it includes'}
+                    <Info className="size-4 shrink-0" />{i18n.language === 'ar' ? 'اضغط على علامة ℹ في أي خدمة عشان تعرف بتشمل إيه' : 'Tap the ℹ mark on any service to see what it includes'}
                   </p>
                 ) : null}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -911,15 +922,18 @@ export default function BookingPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {extraServices.map((extra) => {
                     const on = extraIds.includes(extra.id);
+                    const off = !!staffId && !offers(staffId, [extra.id]);
                     return (
                       <button
                         key={extra.id}
                         type="button"
                         aria-pressed={on}
+                        disabled={off}
+                        title={off ? (i18n.language === 'ar' ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this add-on') : undefined}
                         onClick={() => toggleExtra(extra.id)}
                         className={cn(
                           'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-brand active:scale-95',
-                          on ? 'border-gold bg-gold font-semibold text-espresso shadow-warm' : 'border-default bg-white text-espresso hover:border-gold/60',
+                          off ? 'border-default bg-white text-espresso opacity-45' : on ? 'border-gold bg-gold font-semibold text-espresso shadow-warm' : 'border-default bg-white text-espresso hover:border-gold/60',
                         )}
                       >
                         {on ? <Check className="size-3.5" strokeWidth={3} /> : <Plus className="size-3.5 text-bark" />}
