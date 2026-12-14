@@ -67,6 +67,14 @@ export function AuthSheet({ open, onClose, onGoogle, recovery }: { open: boolean
         const { data, error } = await supabaseImplicit.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: getOAuthRedirectTo() } });
         if (error) throw error;
         if (data.session) { onClose(); return; }
+        // الإيميل عنده حساب بالفعل: سوبابيز بترجّع نجاح من غير ما تبعت أي رسالة (حماية من كشف الحسابات).
+        // من غير السطر ده المستخدم بيشوف «شوف إيميلك» ومفيش إيميل بيوصل خالص.
+        if ((data.user?.identities ?? []).length === 0) {
+          setMode('in');
+          setView('email');
+          setErr(L('الإيميل ده عنده حساب بالفعل. اكتب الباسورد بتاعه وسجّل دخول — أو اضغط «نسيت الباسورد» لو مش فاكره.', 'This email already has an account. Enter its password to sign in — or tap “Forgot password” if you do not remember it.'));
+          return;
+        }
         setSentMsg(L('بعتنالك رسالة تأكيد على إيميلك. اضغط اللينك وبعدين سجّل دخول. شوف الـ Spam كمان.', 'We sent a confirmation email. Tap the link, then sign in. Check Spam too.'));
         setView('sent');
       }
