@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { buildWhatsAppUrl } from '@/lib/urls';
 import { useSettings } from '@/features/home/useHomeData';
 import { useCancelSettings } from './cancelSettings';
+import { readLoginMethods } from '@/lib/loginMethods';
 
 /**
  * صفحة «حجزي»: الزبون اللي حجز من غير حساب يكتب رقمه + كود الحجز (٤ أرقام)
@@ -62,7 +63,8 @@ export default function MyBookingPage() {
     }
   };
 
-  if (cancel.ready && !cancel.code) {
+  const lookupOff = settings.data ? !readLoginMethods(settings.data as Record<string, unknown>).lookup : false;
+  if ((cancel.ready && !cancel.code) || lookupOff) {
     return (
       <PageShell>
         <section role="alert" className="mx-auto mt-6 max-w-md rounded-card border border-default bg-white p-6 text-center">

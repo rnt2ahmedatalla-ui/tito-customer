@@ -18,7 +18,7 @@ import { ProfileModal } from '@/components/layout/ProfileModal';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { GuestBookingSheet } from './GuestBookingSheet';
-import { GUEST_BOOKING_PATH_OPEN } from '@/lib/bookingFlags';
+import { readLoginMethods } from '@/lib/loginMethods';
 import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
@@ -191,6 +191,8 @@ export default function BookingPage() {
   const settings = useSettings();
   // مفتاح الدفع الأونلاين: لو مقفول، الحجز بيتأكد على طول من غير أي دفع ولا اختيارين
   const onlineOn = settings.data ? settings.data.online_payment_enabled !== false : true;
+  // الحجز برقم واتساب وكود: بيتشغل ويتقفل من إعدادات الأدمن (طرق الدخول والحجز)
+  const GUEST_BOOKING_PATH_OPEN = readLoginMethods(settings.data as Record<string, unknown> | null | undefined).guest;
   const workingHours = useWorkingHours();
   const createBooking = useCreateBooking();
   const submitPayment = useSubmitPayment();
@@ -1174,6 +1176,7 @@ export default function BookingPage() {
             <div className="mt-6 w-full self-start rounded-card border-2 border-gold/70 bg-white px-4 py-3 text-center shadow-warm">
               <h3 className="text-base font-bold text-espresso">{t('booking.loginRequired')}</h3>
               <p className="mt-1 text-sm text-ink">{t('profile.completeProfileDesc')}</p>
+              <p className="mt-2 text-xs text-ink">{i18n.language === 'ar' ? 'اضغط «تسجيل دخول» تحت، واختار الطريقة اللي تريحك.' : 'Tap “Sign in” below and pick the way that suits you.'}</p>
               <InAppBrowserNotice className="mt-4 text-start" />
             </div>
           ) : user && !isProfileComplete(profile.data) ? (
