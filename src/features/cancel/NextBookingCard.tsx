@@ -167,7 +167,7 @@ export function NextBookingCard() {
 
       {!canCancel ? (
         <p className="mt-2 text-xs text-cream/70">
-          {L(`الإلغاء من الموقع بيتقفل قبل المعاد بـ ${cancel.hours} ساعة.`, `Online cancellation closes ${cancel.hours} hours before your time.`)}
+          {L(`الإلغاء من الموقع بيتقفل قبل المعاد ${cancel.hours === 1 ? 'بساعة' : cancel.hours === 2 ? 'بساعتين' : `بـ ${cancel.hours} ساعات`}.`, `Online cancellation closes ${cancel.hours === 1 ? '1 hour' : `${cancel.hours} hours`} before your time.`)}
         </p>
       ) : null}
 
