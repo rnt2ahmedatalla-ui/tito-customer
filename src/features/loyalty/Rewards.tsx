@@ -87,7 +87,7 @@ export function RewardsCard() {
               ))}
             </ul>
             {next ? (
-              <p className="mt-2 text-[11px] text-ink">{L(`جمّع ${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} نقطة كمان وتقدر تبدّل "${ar ? next.title_ar : next.title_en || next.title_ar}"`, `${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} more pts to unlock "${ar ? next.title_ar : next.title_en || next.title_ar}"`)}</p>
+              <p className="mt-2 text-[11px] text-ink">{L(`جمّع ${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} نقطة كمان وتقدر تبدّل "${ar ? next.title_ar : next.title_en || next.title_ar}" — سعرها ${next.points_cost} نقطة`, `${Math.max(0, Math.max(next.points_cost, minRedeem) - balance)} more pts to unlock "${ar ? next.title_ar : next.title_en || next.title_ar}" — it costs ${next.points_cost} pts`)}</p>
             ) : null}
           </>
         );

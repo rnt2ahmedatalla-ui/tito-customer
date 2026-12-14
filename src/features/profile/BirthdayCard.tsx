@@ -65,13 +65,14 @@ export function BirthdayCard() {
         <div className="mt-2 space-y-2">
           <p className="text-sm text-ink">{gift ?? L('اكتب تاريخ ميلادك عشان نفتكرك 🎂', 'Add your birthday so we can celebrate you 🎂')}</p>
           <div className="flex flex-wrap items-end gap-2">
-            <input type="date" dir="ltr" value={value} max={max} min="1920-01-01" onChange={(e) => { setValue(e.target.value); setConfirm(false); }} className="min-h-11 rounded-btn border border-bark/20 bg-white px-3 font-latin" aria-label={L('تاريخ الميلاد', 'Birth date')} />
+            <input type="date" dir="ltr" lang={isAr ? 'ar-EG' : 'en-GB'} value={value} max={max} min="1920-01-01" onChange={(e) => { setValue(e.target.value); setConfirm(false); }} className="min-h-11 rounded-btn border border-bark/20 bg-white px-3 font-latin" aria-label={L('تاريخ الميلاد', 'Birth date')} />
             {confirm ? (
               <Button size="sm" variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{L('أيوه، احفظ', 'Yes, save')}</Button>
             ) : (
               <Button size="sm" variant="secondary" disabled={!value} onClick={() => setConfirm(true)}>{L('حفظ', 'Save')}</Button>
             )}
           </div>
+          {!value ? <p className="text-xs text-ink">{L('اختار اليوم والشهر والسنة الأول، وبعدها «حفظ» بيتفتح.', 'Pick the day, month and year first, then Save unlocks.')}</p> : null}
           {confirm ? <p className="text-xs text-warning">{L('اتأكد من التاريخ: بيتكتب مرة واحدة بس ومش هتقدر تغيّره بعد كده.', 'Double-check: it can be saved only once.')}</p> : null}
         </div>
       )}
