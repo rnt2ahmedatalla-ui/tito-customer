@@ -7,6 +7,7 @@ import { MailProviderIcons } from './MailProviderIcons';
 import { supabase } from '@/lib/supabase';
 import { supabaseImplicit } from '@/lib/supabaseImplicit';
 import { getOAuthRedirectTo } from '@/features/profile/useAuth';
+import { useLoginMethods } from '@/lib/loginMethods';
 
 type View = 'choose' | 'email' | 'forgot' | 'newpass' | 'sent';
 
@@ -40,8 +41,10 @@ export function AuthSheet({ open, onClose, onGoogle, recovery }: { open: boolean
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sentMsg, setSentMsg] = useState('');
+  const methods = useLoginMethods();
 
-  useEffect(() => { if (open) { setView(recovery ? 'newpass' : 'choose'); setErr(''); setPw(''); } }, [open, recovery]);
+  // لو الإيميل هو الطريقة الوحيدة الشغالة: نفتح على خانة الإيميل علطول من غير شاشة اختيار
+  useEffect(() => { if (open) { setView(recovery ? 'newpass' : methods.google ? 'choose' : 'email'); setErr(''); setPw(''); } }, [open, recovery, methods.google]);
 
   const Back = ar ? ArrowRight : ArrowLeft;
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(errText(e, ar)); } finally { setBusy(false); } };
@@ -88,12 +91,12 @@ export function AuthSheet({ open, onClose, onGoogle, recovery }: { open: boolean
     <Sheet open={open} title={title} onClose={onClose}>
       {view === 'choose' && (
         <div className="flex flex-col gap-3">
-          <GoogleSignInButton variant="white" label={L('كمّل بجوجل', 'Continue with Google')} onClick={() => void onGoogle()} />
-          <div className="flex items-center gap-3 text-xs text-ink/70"><span className="h-px flex-1 bg-espresso/10" />{L('أو', 'or')}<span className="h-px flex-1 bg-espresso/10" /></div>
-          <button type="button" onClick={() => setView('email')} className="inline-flex min-h-12 flex-col items-center justify-center gap-2 rounded-btn border-2 border-espresso/15 bg-white px-5 py-3 font-bold text-espresso transition hover:border-gold hover:bg-sand/30">
+          {methods.google ? <GoogleSignInButton variant="white" label={L('كمّل بجوجل', 'Continue with Google')} onClick={() => void onGoogle()} /> : null}
+          {methods.google && methods.email ? <div className="flex items-center gap-3 text-xs text-ink/70"><span className="h-px flex-1 bg-espresso/10" />{L('أو', 'or')}<span className="h-px flex-1 bg-espresso/10" /></div> : null}
+          {methods.email ? <button type="button" onClick={() => setView('email')} className="inline-flex min-h-12 flex-col items-center justify-center gap-2 rounded-btn border-2 border-espresso/15 bg-white px-5 py-3 font-bold text-espresso transition hover:border-gold hover:bg-sand/30">
             <span className="inline-flex items-center gap-3"><Mail className="size-5 text-gold" />{L('كمّل بإيميل وباسورد', 'Continue with email & password')}</span>
             <MailProviderIcons />
-          </button>
+          </button> : null}
         </div>
       )}
       {(view === 'email' || view === 'forgot' || view === 'newpass') && (
