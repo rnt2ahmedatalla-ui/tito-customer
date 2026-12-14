@@ -210,7 +210,7 @@ export default function AttendPage() {
                 <p className="text-sm text-ink">
                   {cancelClosed === 'off'
                     ? L('الإلغاء من الموقع مقفول دلوقتي.', 'Online cancellation is off right now.')
-                    : L(`الإلغاء من الموقع بيتقفل قبل المعاد بـ ${cancelCfg.hours} ساعة.`, `Online cancellation closes ${cancelCfg.hours} hours before your time.`)}
+                    : L(`الإلغاء من الموقع بيتقفل قبل المعاد ${cancelCfg.hours === 1 ? 'بساعة' : cancelCfg.hours === 2 ? 'بساعتين' : `بـ ${cancelCfg.hours} ساعات`}.`, `Online cancellation closes ${cancelCfg.hours === 1 ? '1 hour' : `${cancelCfg.hours} hours`} before your time.`)}
                 </p>
                 {shopWhatsapp ? (
                   <a
