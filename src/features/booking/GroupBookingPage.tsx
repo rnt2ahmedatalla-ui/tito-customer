@@ -802,13 +802,11 @@ export default function GroupBookingPage() {
               })}
             </ul>
             <div className="flex flex-col gap-2">
-              {result.waUrl ? (
+              {result.waUrl && result.method !== 'shop' ? (
                 <a href={result.waUrl} target="_blank" rel="noopener noreferrer">
                   <span className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn bg-espresso px-5 font-semibold text-cream">
                     <MessageCircle className="size-5" aria-hidden />
-                    {result.method === 'shop'
-                      ? isAr ? 'ابعت التفاصيل على واتساب' : 'Send details on WhatsApp'
-                      : isAr ? 'افتح واتساب وابعت الإيصال' : 'Open WhatsApp and send the receipt'}
+                    {isAr ? 'افتح واتساب وابعت الإيصال' : 'Open WhatsApp and send the receipt'}
                   </span>
                 </a>
               ) : null}

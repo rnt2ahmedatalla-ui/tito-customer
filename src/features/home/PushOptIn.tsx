@@ -13,7 +13,7 @@ export function PushOptIn({ afterBooking = false }: { afterBooking?: boolean } =
   const { i18n } = useTranslation();
   const isAr = !!i18n.language?.startsWith('ar');
   const { user } = useAuth();
-  const [state, setState] = useState<'hidden' | 'ask' | 'busy' | 'ios' | 'denied' | 'unsupported'>('hidden');
+  const [state, setState] = useState<'hidden' | 'on' | 'ask' | 'busy' | 'ios' | 'denied' | 'unsupported'>('hidden');
   const [guide, setGuide] = useState(false);
 
   useEffect(() => {
@@ -28,15 +28,24 @@ export function PushOptIn({ afterBooking = false }: { afterBooking?: boolean } =
         setState(ios && !standalone ? 'ios' : 'unsupported');
         return;
       }
-      if (await withTimeout(pushIsOn(), 3000).catch(() => false)) { void resyncPush(isAr ? 'ar' : 'en'); setState('hidden'); return; }
+      if (await withTimeout(pushIsOn(), 3000).catch(() => false)) { void resyncPush(isAr ? 'ar' : 'en'); setState(afterBooking ? 'on' : 'hidden'); return; }
       if (dismissed) { setState('hidden'); return; }
       setState(Notification.permission === 'denied' ? 'denied' : 'ask');
     })();
   }, [user, isAr, afterBooking]);
 
-  useEffect(() => onPushChanged(() => { void withTimeout(pushIsOn(), 3000).then((on) => { if (on) setState('hidden'); }).catch(() => undefined); }), []);
+  useEffect(() => onPushChanged(() => { void withTimeout(pushIsOn(), 3000).then((on) => { if (on) setState(afterBooking ? 'on' : 'hidden'); }).catch(() => undefined); }), [afterBooking]);
 
   if (state === 'hidden') return null;
+  if (state === 'on') {
+    // بعد الحجز والإشعارات شغالة أصلاً: نطمّنه إن التذكير هيوصله (بدل ما يبعت على واتساب)
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-cream p-3.5 text-start shadow-warm-raised">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold/25 text-espresso"><BellRing className="size-5" /></span>
+        <p className="text-sm text-espresso">{isAr ? 'الإشعارات شغالة ✓ هيوصلك تأكيد وتذكير قبل معادك وأي تغيير فيه — مش محتاج تبعت حاجة.' : 'Notifications are on ✓ You will get a reminder and any change — nothing else to send.'}</p>
+      </div>
+    );
+  }
   const hide = () => { if (!afterBooking) snoozeNotify(); setState('hidden'); };
 
   return (
@@ -77,7 +86,7 @@ export function PushOptIn({ afterBooking = false }: { afterBooking?: boolean } =
                   setState('busy');
                   try {
                     const r = await enablePushDetailed(isAr ? 'ar' : 'en', true);
-                    if (r === 'ok') { toast.success(isAr ? 'تمام! هنفكّرك قبل كل معاد' : 'Done! We will remind you'); setState('hidden'); }
+                    if (r === 'ok') { toast.success(isAr ? 'تمام! هنفكّرك قبل كل معاد' : 'Done! We will remind you'); setState(afterBooking ? 'on' : 'hidden'); }
                     else if (r === 'denied') { setState('denied'); }
                     else if (r === 'timeout' || r === 'error') { toast.error(isAr ? 'التفعيل أخد وقت. اتأكد من النت وجرّب تاني' : 'That took too long. Check your connection and try again'); setState('ask'); }
                     else { setState('ask'); }

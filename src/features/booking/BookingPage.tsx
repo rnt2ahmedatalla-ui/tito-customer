@@ -19,7 +19,6 @@ import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { GuestBookingSheet } from './GuestBookingSheet';
 import { readLoginMethods } from '@/lib/loginMethods';
-import { BookingCodeBox } from '@/features/cancel/BookingCodeBox';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { DateStrip } from '@/components/booking/DateStrip';
@@ -1304,21 +1303,8 @@ export default function BookingPage() {
               </div>
             ) : null}
             <div className="mt-8 flex flex-col gap-3">
-              {booking.data ? (
-                <div className="rounded-btn bg-white/10 p-3 empty:hidden">
-                  <BookingCodeBox
-                    code={(booking.data as { cancel_code?: string | null }).cancel_code ?? null}
-                    token={(booking.data as { attend_token?: string | null }).attend_token ?? null}
-                    startAt={booking.data.start_at}
-                    serviceName={
-                      i18n.language === 'ar'
-                        ? selectedService?.name_ar ?? booking.data.service_name_ar ?? ''
-                        : selectedService?.name_en ?? booking.data.service_name_en ?? booking.data.service_name_ar ?? ''
-                    }
-                    dark
-                  />
-                </div>
-              ) : null}
+              {/* حجز بحساب: مفيش رسالة واتساب للمحل — بدالها تفعيل الإشعارات (التأكيد والتذكير بيوصلوا لوحدهم) */}
+              {booking.data ? <div className="text-start"><PushOptIn afterBooking /></div> : null}
               {booking.data && selectedService ? (
                 <div className="rounded-btn bg-white/10 p-3 text-start empty:hidden">
                   <AddToCalendar
@@ -1354,13 +1340,7 @@ export default function BookingPage() {
                   </p>
                 </div>
               ) : null}
-              {whatsappUrl ? (
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary" fullWidth>
-                    {t('booking.contactShop')}
-                  </Button>
-                </a>
-              ) : null}
+
               <Link to="/bookings">
                 <Button fullWidth>{t('booking.viewBookings')}</Button>
               </Link>
@@ -1368,8 +1348,6 @@ export default function BookingPage() {
           </div>
         </section>
       ) : null}
-      {/* بعد الحجز على طول: فعّل الإشعارات عشان التذكير وسؤال «هتيجي؟» يوصلوه */}
-      {step === 'success' ? <PushOptIn afterBooking /> : null}
 
       {/* Navigation */}
       {step !== 'success' && step !== 'payment' ? (
