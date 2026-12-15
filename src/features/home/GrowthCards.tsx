@@ -121,7 +121,24 @@ export function RebookReminderPicker({ bookingId, upcoming = false }: { bookingI
       return (data ?? null) as { rebook_enabled?: boolean; rebook_weeks?: number[]; rebook_hour?: number } | null;
     },
   });
-  const weeksList = cfg.data?.rebook_weeks?.length ? cfg.data.rebook_weeks : [...WEEKS];
+  // «زي عادتك»: كل كام أسبوع العميل ده بيحلق فعلاً (من حلاقاته هو بس، مش الحجوزات اللي باسم حد تاني)
+  const habit = useQuery({
+    queryKey: ['rebook-habit'],
+    staleTime: 30 * 60_000,
+    queryFn: async () => {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) return null;
+      const { data } = await supabase.from('bookings').select('start_at').eq('user_id', uid).eq('status', 'completed').is('guest_name', null).order('start_at', { ascending: false }).limit(8);
+      const ts = ((data ?? []) as Array<{ start_at: string }>).map((r) => new Date(r.start_at).getTime());
+      if (ts.length < 3) return null;
+      const gaps = ts.slice(0, -1).map((t, i) => (t - ts[i + 1]!) / 86_400_000).filter((d) => d >= 5 && d <= 120).sort((a, b) => a - b);
+      if (gaps.length < 2) return null;
+      const median = gaps[Math.floor(gaps.length / 2)]!;
+      return Math.max(1, Math.min(12, Math.round(median / 7)));
+    },
+  });
+  const baseWeeks = cfg.data?.rebook_weeks?.length ? cfg.data.rebook_weeks : [...WEEKS];
+  const weeksList = habit.data && !baseWeeks.includes(habit.data) ? [...baseWeeks, habit.data].sort((a, b) => a - b) : baseWeeks;
   const hour = cfg.data?.rebook_hour ?? 12;
   const hourLabel = `${hour % 12 === 0 ? 12 : hour % 12}${hour < 12 ? (ar ? ' الصبح' : ' AM') : ar ? (hour < 17 ? ' الضهر' : ' بالليل') : ' PM'}`;
   const cur = useQuery({
@@ -171,7 +188,7 @@ export function RebookReminderPicker({ bookingId, upcoming = false }: { bookingI
               chosen === w ? 'border-gold bg-gold font-semibold text-espresso' : 'border-default bg-white text-ink',
             )}
           >
-            {L(wkAr(w), `${w} weeks`)}
+            {L(wkAr(w), `${w} weeks`)}{habit.data === w ? <span className="ms-1 text-[11px] font-bold text-gold-dark">{L('· زي عادتك', '· your usual')}</span> : null}
           </button>
         ))}
       </div>
