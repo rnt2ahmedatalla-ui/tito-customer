@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { BellRing, Check, Clock, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
 import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
@@ -1305,6 +1305,15 @@ export default function BookingPage() {
             <div className="mt-8 flex flex-col gap-3">
               {/* حجز بحساب: مفيش رسالة واتساب للمحل — بدالها تفعيل الإشعارات (التأكيد والتذكير بيوصلوا لوحدهم) */}
               {booking.data ? <div className="text-start"><PushOptIn afterBooking /></div> : null}
+              {booking.data ? (
+                <Link to={`/turn/${booking.data.id}`} className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-white/10 p-3.5 text-start text-cream transition active:scale-[.98]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold text-espresso"><Clock className="size-5" aria-hidden /></span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-sm">{i18n.language?.startsWith('ar') ? 'تابع دورك لايف' : 'Follow your turn live'}</b>
+                    <span className="block text-xs text-cream/80">{i18n.language?.startsWith('ar') ? 'عدّاد لحد معادك، وقدامك كام واحد، ولو الحلاق في صلاة أو استراحة' : 'Countdown, people ahead, and whether the barber is on a break'}</span>
+                  </span>
+                </Link>
+              ) : null}
               {booking.data && selectedService ? (
                 <div className="rounded-btn bg-white/10 p-3 text-start empty:hidden">
                   <AddToCalendar

@@ -111,7 +111,7 @@ export default function TurnScreenPage() {
             <div className="w-full rounded-[2rem] border border-[rgb(var(--t-gold)/0.30)] bg-[rgb(var(--t-w)/0.05)] p-6 backdrop-blur">
               <p className="text-sm text-[rgb(var(--t-w)/0.70)]">{L('فاضل على دورك', 'Time to your turn')}</p>
               {days > 0 ? (
-                <p className="font-latin text-3xl font-black text-[rgb(var(--t-gold))]">{daysLabel(days, ar)}</p>
+                <p className="font-latin text-3xl font-black text-[rgb(var(--t-gold))]">{daysLabel(days, ar)} {ar ? 'و' : '+'}</p>
               ) : null}
               <p className={cn('font-latin font-black tabular-nums tracking-tight text-[rgb(var(--t-gold))]', days > 0 ? 'text-5xl' : 'text-6xl')} dir="ltr">{clock}</p>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[rgb(var(--t-w)/0.80)]"><Clock className="size-4" />{L('معادك', 'Your time')} <span className="font-latin font-bold">{timeFmt.format(target)}</span></p>
@@ -129,7 +129,7 @@ export default function TurnScreenPage() {
             {t && t.late_min > 0 ? <p className="rounded-full bg-amber-500/15 px-4 py-2 text-sm text-amber-300">{L(`الشغل متأخر حوالي ${t.late_min} دقيقة — الوقت فوق محسوب`, `Running ~${t.late_min} min late — included above`)}</p> : null}
     </>) : null,
     hint: b && !called ? (<>
-            <p className="text-xs text-[rgb(var(--t-w)/0.50)]">{L('الشاشة بتتحدّث لوحدها وهتنوّر وتهزّ لما ينادوا عليك. ضيفها على الشاشة الرئيسية من «مشاركة ← إضافة للشاشة الرئيسية».', 'Updates live and lights up when you are called. Add it to your home screen from Share → Add to Home Screen.')}</p>
+            <p className="text-xs text-[rgb(var(--t-w)/0.50)]">{L('الشاشة بتتحدّث لوحدها وهتنوّر وتهزّ لما ينادوا عليك، وهيوصلك إشعار لما يقرب دورك حتى لو قفلتها.', 'Updates live and lights up when you are called — and you get a notification when your turn is near, even if you close it.')}</p>
     </>) : null,
     message: msgText ? <p className="w-full rounded-2xl border border-[rgb(var(--t-gold)/0.30)] bg-[rgb(var(--t-gold)/0.10)] px-4 py-3 text-base font-semibold text-[rgb(var(--t-fg))]" dir="auto">{msgText}</p> : null,
     faith: <FaithCard ar={ar} />,
