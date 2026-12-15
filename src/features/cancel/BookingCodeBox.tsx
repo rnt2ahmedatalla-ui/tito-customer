@@ -35,8 +35,8 @@ export function BookingCodeBox({ code, token, startAt, serviceName, name, dark =
     ? buildWhatsAppUrl(
         shopWhatsapp,
         L(
-          `أهلاً ${brandName(settings.data?.shop_name ?? undefined)} 👋\nأنا ${name ?? ''}\nحجزت ${serviceName}\n📅 ${when}${code ? `\nكود الحجز: ${code}` : ''}\n🔗 ${link}`,
-          `Hi ${brandName(settings.data?.shop_name ?? undefined)} 👋\nI'm ${name ?? ''}\nI booked ${serviceName}\n📅 ${when}${code ? `\nBooking code: ${code}` : ''}\n🔗 ${link}`,
+          `أهلاً ${brandName(settings.data?.shop_name ?? undefined)} 👋\nأنا ${name ?? ''}\nحجزت ${serviceName}\n📅 ${when}${showCode ? `\nكود الحجز: ${code}` : ''}\n🔗 ${link}`,
+          `Hi ${brandName(settings.data?.shop_name ?? undefined)} 👋\nI'm ${name ?? ''}\nI booked ${serviceName}\n📅 ${when}${showCode ? `\nBooking code: ${code}` : ''}\n🔗 ${link}`,
         ),
       )
     : null;
