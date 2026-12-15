@@ -17,6 +17,13 @@ function target(): string {
   return NEW_URL;
 }
 
+/** على أندرويد: لينك بيفتح كروم نفسه (ولو مش موجود يفتح المتصفح العادي) */
+export function openOutside(url: string): string {
+  if (!detectPlatform().startsWith('android')) return url;
+  const u = new URL(url);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+}
+
 /**
  * للمثبّتين على اللينك القديم (Vercel) بس: شيت هادي فيه زرار واحد «حدّث التطبيق»
  * بيفتح صفحة التحويل على كلاودفلير، اللي فيها التثبيت والدخول والإشعارات خطوة خطوة.
@@ -59,9 +66,9 @@ export function MoveHostNotice() {
         </p>
         <div className="flex flex-col gap-2">
           <a
-            href={target()}
-            // على الكمبيوتر: نفتح الجديد في المتصفح نفسه (تابة) عشان زرار التثبيت يظهر هناك،
-            // مش جوه شباك البرنامج القديم اللي بيلخبط
+            // نفتح الجديد في المتصفح الحقيقي (كروم على الموبايل، تابة على الكمبيوتر) مش جوه شباك التطبيق القديم،
+            // عشان زرار «ثبّت» يشتغل هناك ومايبقاش فيه لخبطة
+            href={openOutside(target())}
             {...(detectPlatform().startsWith('desktop') ? { target: '_blank', rel: 'noopener' } : {})}
             onClick={close}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-gold px-4 text-base font-bold text-espresso"
