@@ -10,6 +10,7 @@ import { SignInButton } from '@/components/auth/SignInButton';
 import { detectPlatform, useInstall } from '@/lib/install';
 import { enablePush, pushIsOn, pushSupported } from '@/lib/push';
 import { useAuth, useSignIn } from '@/features/profile/useAuth';
+import { openOutside } from '@/components/layout/MoveHostNotice';
 
 /**
  * صفحة التحويل من اللينك القديم (Vercel) للجديد (Cloudflare).
@@ -30,7 +31,23 @@ export default function SwitchHostPage() {
   const [busy, setBusy] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [guide, setGuide] = useState(false);
-  const ios = detectPlatform().startsWith('ios');
+  const plat = detectPlatform();
+  const ios = plat.startsWith('ios');
+  const samsung = plat === 'android-samsung';
+  // جوه شباك التطبيق القديم: لازم نفتح الصفحة في المتصفح الأول (هناك بس التثبيت بيشتغل)
+  const openInBrowser = () => {
+    const url = window.location.origin + window.location.pathname;
+    if (desktop) { window.open(url, '_blank', 'noopener'); return; }
+    window.location.href = openOutside(url);
+  };
+  // طريقة التثبيت مكتوبة قدامه على حسب جهازه — مش رسالة بتختفي
+  const howTo = ios
+    ? L('دوس زرار المشاركة ⬆️ تحت، وبعدين «إضافة إلى الشاشة الرئيسية».', 'Tap Share ⬆️, then “Add to Home Screen”.')
+    : desktop
+      ? L('اضغط أيقونة التثبيت في آخر شريط العنوان فوق، أو من قايمة المتصفح ⋮ «تثبيت تيتو».', 'Click the install icon at the end of the address bar, or menu ⋮ → “Install Tito”.')
+      : samsung
+        ? L('من قايمة المتصفح ☰ تحت ← «إضافة صفحة إلى» ← «الشاشة الرئيسية».', 'Menu ☰ → “Add page to” → “Home screen”.')
+        : L('من قايمة كروم ⋮ فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', 'Chrome menu ⋮ → “Install app” or “Add to Home screen”.');
 
   const doInstall = async () => {
     if (canPrompt) {
@@ -38,13 +55,9 @@ export default function SwitchHostPage() {
       if (ok) toast.success(L('تمام، التطبيق اتثبت', 'Done, the app is installed'));
       return;
     }
+    if (fromOld && !ios) { openInBrowser(); return; }
     if (ios) { setGuide(true); return; }
-    if (desktop) {
-      if (fromOld) { window.open(window.location.href, '_blank', 'noopener'); return; }
-      toast.message(L('اضغط أيقونة التثبيت (شاشة صغيرة فيها سهم) في آخر شريط العنوان فوق، أو من قايمة المتصفح ⋮ «تثبيت تيتو»', 'Click the install icon at the end of the address bar, or browser menu ⋮ → “Install Tito”'), { duration: 9000 });
-      return;
-    }
-    toast.message(L('من قايمة المتصفح: «إضافة إلى الشاشة الرئيسية»', 'From the browser menu: “Add to Home screen”'));
+    toast.message(howTo, { duration: 10000 });
   };
 
   const doPush = async () => {
@@ -94,12 +107,14 @@ export default function SwitchHostPage() {
           title={installed ? L('التطبيق الجديد متثبت ✓', 'The new app is installed ✓') : L('١) ثبّت التطبيق الجديد', '1) Install the new app')}
           hint={installed
             ? L('افتحه من الأيقونة الجديدة على شاشتك.', 'Open it from the new icon on your home screen.')
-            : desktop
-              ? (fromOld
-                ? L('إنت فاتح الصفحة جوه البرنامج القديم. افتحها في المتصفح الأول وبعدين ثبّت من هناك.', 'You opened this inside the old app. Open it in the browser first, then install from there.')
-                : L('هيظهر كبرنامج على الكمبيوتر وأيقونة في شريط المهام، زي القديم بالظبط.', 'It appears as a desktop app with a taskbar icon, like the old one.'))
-              : L('هيظهر كأيقونة على شاشة موبايلك زي القديم بالظبط.', 'It appears as an icon on your phone exactly like the old one.')}
-          action={<Button size="sm" onClick={() => void doInstall()}>{desktop && fromOld ? L('افتح في المتصفح', 'Open in browser') : canPrompt ? L('ثبّت دلوقتي', 'Install now') : L('إزاي أثبّت؟', 'How do I install?')}</Button>}
+            : fromOld
+              ? (ios
+                ? L('إنت فاتح الصفحة جوه التطبيق القديم. افتحها في Safari الأول (زرار البوصلة أو «فتح في Safari») وبعدين ثبّت من هناك.', 'You opened this inside the old app. Open it in Safari first, then install there.')
+                : L('إنت فاتح الصفحة جوه التطبيق القديم. دوس «افتح في المتصفح» وكمّل من هناك.', 'You opened this inside the old app. Tap “Open in browser” and continue there.'))
+              : canPrompt
+                ? (desktop ? L('هيظهر كبرنامج على الكمبيوتر وأيقونة في شريط المهام.', 'It appears as a desktop app with a taskbar icon.') : L('هيظهر كأيقونة على شاشة موبايلك زي القديم بالظبط.', 'It appears as an icon on your phone exactly like the old one.'))
+                : howTo}
+          action={installed ? null : <Button size="sm" onClick={() => void doInstall()}>{fromOld && !ios ? L('افتح في المتصفح', 'Open in browser') : canPrompt ? L('ثبّت دلوقتي', 'Install now') : ios ? L('وريني إزاي', 'Show me how') : L('مش لاقيه؟', "Can't find it?")}</Button>}
         />
         <Step
           done={!!user}
