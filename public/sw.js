@@ -1,5 +1,5 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v10';
+const CACHE_NAME = 'tito-static-v11';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
@@ -94,7 +94,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',
-      icon: new URL('tito-icon-192.png', BASE).pathname,
+      // على أندرويد اللوجو الصغير اللي على الشمال كفاية — من غير لوجو تاني كبير على اليمين
+      icon: /Android/i.test(self.navigator.userAgent) ? undefined : new URL('tito-icon-192.png', BASE).pathname,
       badge: new URL('tito-badge-96.png', BASE).pathname,
       dir: data.dir || 'auto',
       lang: data.lang || undefined,
