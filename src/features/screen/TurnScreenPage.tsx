@@ -20,7 +20,8 @@ import { stripAyahMarks, useFaithRotator } from '@/lib/useFaith';
 
 type Rpc = (fn: string, a?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 const rpc = supabase.rpc.bind(supabase) as unknown as Rpc;
-type Turn = { status: string; start_at: string; ahead: number; busy_now: boolean; eta: string; late_min: number; called_at: string | null; my_eta_minutes: number | null };
+type Chair = { state: 'busy' | 'prayer' | 'lunch' | 'break' | 'away' | 'free' | 'closed'; label: string; until?: string | null; next_at?: string | null; next_label?: string | null };
+type Turn = { status: string; start_at: string; ahead: number; busy_now: boolean; eta: string; late_min: number; called_at: string | null; my_eta_minutes: number | null; chair?: Chair | null };
 type NextB = { id: string; start_at: string; end_at: string; status: string; service_name_ar: string | null; service_name_en: string | null };
 
 const cairoDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(ms);
@@ -120,7 +121,7 @@ export default function TurnScreenPage() {
             {isToday && t ? (
               <div className="grid w-full grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-[rgb(var(--t-w)/0.05)] p-4"><Users className="mx-auto size-5 text-[rgb(var(--t-gold))]" /><p className="mt-1 font-latin text-4xl font-black">{t.ahead}</p><p className="text-xs text-[rgb(var(--t-w)/0.70)]">{L('قدامك', 'Ahead of you')}</p></div>
-                <div className="rounded-2xl bg-[rgb(var(--t-w)/0.05)] p-4"><Hourglass className="mx-auto size-5 text-[rgb(var(--t-gold))]" /><p className="mt-1 text-lg font-bold">{t.busy_now ? L('الكرسي مشغول', 'Chair busy') : L('الكرسي فاضي', 'Chair free')}</p><p className="text-xs text-[rgb(var(--t-w)/0.70)]">{L('دلوقتي', 'Right now')}</p></div>
+                <ChairCard t={t} ar={ar} timeFmt={timeFmt} />
               </div>
             ) : null}
     </>) : null,
@@ -194,6 +195,27 @@ export default function TurnScreenPage() {
 }
 
 /** آية / حديث متجددين — «التالي» بيجيب واحد جديد من غير تكرار، والشرح يتفتح بلمسة */
+/** حالة الكرسي دلوقتي زي شاشة الدور: مشغول لحد إمتى، صلاة/غدا لحد إمتى، أو فاضي (وإيه اللي جاي قريب) */
+function ChairCard({ t, ar, timeFmt }: { t: Turn; ar: boolean; timeFmt: Intl.DateTimeFormat }) {
+  const L = (a: string, e: string) => (ar ? a : e);
+  const c = t.chair;
+  const st = c?.state ?? (t.busy_now ? 'busy' : 'free');
+  const icon = st === 'prayer' ? '🕌' : st === 'lunch' ? '🍽️' : st === 'break' ? '☕' : st === 'away' ? '⏸️' : st === 'closed' ? '🔒' : '';
+  const en = { busy: 'Chair busy', prayer: 'Prayer break', lunch: 'Lunch break', break: 'Short break', away: 'Barber away', free: 'Chair free', closed: 'Closed now' } as const;
+  const label = ar ? c?.label ?? (st === 'busy' ? 'الكرسي مشغول' : 'الكرسي فاضي') : en[st];
+  const until = c?.until ? timeFmt.format(new Date(c.until)) : null;
+  const sub = until ? `${L('لحد', 'until')} ${until}`
+    : st === 'free' && c?.next_at ? `${L('بعدها', 'next')}${ar && c.next_label ? ` ${c.next_label}` : ''} ${timeFmt.format(new Date(c.next_at))}`
+    : L('دلوقتي', 'Right now');
+  return (
+    <div className="rounded-2xl bg-[rgb(var(--t-w)/0.05)] p-4">
+      {icon ? <span className="block text-xl leading-5" aria-hidden>{icon}</span> : <Hourglass className="mx-auto size-5 text-[rgb(var(--t-gold))]" />}
+      <p className="mt-1 text-lg font-bold leading-tight">{label}</p>
+      <p className="text-xs text-[rgb(var(--t-w)/0.70)]">{sub}</p>
+    </div>
+  );
+}
+
 function FaithCard({ ar }: { ar: boolean }) {
   const [open, setOpen] = useState(false);
   const { item: it, next, loading } = useFaithRotator({ intervalSec: 35, auto: !open });
