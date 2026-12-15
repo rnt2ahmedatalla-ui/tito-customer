@@ -1,5 +1,5 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v11';
+const CACHE_NAME = 'tito-static-v12';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
@@ -117,15 +117,19 @@ self.addEventListener('notificationclick', (event) => {
   const raw = (event.notification.data && event.notification.data.url) || '';
   const target = /^https?:\/\//i.test(raw) ? raw : new URL(String(raw).replace(/^\/+/, ''), BASE).href;
   const external = /^https?:\/\//i.test(raw) && new URL(raw).origin !== new URL(BASE).origin; // لينك برة الموقع (جوجل): نافذة جديدة، منسيبش الموقع
+  // دوستين ورا بعض = فتحة واحدة بس
+  const now = Date.now();
+  if (self.__lastClick && now - self.__lastClick < 2500) return;
+  self.__lastClick = now;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       if (external) return self.clients.openWindow(target);
-      for (const c of list) {
-        if ('focus' in c) {
-          try { c.postMessage({ type: 'tito-nav', url: target }); } catch (e) { /* ignore */ }
-          c.navigate(target).catch(() => undefined);
-          return c.focus();
-        }
+      const mine = list.filter((c) => 'focus' in c && c.url.indexOf(new URL(BASE).origin) === 0);
+      const c = mine.find((x) => x.focused) || mine.find((x) => x.visibilityState === 'visible') || mine[0];
+      if (c) {
+        // الموقع مفتوح: يروح للصفحة من جوه من غير تحميل تاني
+        try { c.postMessage({ type: 'tito-nav', url: target }); } catch (e) { /* ignore */ }
+        return c.focus();
       }
       return self.clients.openWindow(target);
     }),

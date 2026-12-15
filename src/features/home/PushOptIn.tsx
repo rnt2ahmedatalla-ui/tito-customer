@@ -37,15 +37,8 @@ export function PushOptIn({ afterBooking = false }: { afterBooking?: boolean } =
   useEffect(() => onPushChanged(() => { void withTimeout(pushIsOn(), 3000).then((on) => { if (on) setState(afterBooking ? 'on' : 'hidden'); }).catch(() => undefined); }), [afterBooking]);
 
   if (state === 'hidden') return null;
-  if (state === 'on') {
-    // بعد الحجز والإشعارات شغالة أصلاً: نطمّنه إن التذكير هيوصله (بدل ما يبعت على واتساب)
-    return (
-      <div className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-cream p-3.5 text-start shadow-warm-raised">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold/25 text-espresso"><BellRing className="size-5" /></span>
-        <p className="text-sm text-espresso">{isAr ? 'الإشعارات شغالة ✓ هيوصلك تأكيد وتذكير قبل معادك وأي تغيير فيه — مش محتاج تبعت حاجة.' : 'Notifications are on ✓ You will get a reminder and any change — nothing else to send.'}</p>
-      </div>
-    );
-  }
+  // الإشعارات شغالة أصلاً: مفيش كارت (مكانه في صفحة الحجز «تابع دورك لايف»)
+  if (state === 'on') return null;
   const hide = () => { if (!afterBooking) snoozeNotify(); setState('hidden'); };
 
   return (
