@@ -100,7 +100,7 @@ export default function HomePage() {
         </div>
       </div>
       {/* Full-bleed hero — brand first */}
-      <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col justify-end overflow-hidden bg-espresso text-cream">
+      <section className="relative flex flex-col justify-start overflow-hidden bg-espresso text-cream sm:min-h-[calc(100svh-3.5rem)] sm:justify-end">
         <LeatherPattern />
         <div
           className="pointer-events-none absolute inset-0 animate-fade"
@@ -111,7 +111,7 @@ export default function HomePage() {
           }}
         />
 
-        <div className="relative mx-auto w-full max-w-5xl px-4 pb-24 pt-16 sm:px-5 sm:pb-24 sm:pt-28">
+        <div className="relative mx-auto w-full max-w-5xl px-4 pb-10 pt-8 sm:px-5 sm:pb-24 sm:pt-28">
           <div className="mb-5 space-y-2 empty:hidden"><NextBookingCard />{homeCard === 'current' ? <><InactiveBanner /><QuickRebook /></> : <HomeRebook variant={homeCard} />}</div>
           <Logo variant="dark" mark height={56} className="animate-rise sm:!h-[72px]" />
           {settings.isLoading && !heroCache ? (
