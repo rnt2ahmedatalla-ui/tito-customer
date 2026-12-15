@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Download } from 'lucide-react';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
-import { isStandalone } from '@/lib/install';
+import { detectPlatform, isStandalone } from '@/lib/install';
 
 const NEW_URL = 'https://tito-customer.pages.dev/switch';
 const OLD_HOST = 'tito-customer.vercel.app';
@@ -60,6 +60,9 @@ export function MoveHostNotice() {
         <div className="flex flex-col gap-2">
           <a
             href={target()}
+            // على الكمبيوتر: نفتح الجديد في المتصفح نفسه (تابة) عشان زرار التثبيت يظهر هناك،
+            // مش جوه شباك البرنامج القديم اللي بيلخبط
+            {...(detectPlatform().startsWith('desktop') ? { target: '_blank', rel: 'noopener' } : {})}
             onClick={close}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-btn bg-gold px-4 text-base font-bold text-espresso"
           >
