@@ -167,8 +167,9 @@ export function QuickMenu() {
     <>
       <div
         className={cn(
-          'fixed inset-0 z-[55] bg-[rgba(24,12,6,.62)] transition-opacity duration-200 motion-reduce:transition-none',
-          open ? 'opacity-100' : 'pointer-events-none opacity-0',
+          // سكریم غامق + بلور خفيف: الصفحة اللي ورا بتبان بس مبتنافسش الأيقونات والكلام
+          'fixed inset-0 z-[55] bg-[rgba(18,9,4,.84)] transition-opacity duration-200 ease-out motion-reduce:transition-none',
+          open ? 'opacity-100 backdrop-blur-[3px]' : 'pointer-events-none opacity-0',
         )}
         onClick={() => close()}
         aria-hidden
@@ -182,8 +183,11 @@ export function QuickMenu() {
         <div
           ref={boxRef}
           className={cn(
-            'relative h-full w-full origin-center transition-[transform,opacity] duration-300 ease-brand motion-reduce:transition-none',
-            open ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0',
+            // بتكبر من ناحية الزرار (تحت شمال) وترجع تنطبق على نفسها وهي بتقفل
+            'relative h-full w-full origin-bottom-left transition-[transform,opacity] ease-brand motion-reduce:transition-none',
+            open
+              ? 'scale-100 opacity-100 duration-300'
+              : 'pointer-events-none scale-[0.72] opacity-0 duration-150',
           )}
           role="menu"
           aria-label="القائمة"
@@ -192,7 +196,7 @@ export function QuickMenu() {
           const label = (
             <span
               className={cn(
-                'whitespace-nowrap rounded-pill bg-[rgba(43,22,7,.92)] px-1.5 py-[1px] text-[9px] font-bold leading-[13px] text-gold-soft',
+                'whitespace-nowrap rounded-pill bg-[rgba(38,19,6,.96)] px-1.5 py-[1px] text-[9px] font-bold leading-[13px] text-gold-soft',
                 small && 'text-[9px]',
               )}
             >
@@ -218,10 +222,12 @@ export function QuickMenu() {
             </>
           );
           const common = cn(
-            'absolute flex flex-col items-center gap-1 transition-[transform,opacity] duration-300 ease-brand motion-reduce:transition-none',
-            open ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+            'absolute flex flex-col items-center gap-1 transition-[transform,opacity] ease-brand motion-reduce:transition-none',
+            open ? 'translate-y-0 scale-100 opacity-100 duration-200' : 'translate-y-1.5 scale-90 opacity-0 duration-150',
           );
-          const style = { left: x, top: y, width: size, transitionDelay: open ? `${i * 22}ms` : '0ms' };
+          // احجز بيطلع الأول، وباقي الأصناف بيتبعوه واحد ورا التاني بفارق صغير
+          const delay = featured ? 0 : 40 + (i - 1) * 16;
+          const style = { left: x, top: y, width: size, transitionDelay: open ? `${delay}ms` : '0ms' };
 
           if (item.action === 'internal') {
             return (
