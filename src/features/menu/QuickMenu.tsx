@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { MARK_ESPRESSO } from './markEspresso';
 import { MenuIcon } from './menuIcons';
@@ -77,7 +77,6 @@ function navHeight() {
 }
 
 export function QuickMenu() {
-  const { pathname } = useLocation();
   const { items } = useMenuItems();
   const [open, setOpen] = useState(false);
   const pushed = useRef(false);
@@ -97,7 +96,6 @@ export function QuickMenu() {
     };
   }, []);
 
-  const onHome = pathname === '/';
   const visible = useMemo(() => items.filter((i) => !!i.url), [items]);
   const box = useMemo(() => layout(visible, PANEL_DIM), [visible]);
 
@@ -156,12 +154,7 @@ export function QuickMenu() {
     };
   }, [open, close]);
 
-  // لو خرج من الرئيسية والقائمة مفتوحة: نقفلها
-  useEffect(() => {
-    if (!onHome && open) setOpen(false);
-  }, [onHome, open]);
-
-  if (!onHome || visible.length === 0) return null;
+  if (visible.length === 0) return null;
 
   const total = box.slots.length;
 

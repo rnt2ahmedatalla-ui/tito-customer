@@ -1,14 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
-import { Calendar, Home, ShoppingBag, User, Scissors, MessageCircle } from 'lucide-react';
+import { Calendar, Home, ShoppingBag, User, Scissors } from 'lucide-react';
 import { HowToBookFab } from '@/features/home/HowToBook';
 import { cn } from '@/lib/cn';
-import { supabase } from '@/lib/supabase';
-import { buildWhatsAppUrl } from '@/lib/urls';
 import { useFeatureFlags } from '@/features/extras/useExtras';
-import { useMenuItems } from '@/features/menu/useMenuItems';
 
 const items = [
   { to: '/', icon: Home, labelKey: 'nav.home', primary: false },
@@ -40,55 +36,12 @@ export function BottomNav() {
   const showProducts = useFeatureFlags().data?.products !== false;
   const visible = items.filter((i) => i.to !== '/products' || showProducts);
 
-  const settings = useQuery({
-    queryKey: ['settings', 'nav-whatsapp'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('settings').select('shop_whatsapp').limit(1).maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    staleTime: 60_000,
-  });
-
-  // في الرئيسية زرار الواتساب بيحل محله زرار القائمة (والواتساب جوه العجلة)
-  const menuItems = useMenuItems().items;
-  const whatsappUrl = settings.data?.shop_whatsapp ? buildWhatsAppUrl(settings.data.shop_whatsapp) : null;
-  const showWhatsAppFab = !!whatsappUrl && !(location.pathname === '/' && menuItems.length > 0);
+  // زرار واتساب العايم اتشال: زرار القائمة (اللوجو) هو اللي بيظهر في كل الصفحات،
+  // والواتساب واحد من أصناف العجلة.
   const onBookingFlow = location.pathname.startsWith('/book') || /^\/products\/[^/]+/.test(location.pathname);
-  // زرار الواتساب بيختفي وانت بتسكرول ويرجع لما تقف، عشان ما يقفش فوق زرار «احجز» أو «حفظ»
-  const [fabAway, setFabAway] = useState(false);
-  useEffect(() => {
-    let t = 0;
-    const onScroll = () => {
-      setFabAway(true);
-      window.clearTimeout(t);
-      t = window.setTimeout(() => setFabAway(false), 1200);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(t); };
-  }, []);
 
   return (
     <>
-      {showWhatsAppFab ? (
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('nav.whatsapp')}
-          title={t('nav.whatsapp')}
-          className={cn(
-            'fixed end-3 z-30 flex size-11 items-center justify-center rounded-full bg-espresso text-gold shadow-warm-raised ring-2 ring-gold/60 transition-[transform,opacity] duration-300 active:scale-95',
-            fabAway && 'pointer-events-none translate-y-3 opacity-0',
-            'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:end-6',
-            // في صفحة الحجز على الموبايل فيه شريط تأكيد تحت، فبنخفي الزرار عشان ميغطيش عليه
-            onBookingFlow && 'max-sm:hidden',
-          )}
-        >
-          <MessageCircle className="size-5" aria-hidden />
-        </a>
-      ) : null}
-
       <HowToBookFab hidden={onBookingFlow} />
 
       <nav
