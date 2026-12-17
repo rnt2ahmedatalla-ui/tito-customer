@@ -340,7 +340,7 @@ export function QuickMenu() {
         {box.cells.map(({ item, x, y, row }) => {
           const circle = (
             <span
-              className="grid place-items-center rounded-full border border-gold/75 bg-gold/10 text-[#E7B86A] backdrop-blur-[3px]"
+              className="grid place-items-center rounded-full border border-[rgba(216,164,86,0.75)] bg-[rgba(216,164,86,0.10)] text-white backdrop-blur-[3px] dark:text-[#E9C485]"
               style={{ width: box.dim.cell, height: box.dim.cell }}
             >
               <span className="block" style={{ width: box.dim.icon, height: box.dim.icon }}>
@@ -367,7 +367,7 @@ export function QuickMenu() {
           const tapClass = 'pointer-events-auto block rounded-full';
           const label = (
             <span
-              className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-gold [text-shadow:0_1px_8px_rgba(18,9,4,0.85)]"
+              className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-white [text-shadow:0_1px_8px_rgba(18,9,4,0.85)] dark:text-gold"
               style={{ top: box.dim.cell + 4, fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
             >
               {item.label}
@@ -450,7 +450,7 @@ export function QuickMenu() {
             }}
             aria-label="إغلاق القائمة"
             className={cn(
-              'pointer-events-auto absolute grid place-items-center rounded-full border border-gold bg-gold/25 text-gold-soft backdrop-blur-[3px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
+              'pointer-events-auto absolute grid place-items-center rounded-full border border-[rgba(216,164,86,0.9)] bg-[rgba(216,164,86,0.25)] text-white backdrop-blur-[3px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
               open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
             )}
             style={{ left: box.close.x, top: box.close.y, width: box.dim.cell, height: box.dim.cell }}
