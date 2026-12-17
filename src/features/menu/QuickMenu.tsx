@@ -266,6 +266,12 @@ export function QuickMenu() {
     }
   }, []);
 
+  // إغلاق قبل التنقل: مفيش history.back عشان ما يلغيش التنقل نفسه
+  const closeForNavigation = useCallback(() => {
+    setOpen(false);
+    pushed.current = false;
+  }, []);
+
   const openMenu = useCallback(() => {
     openedAt.current = Date.now();
     setOpen(true);
@@ -332,42 +338,92 @@ export function QuickMenu() {
           aria-label="القائمة"
         >
         {box.cells.map(({ item, x, y, row }) => {
+          const circle = (
+            <span
+              className="grid place-items-center rounded-full border border-gold/75 bg-gold/10 text-[#E7B86A] backdrop-blur-[3px]"
+              style={{ width: box.dim.cell, height: box.dim.cell }}
+            >
+              <span className="block" style={{ width: box.dim.icon, height: box.dim.icon }}>
+                <MenuIcon name={item.icon} className="h-full w-full" />
+              </span>
+            </span>
+          );
+          // الحركة على الحاوية، والدايرة لوحدها هي اللي بتتداس — فمساحة اللمس
+          // هي الدايرة بس (٥٢px) والمسافة بين كل دايرة واللي جنبها ٧٤px، يعني
+          // مستحيل تلمس صنف وتنفّذ اللي جنبه.
+          const wrap = cn(
+            'pointer-events-none absolute transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
+            open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
+          );
+          // الصفوف بتطلع من فوق لتحت: كل صف بعد اللي فوقه بـ٢٢ms
+          const delay = 20 + row * 22;
+          const wrapStyle = {
+            left: x,
+            top: y,
+            width: box.dim.cell,
+            height: box.dim.cell,
+            transitionDelay: open ? `${delay}ms` : '0ms',
+          };
+          const tapClass = 'pointer-events-auto block rounded-full';
           const label = (
             <span
-              className="whitespace-nowrap font-bold text-gold [text-shadow:0_1px_8px_rgba(18,9,4,0.85)]"
-              style={{ fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
+              className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-gold [text-shadow:0_1px_8px_rgba(18,9,4,0.85)]"
+              style={{ top: box.dim.cell + 4, fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
             >
               {item.label}
             </span>
           );
-          const inner = (
-            <>
-              <span
-                className="grid place-items-center rounded-full border border-gold/75 bg-gold/10 text-[#E7B86A] backdrop-blur-[3px]"
-                style={{ width: box.dim.cell, height: box.dim.cell }}
-              >
-                <span className="block" style={{ width: box.dim.icon, height: box.dim.icon }}>
-                  <MenuIcon name={item.icon} className="h-full w-full" />
-                </span>
-              </span>
-              {label}
-            </>
-          );
-          const common = cn(
-            'pointer-events-auto absolute flex flex-col items-center gap-[4px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
-            open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
-          );
-          // الصفوف بتطلع من فوق لتحت: كل صف بعد اللي فوقه بـ٤٠ms
-          const delay = 20 + row * 22;
-          const style = { left: x, top: y, width: box.dim.cell, transitionDelay: open ? `${delay}ms` : '0ms' };
 
           if (item.action === 'internal') {
             return (
-              <Link
-                key={item.id}
-                to={item.url}
-                className={common}
-                style={style}
+              <div key={item.id} className={wrap} style={wrapStyle}>
+                <Link
+                  to={item.url}
+                  className={tapClass}
+                  role="menuitem"
+                  aria-label={item.label}
+                  onClick={(e) => {
+                    if (justOpened()) {
+                      e.preventDefault();
+                      return;
+                    }
+                    // بنقفل من غير history.back: الرجوع كان بيلغي التنقل للصفحة
+                    closeForNavigation();
+                  }}
+                >
+                  {circle}
+                </Link>
+                {label}
+              </div>
+            );
+          }
+          if (item.action === 'copy') {
+            return (
+              <div key={item.id} className={wrap} style={wrapStyle}>
+                <button
+                  type="button"
+                  className={tapClass}
+                  role="menuitem"
+                  aria-label={item.label}
+                  onClick={() => {
+                    if (justOpened()) return;
+                    void copyValue(item.url);
+                    close();
+                  }}
+                >
+                  {circle}
+                </button>
+                {label}
+              </div>
+            );
+          }
+          return (
+            <div key={item.id} className={wrap} style={wrapStyle}>
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={tapClass}
                 role="menuitem"
                 aria-label={item.label}
                 onClick={(e) => {
@@ -378,49 +434,10 @@ export function QuickMenu() {
                   close();
                 }}
               >
-                {inner}
-              </Link>
-            );
-          }
-          if (item.action === 'copy') {
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={common}
-                style={style}
-                role="menuitem"
-                aria-label={item.label}
-                onClick={() => {
-                  if (justOpened()) return;
-                  void copyValue(item.url);
-                  close();
-                }}
-              >
-                {inner}
-              </button>
-            );
-          }
-          return (
-            <a
-              key={item.id}
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={common}
-              style={style}
-              role="menuitem"
-              aria-label={item.label}
-              onClick={(e) => {
-                if (justOpened()) {
-                  e.preventDefault();
-                  return;
-                }
-                close();
-              }}
-            >
-              {inner}
-            </a>
+                {circle}
+              </a>
+              {label}
+            </div>
           );
         })}
 
