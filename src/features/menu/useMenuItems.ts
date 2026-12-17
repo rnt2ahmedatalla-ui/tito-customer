@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { buildWhatsAppUrl, isSafeUrl } from '@/lib/urls';
-import { instapayLink } from '@/lib/payLinks';
-import { useSettings } from '@/features/home/useHomeData';
+import { isSafeUrl } from '@/lib/urls';
 
 /**
  * أصناف قائمة الرئيسية — بتتقرا من جدول menu_items عشان أحمد يتحكم فيها من الأدمن.
- * لو الجدول لسه مش موجود أو فاضي، بنبني نفس التسعة من جدول settings
- * (نفس اللينكات الحقيقية)، فالصفحة بتشتغل قبل الـmigration وبعده.
+ *
+ * القراءة: label, icon, url, action من public.menu_items
+ *          حيث enabled = true، مرتّبة بـ sort_order.
+ *
+ * لو الجدول لسه مش موجود، أو فاضي، أو الاستعلام فشل: بنرجع بذرة ثابتة في الكود
+ * (نفس صفوف البذرة اللي في الـmigration بالحرف) فالعجلة بتشتغل عادي، ومفيش أي
+ * رسالة بتظهر للمستخدم في الحالة دي.
  */
 
 export type MenuAction = 'open' | 'internal' | 'copy';
@@ -28,90 +31,84 @@ type MenuRow = {
   url: string;
   action: string | null;
   sort_order: number | null;
-  enabled: boolean | null;
 };
 
 export const MENU_TABLE = 'menu_items';
 
-/** من قيمة الدفع: لو فيها لينك ناخده، وإلا نرجّع الرقم */
-function pickUrl(value: string | null | undefined): string | null {
-  const v = (value ?? '').trim();
-  if (!v) return null;
-  const found = v.match(/https?:\/\/[^\s"'<>]+/i);
-  if (found && isSafeUrl(found[0])) return found[0];
-  const ipn = instapayLink(v.split(/\s+/)[0]);
-  return ipn && isSafeUrl(ipn) ? ipn : null;
+/**
+ * البذرة الثابتة — لازم تفضل مطابقة لصفوف الـmigration (نفس الترتيب ونفس اللينكات).
+ * دي اللي بتظهر لو الجدول مش موجود أو الاستعلام فشل.
+ */
+export const SEED_MENU: ReadonlyArray<MenuItem> = [
+  { id: 'seed-1', label: 'احجز', icon: 'calendar', url: '/book', action: 'internal', sort_order: 1 },
+  { id: 'seed-2', label: 'واتساب', icon: 'whatsapp', url: 'https://wa.me/201008304382', action: 'open', sort_order: 2 },
+  {
+    id: 'seed-3',
+    label: 'قيّمنا',
+    icon: 'star',
+    url: 'https://search.google.com/local/writereview?placeid=ChIJawUGEy739xQRUA8nF38iwkc',
+    action: 'open',
+    sort_order: 3,
+  },
+  { id: 'seed-4', label: 'فيسبوك', icon: 'facebook', url: 'https://www.facebook.com/share/1A4qZ2JHg6/', action: 'open', sort_order: 4 },
+  { id: 'seed-5', label: 'انستجرام', icon: 'instagram', url: 'https://www.instagram.com/rnt2care', action: 'open', sort_order: 5 },
+  { id: 'seed-6', label: 'تيك توك', icon: 'tiktok', url: 'https://www.tiktok.com/@ahmed.atalla68', action: 'open', sort_order: 6 },
+  { id: 'seed-7', label: 'يوتيوب', icon: 'youtube', url: 'https://youtube.com/@ahmedatalla7670', action: 'open', sort_order: 7 },
+  {
+    id: 'seed-8',
+    label: 'إنستاباي',
+    icon: 'instapay',
+    url: 'https://ipn.eg/S/rnahmedatallat2/instapay/9GkEjx',
+    action: 'open',
+    sort_order: 8,
+  },
+  { id: 'seed-9', label: 'كاش', icon: 'cash', url: '01008304382', action: 'copy', sort_order: 9 },
+];
+
+function toAction(value: string | null | undefined): MenuAction {
+  return value === 'internal' || value === 'copy' ? value : 'open';
 }
 
-function pickDigits(value: string | null | undefined): string | null {
-  const v = (value ?? '').trim();
-  if (!v) return null;
-  const digits = v.match(/\d{8,}/);
-  return (digits ? digits[0] : v.split(/\s+/)[0]) || null;
+function usable(item: MenuItem): boolean {
+  if (!item.url) return false;
+  if (item.action === 'copy') return true;
+  if (item.action === 'internal') return item.url.startsWith('/');
+  return isSafeUrl(item.url);
 }
 
-type SettingsLike = {
-  shop_whatsapp?: string | null;
-  greview_url?: string | null;
-  social_facebook?: string | null;
-  social_instagram?: string | null;
-  social_tiktok?: string | null;
-  social_youtube?: string | null;
-  instapay_number?: string | null;
-  vodafone_cash_number?: string | null;
-};
-
-/** التسعة الافتراضية من الإعدادات الحالية */
-export function defaultMenuItems(s: SettingsLike | null | undefined): MenuItem[] {
-  const wa = s?.shop_whatsapp ? buildWhatsAppUrl(s.shop_whatsapp) : null;
-  const instapayUrl = pickUrl(s?.instapay_number);
-  const instapayValue = pickDigits(s?.instapay_number);
-  const cash = pickDigits(s?.vodafone_cash_number);
-  const rows: Array<Omit<MenuItem, 'sort_order'> & { sort_order?: number }> = [
-    { id: 'default-book', label: 'احجز', icon: 'calendar', url: '/book', action: 'internal' },
-    { id: 'default-wa', label: 'واتساب', icon: 'whatsapp', url: wa ?? '', action: 'open' },
-    { id: 'default-review', label: 'قيّمنا', icon: 'star', url: s?.greview_url && isSafeUrl(s.greview_url) ? s.greview_url : '', action: 'open' },
-    { id: 'default-fb', label: 'فيسبوك', icon: 'facebook', url: s?.social_facebook && isSafeUrl(s.social_facebook) ? s.social_facebook : '', action: 'open' },
-    { id: 'default-ig', label: 'انستجرام', icon: 'instagram', url: s?.social_instagram && isSafeUrl(s.social_instagram) ? s.social_instagram : '', action: 'open' },
-    { id: 'default-tt', label: 'تيك توك', icon: 'tiktok', url: s?.social_tiktok && isSafeUrl(s.social_tiktok) ? s.social_tiktok : '', action: 'open' },
-    { id: 'default-yt', label: 'يوتيوب', icon: 'youtube', url: s?.social_youtube && isSafeUrl(s.social_youtube) ? s.social_youtube : '', action: 'open' },
-    instapayUrl
-      ? { id: 'default-ip', label: 'إنستاباي', icon: 'instapay', url: instapayUrl, action: 'open' as const }
-      : { id: 'default-ip', label: 'إنستاباي', icon: 'instapay', url: instapayValue ?? '', action: 'copy' as const },
-    { id: 'default-cash', label: 'كاش', icon: 'cash', url: cash ?? '', action: 'copy' },
-  ];
-  return rows
-    .filter((r) => !!r.url)
-    .map((r, i) => ({ ...r, sort_order: i + 1, action: r.action as MenuAction }));
+/** البذرة جاهزة للعرض (نسخة جديدة كل مرة عشان ما حدش يعدّل الثابت) */
+export function defaultMenuItems(): MenuItem[] {
+  return SEED_MENU.filter(usable).map((item) => ({ ...item }));
 }
 
 export function useMenuItems() {
-  const settings = useSettings();
   const query = useQuery({
     queryKey: ['menu_items'],
     queryFn: async (): Promise<MenuItem[]> => {
       const { data, error } = await supabase
         .from(MENU_TABLE)
-        .select('id,label,icon,url,action,sort_order,enabled')
+        .select('id,label,icon,url,action,sort_order')
         .eq('enabled', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
       return ((data ?? []) as MenuRow[])
-        .filter((r) => !!r.url)
-        .map((r) => ({
-          id: r.id,
-          label: r.label,
-          icon: r.icon || 'link',
-          url: r.url,
-          action: (r.action === 'internal' || r.action === 'copy' ? r.action : 'open') as MenuAction,
-          sort_order: r.sort_order ?? 0,
-        }));
+        .map((row) => ({
+          id: row.id,
+          label: row.label,
+          icon: row.icon || 'link',
+          url: row.url ?? '',
+          action: toAction(row.action),
+          sort_order: row.sort_order ?? 0,
+        }))
+        .filter(usable);
     },
+    // جدول مش موجود؟ منعيدش المحاولة — بنرجع للبذرة على طول
+    retry: 0,
     staleTime: 60_000,
     refetchOnWindowFocus: true,
   });
 
   const fromDb = query.data ?? [];
-  const items = fromDb.length > 0 ? fromDb : defaultMenuItems(settings.data as SettingsLike | null | undefined);
-  return { items, source: fromDb.length > 0 ? ('db' as const) : ('settings' as const), isLoading: query.isLoading && settings.isLoading };
+  const items = fromDb.length > 0 ? fromDb : defaultMenuItems();
+  return { items, source: fromDb.length > 0 ? ('db' as const) : ('seed' as const), isLoading: query.isLoading };
 }

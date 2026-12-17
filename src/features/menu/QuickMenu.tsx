@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Logo } from '@/components/brand/Logo';
+import { MARK_ESPRESSO } from './markEspresso';
 import { MenuIcon } from './menuIcons';
 import { useMenuItems, type MenuItem } from './useMenuItems';
 import { cn } from '@/lib/cn';
@@ -113,16 +113,182 @@ async function copyValue(value: string) {
   }
 }
 
+const FAB_SIZE = 44;
+const FAB_EDGE = 10;
+const DRAG_THRESHOLD = 8;
+const FAB_STORE_KEY = 'tito.menu.fab';
+
+function navHeight() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--nav-h').trim();
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) && n > 0 ? n : 64;
+}
+
+/** مكان مبدئي: تحت شمال مكان زرار الواتساب القديم، فوق النافيجيشن */
+function defaultPos() {
+  return { x: FAB_EDGE, y: window.innerHeight - navHeight() - FAB_SIZE - FAB_EDGE };
+}
+
+/** جوّه الشاشة، بعيد عن الحواف وفوق النافيجيشن */
+function clampPos(p: { x: number; y: number }) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const maxX = Math.max(FAB_EDGE, w - FAB_SIZE - FAB_EDGE);
+  const maxY = Math.max(FAB_EDGE, h - navHeight() - FAB_SIZE - FAB_EDGE);
+  return {
+    x: Math.min(Math.max(FAB_EDGE, p.x), maxX),
+    y: Math.min(Math.max(FAB_EDGE, p.y), maxY),
+  };
+}
+
+function readPos(): { x: number; y: number } | null {
+  try {
+    const raw = localStorage.getItem(FAB_STORE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+    if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') return clampPos({ x: parsed.x, y: parsed.y });
+  } catch {
+    /* تخزين مقفول أو قيمة بايظة: نرجع للمكان الافتراضي */
+  }
+  return null;
+}
+
+function savePos(p: { x: number; y: number }) {
+  try {
+    localStorage.setItem(FAB_STORE_KEY, JSON.stringify(p));
+  } catch {
+    /* مفيش تخزين: المكان يفضل للجلسة الحالية بس */
+  }
+}
+
 export function QuickMenu() {
   const { pathname } = useLocation();
   const { items } = useMenuItems();
   const [open, setOpen] = useState(false);
   const pushed = useRef(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  // مكان الزرار العايم (px من فوق الشمال) — بيتحفظ ويتحرك بالإصبع
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  // مقاس الشاشة الحالي: العجلة بتتحسب عليه عشان تفضل جوّه الشاشة
+  const [vp, setVp] = useState(() => ({ w: 0, h: 0 }));
+  const drag = useRef({ active: false, moved: false, wasOpen: false, id: -1, startX: 0, startY: 0, originX: 0, originY: 0 });
+
+  useEffect(() => {
+    setPos(readPos() ?? defaultPos());
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    sync();
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
+
+  // بعد أي rotate أو resize: نرجّعه جوّه الشاشة ونسجّل المكان الصح
+  useEffect(() => {
+    const onResize = () => {
+      setPos((current) => {
+        const next = clampPos(current ?? defaultPos());
+        savePos(next);
+        return next;
+      });
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    // وهي مفتوحة الزرار بيقفل بس (مش بيتسحب)
+    const current = pos ?? defaultPos();
+    drag.current = {
+      active: true,
+      moved: false,
+      wasOpen: open,
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: current.x,
+      originY: current.y,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d.active || d.id !== e.pointerId || d.wasOpen) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return; // دوسة، مش سحب
+    d.moved = true;
+    if (!dragging) setDragging(true);
+    setPos(clampPos({ x: d.originX + dx, y: d.originY + dy }));
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d.active || d.id !== e.pointerId) return;
+    d.active = false;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (d.moved && !d.wasOpen) {
+      // سحب: نثبّت المكان الجديد ومش بنفتح العجلة
+      setDragging(false);
+      setPos((current) => {
+        const next = clampPos(current ?? defaultPos());
+        savePos(next);
+        return next;
+      });
+      return;
+    }
+    // دوسة عادية: بتفتح، ولو العجلة مفتوحة بتقفل
+    if (d.wasOpen) close();
+    else openMenu();
+  };
 
   const onHome = pathname === '/';
   const visible = useMemo(() => items.filter((i) => !!i.url), [items]);
   const { box, placed } = useMemo(() => layout(visible), [visible]);
+
+  // العجلة بتفتح حوالين الزرار: مركزها = مكان الزرار، ومتقصوصة جوّه الشاشة
+  // (بهامش ٨px من الحواف وفوق النافيجيشن) — فمبتخرجش بره الشاشة على أي مقاس.
+  const wheel = useMemo(() => {
+    const half = box / 2;
+    const pad = 8;
+    const w = vp.w || window.innerWidth;
+    const h = vp.h || window.innerHeight;
+    const bx = (pos?.x ?? FAB_EDGE) + FAB_SIZE / 2;
+    const by = (pos?.y ?? 0) + FAB_SIZE / 2;
+    const minX = half + pad;
+    const maxX = Math.max(minX, w - half - pad);
+    const minY = half + pad;
+    const maxY = Math.max(minY, h - navHeight() - half - pad);
+    const cx = Math.min(Math.max(bx, minX), maxX);
+    const cy = Math.min(Math.max(by, minY), maxY);
+    return { cx, cy, left: cx - half, top: cy - half, originX: bx - (cx - half), originY: by - (cy - half) };
+  }, [box, pos, vp]);
+
+  // مكان علامة الإغلاق وهي مفتوحة: بتفضل مكان الزرار بالظبط، ولو الزرار بقى جوّه
+  // العجلة بتقعد في الفراغ بين الدايرة الدهبية الكبيرة وحلقة الأصناف — مش فوق أي صنف.
+  const closeAt = useMemo(() => {
+    const bx = (pos?.x ?? FAB_EDGE) + FAB_SIZE / 2;
+    const by = (pos?.y ?? 0) + FAB_SIZE / 2;
+    const dx = bx - wheel.cx;
+    const dy = by - wheel.cy;
+    const d = Math.hypot(dx, dy);
+    if (d >= 140) return { x: bx - FAB_SIZE / 2, y: by - FAB_SIZE / 2 };
+    const ux = d > 1 ? dx / d : Math.SQRT1_2;
+    const uy = d > 1 ? dy / d : -Math.SQRT1_2;
+    const R = 80;
+    return { x: wheel.cx + ux * R - FAB_SIZE / 2, y: wheel.cy + uy * R - FAB_SIZE / 2 };
+  }, [pos, wheel]);
 
   const close = useCallback((fromHistory = false) => {
     setOpen(false);
@@ -176,18 +342,19 @@ export function QuickMenu() {
       />
 
       <div
-        className="pointer-events-none fixed left-1/2 top-[29%] z-[60] -translate-x-1/2 -translate-y-1/2"
-        style={{ width: box, height: box }}
+        className="pointer-events-none fixed z-[60]"
+        style={{ left: wheel.left, top: wheel.top, width: box, height: box }}
         aria-hidden={!open}
       >
         <div
           ref={boxRef}
+          style={{ transformOrigin: `${wheel.originX}px ${wheel.originY}px` }}
           className={cn(
-            // بتكبر من ناحية الزرار (تحت شمال) وترجع تنطبق على نفسها وهي بتقفل
-            'relative h-full w-full origin-bottom-left transition-[transform,opacity] ease-brand motion-reduce:transition-none',
+            // بتكبر من ناحية الزرار بالظبط، وترجع تنطبق على نفسها وهي بتقفل
+            'relative h-full w-full transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
             open
-              ? 'scale-100 opacity-100 duration-300'
-              : 'pointer-events-none scale-[0.72] opacity-0 duration-150',
+              ? 'scale-100 opacity-100 duration-[420ms]'
+              : 'pointer-events-none scale-[0.74] opacity-0 duration-[170ms]',
           )}
           role="menu"
           aria-label="القائمة"
@@ -222,11 +389,11 @@ export function QuickMenu() {
             </>
           );
           const common = cn(
-            'absolute flex flex-col items-center gap-1 transition-[transform,opacity] ease-brand motion-reduce:transition-none',
-            open ? 'translate-y-0 scale-100 opacity-100 duration-200' : 'translate-y-1.5 scale-90 opacity-0 duration-150',
+            'absolute flex flex-col items-center gap-1 transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
+            open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
           );
           // احجز بيطلع الأول، وباقي الأصناف بيتبعوه واحد ورا التاني بفارق صغير
-          const delay = featured ? 0 : 40 + (i - 1) * 16;
+          const delay = featured ? 0 : 24 + (i - 1) * 16;
           const style = { left: x, top: y, width: size, transitionDelay: open ? `${delay}ms` : '0ms' };
 
           if (item.action === 'internal') {
@@ -283,21 +450,46 @@ export function QuickMenu() {
 
       <button
         type="button"
-        onClick={() => (open ? close() : openMenu())}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="القائمة"
+        style={{
+          left: open ? closeAt.x : (pos?.x ?? FAB_EDGE),
+          top: open ? closeAt.y : (pos?.y ?? undefined),
+          width: FAB_SIZE,
+          height: FAB_SIZE,
+          touchAction: 'none',
+        }}
         className={cn(
-          'fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-[10px] z-[61] grid size-14 place-items-center rounded-full',
-          'bg-espresso text-gold shadow-warm-raised ring-2 ring-gold/60 transition-transform duration-300 ease-brand active:scale-95 motion-reduce:transition-none',
+          'fixed z-[61] grid place-items-center rounded-full',
+          // أثناء السحب: مفيش transition خالص، الإصبع بيحركه 1:1
+          dragging
+            ? 'transition-none'
+            : 'transition-[background-color,box-shadow,opacity,transform,left,top] duration-200 ease-brand',
+          open
+            ? 'bg-espresso text-gold opacity-100 ring-2 ring-gold/60 shadow-warm-raised'
+            : // دهبي شبه شفاف + أيقونة إسبريسو + ظل غامق ناعم: بيبان على الهيرو الغامق وعلى الأقسام الفاتحة
+              'bg-gold/85 text-espresso ring-1 ring-[#F3DCAF]/80 shadow-[0_6px_18px_rgba(18,9,4,0.45)] backdrop-blur-[2px] active:scale-95',
+          'motion-reduce:transition-none',
         )}
       >
         {open ? (
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         ) : (
-          <Logo mark height={30} className="pointer-events-none select-none" />
+          <img
+            src={MARK_ESPRESSO}
+            alt=""
+            width={24}
+            height={24}
+            draggable={false}
+            className="pointer-events-none size-6 select-none"
+          />
         )}
       </button>
     </>
