@@ -33,7 +33,6 @@ const TurnScreenPage = lazyPage(() => import('@/features/screen/TurnScreenPage')
 const MyBookingPage = lazyPage(() => import('@/features/cancel/MyBookingPage'));
 const SwitchHostPage = lazyPage(() => import('@/features/switchhost/SwitchHostPage'));
 const PrivacyPage = lazyPage(() => import('@/features/legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
-const QrPage = lazyPage(() => import('@/features/qr/QrPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
 const PRELOAD = [
@@ -83,7 +82,6 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
   [/^\/bookings/, 'حجوزاتي', 'My bookings'],
   [/^\/my-booking/, 'حجزي', 'My booking'],
   [/^\/switch/, 'التطبيق الجديد', 'New app'],
-  [/^\/qr\/?$/, 'الكود', 'QR'],
   [/^\/products/, 'منتجاتنا', 'Products'],
   [/^\/profile/, 'حسابي', 'My account'],
   [/^\/gallery/, 'شغلنا', 'Our work'],
@@ -170,7 +168,6 @@ const router = createBrowserRouter(
     { path: '/products', element: withSuspense(ProductsPage) },
     { path: '/products/:id', element: withSuspense(ProductOrderPage) },
     { path: '/profile', element: withSuspense(ProfilePage) },
-    { path: '/qr', element: withSuspense(QrPage) },
     { path: '/gallery', element: withSuspense(GalleryPage) },
     { path: '/gifts', element: withSuspense(GiftsPage) },
     { path: '/gift/:code', element: withSuspense(GiftViewPage) },

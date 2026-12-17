@@ -1,40 +1,14 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v13';
+const CACHE_NAME = 'tito-static-v12';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
-
-/** قشرة التطبيق: الصفحة + ملفاتها — علشان /qr تفتح أوفلاين من أول مرة */
-async function precacheShell() {
-  const cache = await caches.open(CACHE_NAME);
-  const shellUrl = new URL('index.html', BASE).href;
-  const res = await fetch(shellUrl, { cache: 'reload' });
-  if (!res.ok) return;
-  const html = await res.clone().text();
-  await cache.put(new URL(shellUrl).pathname, res);
-  const refs = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g)).map((m) => m[1]);
-  const files = Array.from(new Set(refs)).filter(
-    (u) => u.startsWith('/') && /\.(js|css|woff2?|png|ico|webmanifest)$/i.test(u),
-  );
-  await Promise.all(
-    files.map(async (u) => {
-      try {
-        if (await cache.match(u, { ignoreVary: true })) return;
-        const r = await fetch(u);
-        if (r.ok) await cache.put(u, r);
-      } catch {
-        /* ملف واحد مشي حاله */
-      }
-    }),
-  );
-}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => undefined))
-      .then(() => precacheShell().catch(() => undefined))
       .then(() => self.skipWaiting()),
   );
 });
@@ -56,26 +30,9 @@ self.addEventListener('fetch', (event) => {
   // Never touch third-party or API requests — let browser fetch directly
   if (url.origin !== self.location.origin) return;
 
-  // Never cache navigations / HTML — always hit network for fresh app shell,
-  // except /qr: العميل بيوصله من كود على التابلوه، فلازم الصفحة تفتح حتى لو النت قطع.
+  // Never cache navigations / HTML — always hit network for fresh app shell
   if (request.mode === 'navigate' || request.destination === 'document') {
-    if (!/\/qr\/?$/.test(url.pathname)) {
-      event.respondWith(fetch(request));
-      return;
-    }
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match(request, { ignoreVary: true }).then((cached) => cached || caches.match(new URL('index.html', BASE).pathname, { ignoreVary: true }).then((shell) => shell || Response.error())),
-        ),
-    );
+    event.respondWith(fetch(request));
     return;
   }
 
@@ -105,7 +62,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request, { ignoreVary: true }).then((cached) => cached || Response.error())),
+        .catch(() => caches.match(request).then((cached) => cached || Response.error())),
     );
     return;
   }
