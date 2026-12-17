@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { MARK_ESPRESSO } from './markEspresso';
 import { MenuIcon } from './menuIcons';
@@ -77,6 +77,7 @@ function navHeight() {
 }
 
 export function QuickMenu() {
+  const { pathname } = useLocation();
   const { items } = useMenuItems();
   const [open, setOpen] = useState(false);
   const pushed = useRef(false);
@@ -154,6 +155,16 @@ export function QuickMenu() {
     };
   }, [open, close]);
 
+  // الزرار بيختفي على الموبايل في الأماكن اللي مش ليه لازمة فيها:
+  // - مسار الحجز كله (/book و/book/*): فيه شريط «التالي» ثابت تحت، والزرار كان بيغطي طرفه.
+  // - صفحة المنتج الواحد (/products/:id): فيها شريط «ضيف للسلة» ثابت تحت.
+  // - شاشات العرض والشركاء (/turn و/screen و/partner): شاشات عرض مش تصفّح.
+  // شاشة تسجيل الدخول مش محتاجة شرط: الـSheet بتاعها z-[120] فوق الزرار (z-[61]) فبتغطيه.
+  const onBookingFlow =
+    pathname.startsWith('/book') || /^\/products\/[^/]+/.test(pathname);
+  const onDisplayScreen = /^\/(turn|screen|partner)(\/|$)/.test(pathname);
+  const hiddenOnMobile = onBookingFlow || onDisplayScreen;
+
   if (visible.length === 0) return null;
 
   const total = box.slots.length;
@@ -166,8 +177,8 @@ export function QuickMenu() {
 
       <div
         className={cn(
-          'fixed inset-0 z-[55] bg-[rgba(18,9,4,.84)] transition-opacity duration-200 ease-out motion-reduce:transition-none',
-          open ? 'opacity-100 backdrop-blur-[1.5px]' : 'pointer-events-none opacity-0',
+          'fixed inset-0 z-[55] bg-[rgba(18,9,4,.6)] transition-opacity duration-200 ease-out motion-reduce:transition-none',
+          open ? 'opacity-100 backdrop-blur-[5px]' : 'pointer-events-none opacity-0',
         )}
         onClick={() => {
           if (justOpened()) return;
@@ -216,7 +227,7 @@ export function QuickMenu() {
 
             const label = (
               <span
-                className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-white [text-shadow:0_1px_8px_rgba(18,9,4,0.85)] dark:text-gold"
+                className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-white [text-shadow:0_1px_3px_rgba(18,9,4,0.55),0_1px_10px_rgba(18,9,4,0.9)] dark:text-gold"
                 style={{ top: box.dim.cell + LABEL_GAP, fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
               >
                 {item.label}
@@ -325,7 +336,10 @@ export function QuickMenu() {
       {!open ? (
         <span
           aria-hidden
-          className="pointer-events-none fixed z-[60] animate-[fab-pulse_2.8s_ease-out_infinite] rounded-full border-[3px] border-gold motion-reduce:hidden"
+          className={cn(
+            'pointer-events-none fixed z-[60] animate-[fab-pulse_2.8s_ease-out_infinite] rounded-full border-[3px] border-gold motion-reduce:hidden',
+            hiddenOnMobile && 'max-sm:hidden',
+          )}
           style={{ left: FAB_LEFT, top: fabY, width: FAB_SIZE, height: FAB_SIZE }}
         />
       ) : null}
@@ -349,6 +363,7 @@ export function QuickMenu() {
           'bg-gold/85 text-espresso ring-1 ring-[#F3DCAF]/80 shadow-[0_6px_18px_rgba(18,9,4,0.45)] backdrop-blur-[2px]',
           'transition-[background-color,box-shadow,opacity,transform] duration-200 ease-brand active:scale-95 motion-reduce:transition-none',
           open && 'pointer-events-none opacity-0',
+          hiddenOnMobile && 'max-sm:hidden',
         )}
       >
         <img
