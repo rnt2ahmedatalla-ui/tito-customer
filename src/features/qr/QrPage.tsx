@@ -147,6 +147,40 @@ function icon(key: QrKey) {
   }
 }
 
+/**
+ * بعد أول فتح: ننزّل ملفات الصفحة نفسها في الكاش، علشان المرة الجاية تفتح من غير نت.
+ * بنستخدم كاش لوحدنا (tito-qr-v1) والـservice worker بيلاقيه بـcaches.match عادي.
+ */
+function warmCache() {
+  if (!('serviceWorker' in navigator) || !('caches' in window)) return;
+  void (async () => {
+    try {
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open('tito-qr-v1');
+      // الصفحة نفسها كمان: أول فتح مش بيكون متحكَّم فيه بالـservice worker، فمينفعش يعتمد عليه إنه يخزّنها
+      const urls = new Set<string>([window.location.href]);
+      for (const entry of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) {
+        if (!entry.name.startsWith(window.location.origin)) continue;
+        if (!/\.(js|css|woff2?|png|svg|ico)(\?|$)/i.test(entry.name)) continue;
+        urls.add(entry.name);
+      }
+      await Promise.all(
+        Array.from(urls).map(async (url) => {
+          try {
+            if (await cache.match(url)) return;
+            const res = await fetch(url, { cache: 'reload' });
+            if (res.ok) await cache.put(url, res);
+          } catch {
+            /* ملف واحد مشي حاله — الباقي يكفي */
+          }
+        }),
+      );
+    } catch {
+      /* مفيش service worker أو الكاش مقفول */
+    }
+  })();
+}
+
 export default function QrPage() {
   const { i18n } = useTranslation();
   const ar = !!i18n.language?.startsWith('ar');
@@ -155,6 +189,9 @@ export default function QrPage() {
 
   useEffect(() => {
     setCached(readCache());
+    // نخلي بالنا: بعد الرسم، نجهّز الكاش للفتحة الجاية (أوفلاين)
+    const timer = window.setTimeout(warmCache, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // بعض أعمدة الإعدادات (زي greview_url) موجودة في الداتابيز بس مش في الأنواع المولّدة بعد،
