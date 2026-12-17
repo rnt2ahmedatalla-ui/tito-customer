@@ -63,7 +63,18 @@ export const SEED_MENU: ReadonlyArray<MenuItem> = [
     sort_order: 8,
   },
   { id: 'seed-9', label: 'كاش', icon: 'cash', url: '01008304382', action: 'copy', sort_order: 9 },
+  {
+    id: 'seed-10',
+    label: 'لوكيشن',
+    icon: 'location',
+    url: 'https://www.google.com/maps/place/?q=place_id:ChIJawUGEy739xQRUA8nF38iwkc',
+    action: 'open',
+    sort_order: 10,
+  },
 ];
+
+/** لينكات أساسية لازم تفضل ظاهرة حتى لو الجدول لسه مفيهوش صفها */
+const REQUIRED_IF_MISSING = ['لوكيشن'];
 
 function toAction(value: string | null | undefined): MenuAction {
   return value === 'internal' || value === 'copy' ? value : 'open';
@@ -79,6 +90,13 @@ function usable(item: MenuItem): boolean {
 /** البذرة جاهزة للعرض (نسخة جديدة كل مرة عشان ما حدش يعدّل الثابت) */
 export function defaultMenuItems(): MenuItem[] {
   return SEED_MENU.filter(usable).map((item) => ({ ...item }));
+}
+
+/** بنكمّل من البذرة أي لينك أساسي لسه مش متسجّل في الجدول (زي لوكيشن) */
+function withRequired(rows: MenuItem[]): MenuItem[] {
+  const have = new Set(rows.map((r) => r.label));
+  const extra = defaultMenuItems().filter((i) => REQUIRED_IF_MISSING.includes(i.label) && !have.has(i.label));
+  return extra.length > 0 ? [...rows, ...extra] : rows;
 }
 
 export function useMenuItems() {
@@ -109,6 +127,6 @@ export function useMenuItems() {
   });
 
   const fromDb = query.data ?? [];
-  const items = fromDb.length > 0 ? fromDb : defaultMenuItems();
+  const items = fromDb.length > 0 ? withRequired(fromDb) : defaultMenuItems();
   return { items, source: fromDb.length > 0 ? ('db' as const) : ('seed' as const), isLoading: query.isLoading };
 }

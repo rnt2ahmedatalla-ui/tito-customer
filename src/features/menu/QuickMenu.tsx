@@ -19,89 +19,46 @@ import { cn } from '@/lib/cn';
  * العجلة بتطلع من الزرار: فيه قطاع فاضي تحت شمال مكان الزرار بالظبط.
  */
 
-const GAP_DEG = 0; // دايرة كاملة زي الموكاب اللي اتوافق عليه
+// مقاسات العجلة — النسخة المضغوطة اللي اختارها: دايرة ٥٤px، أيقونة ٢٨px، الاسم ١٢px
+type Dim = { cell: number; icon: number; label: number; labelH: number };
 
-type Placed = { item: MenuItem; x: number; y: number; size: number; small: boolean; featured: boolean };
+const COMPACT: Dim = { cell: 52, icon: 27, label: 10.5, labelH: 13 };
+const PANEL_DIM: Dim = COMPACT;
 
-function layout(items: MenuItem[]): { box: number; placed: Placed[] } {
-  const n = items.length;
-  if (n === 0) return { box: 0, placed: [] };
+/** نصف قطر الحلقة، وحجم المربع اللي بيحتويها مع الأسماء اللي تحت الدواير */
+const RING_R = 120;
+const RING_PAD = 20; // مساحة الاسم تحت الدايرة (٤px فراغ + الاسم)
 
-  // ٣–١١ صنف: الصنف الأول (احجز) دايرة دهبية كبيرة في النص، والباقي بيلف حواليها
-  // بنص خطوة عشان مفيش صنف يقع فوقها بالظبط — ده تكوين الموكاب اللي اتوافق عليه.
-  if (n >= 3 && n <= 11) {
-    const R = 136;
-    const size = 50;
-    const centerSize = 100;
-    const box = R * 2 + size;
-    const c = box / 2;
-    const [featured, ...rest] = items;
-    const step = 360 / rest.length;
-    const start = 270 + step / 2;
-    const ring = rest.map((item, i) => {
-      const rad = ((start + step * i) * Math.PI) / 180;
-      return {
-        item,
-        x: c + R * Math.cos(rad) - size / 2,
-        y: c + R * Math.sin(rad) - size / 2,
-        size,
-        small: false,
-        featured: false,
-      };
-    });
+/**
+ * ترتيب العجلة — من فوق وباتجاه عقارب الساعة:
+ * احجز، قيّمنا، واتساب، لوكيشن، فيسبوك، انستجرام، تيك توك، يوتيوب، كاش، إنستاباي
+ */
+const PANEL_ORDER = ['احجز', 'قيّمنا', 'واتساب', 'لوكيشن', 'فيسبوك', 'انستجرام', 'تيك توك', 'يوتيوب', 'كاش', 'إنستاباي'];
+
+type Cell = { item: MenuItem; x: number; y: number; row: number };
+type PanelLayout = { w: number; h: number; cells: Cell[]; close: { x: number; y: number }; dim: Dim };
+
+function layout(items: MenuItem[], dim: Dim): PanelLayout {
+  const ordered = [...items].sort((a, b) => {
+    const ia = PANEL_ORDER.indexOf(a.label);
+    const ib = PANEL_ORDER.indexOf(b.label);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const n = Math.max(ordered.length, 1);
+  const step = 360 / n;
+  const side = 2 * (RING_R + dim.cell / 2 + RING_PAD);
+  const c = side / 2;
+  const cells = ordered.map((item, i) => {
+    const rad = ((270 + step * i) * Math.PI) / 180;
     return {
-      box,
-      placed: [
-        { item: featured, x: c - centerSize / 2, y: c - centerSize / 2, size: centerSize, small: false, featured: true },
-        ...ring,
-      ],
+      item,
+      x: c + RING_R * Math.cos(rad) - dim.cell / 2,
+      y: c + RING_R * Math.sin(rad) - dim.cell / 2,
+      row: i,
     };
-  }
-
-  if (n <= 10) {
-    const R = n <= 6 ? 108 : n <= 8 ? 114 : 118;
-    const size = n <= 6 ? 52 : n <= 8 ? 46 : 44;
-    const box = R * 2 + size;
-    const c = box / 2;
-    const span = 360 - GAP_DEG;
-    const start = 270;
-    const placed = items.map((item, i) => {
-      const ang = n === 1 ? 270 : start + (span * i) / n;
-      const rad = (ang * Math.PI) / 180;
-      return {
-        item,
-        x: c + R * Math.cos(rad) - size / 2,
-        y: c + R * Math.sin(rad) - size / 2,
-        size,
-        small: false,
-        featured: false,
-      };
-    });
-    return { box, placed };
-  }
-
-  const shown = items.slice(0, 16);
-  if (items.length > 16 && import.meta.env.DEV) {
-    console.warn(`[QuickMenu] ${items.length} items — showing the first 16.`);
-  }
-  const innerCount = Math.ceil(shown.length / 2);
-  const inner = shown.slice(0, innerCount);
-  const outer = shown.slice(innerCount);
-  const R_OUT = 150;
-  const R_IN = 86;
-  const sizeOut = 40;
-  const sizeIn = 36;
-  const box = R_OUT * 2 + sizeOut;
-  const c = box / 2;
-  const span = 360 - GAP_DEG;
-  const start = 270;
-  const place = (list: MenuItem[], R: number, size: number, offset: number) =>
-    list.map((item, i) => {
-      const ang = start + (span * (i + offset)) / Math.max(list.length, 1);
-      const rad = (ang * Math.PI) / 180;
-      return { item, x: c + R * Math.cos(rad) - size / 2, y: c + R * Math.sin(rad) - size / 2, size, small: true, featured: false };
-    });
-  return { box, placed: [...place(inner, R_IN, sizeIn, 0.5), ...place(outer, R_OUT, sizeOut, 0)] };
+  });
+  // علامة الإغلاق في نص العجلة، مكان دايرة احجز
+  return { w: side, h: side, cells, close: { x: c - dim.cell / 2, y: c - dim.cell / 2 }, dim };
 }
 
 async function copyValue(value: string) {
@@ -117,6 +74,7 @@ const FAB_SIZE = 44;
 const FAB_EDGE = 10;
 const DRAG_THRESHOLD = 8;
 const FAB_STORE_KEY = 'tito.menu.fab';
+const FAB_ATTRACT_KEY = 'tito.menu.attract'; // أول زيارة بس: نبضة أوضح ٣ مرات
 
 function navHeight() {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--nav-h').trim();
@@ -124,9 +82,12 @@ function navHeight() {
   return Number.isFinite(n) && n > 0 ? n : 64;
 }
 
-/** مكان مبدئي: تحت شمال مكان زرار الواتساب القديم، فوق النافيجيشن */
+/** المكان الافتراضي: تحت شمال، جوّه الشاشة ١٦px، وفوق النافيجيشن بـ١٢px */
+const FAB_DEFAULT_LEFT = 16;
+const FAB_DEFAULT_BOTTOM = 12;
+
 function defaultPos() {
-  return { x: FAB_EDGE, y: window.innerHeight - navHeight() - FAB_SIZE - FAB_EDGE };
+  return { x: FAB_DEFAULT_LEFT, y: window.innerHeight - navHeight() - FAB_SIZE - FAB_DEFAULT_BOTTOM };
 }
 
 /** جوّه الشاشة، بعيد عن الحواف وفوق النافيجيشن */
@@ -170,12 +131,24 @@ export function QuickMenu() {
   // مكان الزرار العايم (px من فوق الشمال) — بيتحفظ ويتحرك بالإصبع
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // أول زيارة: ٣ نبضات أوضح وبعدها النبضة الهادية المستمرة
+  const [attract, setAttract] = useState(false);
   // مقاس الشاشة الحالي: العجلة بتتحسب عليه عشان تفضل جوّه الشاشة
   const [vp, setVp] = useState(() => ({ w: 0, h: 0 }));
   const drag = useRef({ active: false, moved: false, wasOpen: false, id: -1, startX: 0, startY: 0, originX: 0, originY: 0 });
 
   useEffect(() => {
     setPos(readPos() ?? defaultPos());
+    // النبضة الأوضح مرة واحدة في العمر، وبتتسجل قبل ما تشتغل عشان ما تتكررش
+    try {
+      if (!localStorage.getItem(FAB_ATTRACT_KEY)) {
+        localStorage.setItem(FAB_ATTRACT_KEY, '1');
+        setAttract(true);
+        window.setTimeout(() => setAttract(false), 3400);
+      }
+    } catch {
+      /* مفيش تخزين: النبضة الهادية بس */
+    }
   }, []);
 
   useEffect(() => {
@@ -255,40 +228,24 @@ export function QuickMenu() {
 
   const onHome = pathname === '/';
   const visible = useMemo(() => items.filter((i) => !!i.url), [items]);
-  const { box, placed } = useMemo(() => layout(visible), [visible]);
+  const box = useMemo(() => layout(visible, PANEL_DIM), [visible]);
 
-  // العجلة بتفتح حوالين الزرار: مركزها = مكان الزرار، ومتقصوصة جوّه الشاشة
-  // (بهامش ٨px من الحواف وفوق النافيجيشن) — فمبتخرجش بره الشاشة على أي مقاس.
-  const wheel = useMemo(() => {
-    const half = box / 2;
-    const pad = 8;
-    const w = vp.w || window.innerWidth;
-    const h = vp.h || window.innerHeight;
+  // اللوحة بتتعلّق بالزرار: خلية الإغلاق في نص الصف التالت بتقعد مكان الزرار بالظبط،
+  // وبعدين اللوحة كلها بتتقص جوّه الشاشة (هامش ١٠px من الحواف وفوق النافيجيشن).
+  const panel = useMemo(() => {
+    const pad = 10;
+    const vw = vp.w || window.innerWidth;
+    const vh = vp.h || window.innerHeight;
     const bx = (pos?.x ?? FAB_EDGE) + FAB_SIZE / 2;
     const by = (pos?.y ?? 0) + FAB_SIZE / 2;
-    const minX = half + pad;
-    const maxX = Math.max(minX, w - half - pad);
-    const minY = half + pad;
-    const maxY = Math.max(minY, h - navHeight() - half - pad);
-    const cx = Math.min(Math.max(bx, minX), maxX);
-    const cy = Math.min(Math.max(by, minY), maxY);
-    return { cx, cy, left: cx - half, top: cy - half, originX: bx - (cx - half), originY: by - (cy - half) };
+    const closeCx = box.close.x + box.dim.cell / 2;
+    const closeCy = box.close.y + box.dim.cell / 2;
+    const maxLeft = Math.max(pad, vw - box.w - pad);
+    const maxTop = Math.max(pad, vh - navHeight() - box.h - pad);
+    const left = Math.min(Math.max(bx - closeCx, pad), maxLeft);
+    const top = Math.min(Math.max(by - closeCy, pad), maxTop);
+    return { left, top, originX: bx - left, originY: by - top };
   }, [box, pos, vp]);
-
-  // مكان علامة الإغلاق وهي مفتوحة: بتفضل مكان الزرار بالظبط، ولو الزرار بقى جوّه
-  // العجلة بتقعد في الفراغ بين الدايرة الدهبية الكبيرة وحلقة الأصناف — مش فوق أي صنف.
-  const closeAt = useMemo(() => {
-    const bx = (pos?.x ?? FAB_EDGE) + FAB_SIZE / 2;
-    const by = (pos?.y ?? 0) + FAB_SIZE / 2;
-    const dx = bx - wheel.cx;
-    const dy = by - wheel.cy;
-    const d = Math.hypot(dx, dy);
-    if (d >= 140) return { x: bx - FAB_SIZE / 2, y: by - FAB_SIZE / 2 };
-    const ux = d > 1 ? dx / d : Math.SQRT1_2;
-    const uy = d > 1 ? dy / d : -Math.SQRT1_2;
-    const R = 80;
-    return { x: wheel.cx + ux * R - FAB_SIZE / 2, y: wheel.cy + uy * R - FAB_SIZE / 2 };
-  }, [pos, wheel]);
 
   const close = useCallback((fromHistory = false) => {
     setOpen(false);
@@ -343,12 +300,12 @@ export function QuickMenu() {
 
       <div
         className="pointer-events-none fixed z-[60]"
-        style={{ left: wheel.left, top: wheel.top, width: box, height: box }}
+        style={{ left: panel.left, top: panel.top, width: box.w, height: box.h }}
         aria-hidden={!open}
       >
         <div
           ref={boxRef}
-          style={{ transformOrigin: `${wheel.originX}px ${wheel.originY}px` }}
+          style={{ transformOrigin: `${panel.originX}px ${panel.originY}px` }}
           className={cn(
             // بتكبر من ناحية الزرار بالظبط، وترجع تنطبق على نفسها وهي بتقفل
             'relative h-full w-full transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
@@ -359,13 +316,11 @@ export function QuickMenu() {
           role="menu"
           aria-label="القائمة"
         >
-        {placed.map(({ item, x, y, size, small, featured }, i) => {
+        {box.cells.map(({ item, x, y, row }) => {
           const label = (
             <span
-              className={cn(
-                'whitespace-nowrap rounded-pill bg-[rgba(38,19,6,.96)] px-2 py-[2px] text-[10px] font-bold leading-[14px] text-gold-soft',
-                small && 'text-[9px]',
-              )}
+              className="whitespace-nowrap font-bold text-gold [text-shadow:0_1px_8px_rgba(18,9,4,0.85)]"
+              style={{ fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
             >
               {item.label}
             </span>
@@ -373,28 +328,23 @@ export function QuickMenu() {
           const inner = (
             <>
               <span
-                className={cn(
-                  'grid place-items-center rounded-full border border-bark/10 bg-white text-bark shadow-warm-raised',
-                  (featured || item.icon === 'calendar') &&
-                    'border-[#B4802C] bg-gradient-to-br from-[#D8A555] to-[#C08B36] text-[#2B1607]',
-                )}
-                style={{ width: size, height: size }}
+                className="grid place-items-center rounded-full border border-gold/75 bg-gold/10 text-[#E7B86A] backdrop-blur-[3px]"
+                style={{ width: box.dim.cell, height: box.dim.cell }}
               >
-                <MenuIcon
-                  name={item.icon}
-                  className={featured ? 'size-[38px]' : size >= 48 ? 'size-[24px]' : 'size-[19px]'}
-                />
+                <span className="block" style={{ width: box.dim.icon, height: box.dim.icon }}>
+                  <MenuIcon name={item.icon} className="h-full w-full" />
+                </span>
               </span>
               {label}
             </>
           );
           const common = cn(
-            'absolute flex flex-col items-center gap-1 transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
+            'pointer-events-auto absolute flex flex-col items-center gap-[4px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
             open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
           );
-          // احجز بيطلع الأول، وباقي الأصناف بيتبعوه واحد ورا التاني بفارق صغير
-          const delay = featured ? 0 : 24 + (i - 1) * 16;
-          const style = { left: x, top: y, width: size, transitionDelay: open ? `${delay}ms` : '0ms' };
+          // الصفوف بتطلع من فوق لتحت: كل صف بعد اللي فوقه بـ٤٠ms
+          const delay = 20 + row * 22;
+          const style = { left: x, top: y, width: box.dim.cell, transitionDelay: open ? `${delay}ms` : '0ms' };
 
           if (item.action === 'internal') {
             return (
@@ -445,8 +395,44 @@ export function QuickMenu() {
             </a>
           );
         })}
+
+          {/* علامة الإغلاق: خلية في نص الصف التالت، بنفس مادة الزجاج بس أقوى شوية */}
+          <button
+            type="button"
+            onClick={() => close()}
+            aria-label="إغلاق القائمة"
+            className={cn(
+              'pointer-events-auto absolute grid place-items-center rounded-full border border-gold bg-gold/25 text-gold-soft backdrop-blur-[3px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
+              open ? 'translate-y-0 scale-100 opacity-100 duration-[240ms]' : 'translate-y-1.5 scale-[0.96] opacity-0 duration-[140ms]',
+            )}
+            style={{ left: box.close.x, top: box.close.y, width: box.dim.cell, height: box.dim.cell }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              style={{ width: box.dim.icon, height: box.dim.icon }}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              aria-hidden
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       </div>
+
+      {/* هالة الزرار: بتحسّسه إنه بيتداس، وبتقف خالص لو المستخدم طالب تقليل الحركة */}
+      {!open && pos ? (
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none fixed z-[60] rounded-full border-2 border-gold motion-reduce:hidden',
+            attract ? 'animate-[fab-attract_1.1s_ease-out_3]' : 'animate-[fab-pulse_2.6s_ease-out_infinite]',
+          )}
+          style={{ left: pos.x, top: pos.y, width: FAB_SIZE, height: FAB_SIZE }}
+        />
+      ) : null}
 
       <button
         type="button"
@@ -458,8 +444,8 @@ export function QuickMenu() {
         aria-haspopup="menu"
         aria-label="القائمة"
         style={{
-          left: open ? closeAt.x : (pos?.x ?? FAB_EDGE),
-          top: open ? closeAt.y : (pos?.y ?? undefined),
+          left: pos?.x ?? FAB_EDGE,
+          top: pos?.y ?? undefined,
           width: FAB_SIZE,
           height: FAB_SIZE,
           touchAction: 'none',
@@ -471,26 +457,21 @@ export function QuickMenu() {
             ? 'transition-none'
             : 'transition-[background-color,box-shadow,opacity,transform,left,top] duration-200 ease-brand',
           open
-            ? 'bg-espresso text-gold opacity-100 ring-2 ring-gold/60 shadow-warm-raised'
+            ? // واللوحة مفتوحة الزرار بيختفي — علامة الإغلاق بقت خلية في اللوحة
+              'pointer-events-none opacity-0'
             : // دهبي شبه شفاف + أيقونة إسبريسو + ظل غامق ناعم: بيبان على الهيرو الغامق وعلى الأقسام الفاتحة
               'bg-gold/85 text-espresso ring-1 ring-[#F3DCAF]/80 shadow-[0_6px_18px_rgba(18,9,4,0.45)] backdrop-blur-[2px] active:scale-95',
           'motion-reduce:transition-none',
         )}
       >
-        {open ? (
-          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        ) : (
-          <img
-            src={MARK_ESPRESSO}
-            alt=""
-            width={24}
-            height={24}
-            draggable={false}
-            className="pointer-events-none size-6 select-none"
-          />
-        )}
+        <img
+          src={MARK_ESPRESSO}
+          alt=""
+          width={24}
+          height={24}
+          draggable={false}
+          className="pointer-events-none size-6 select-none"
+        />
       </button>
     </>
   );
