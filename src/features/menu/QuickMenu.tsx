@@ -136,6 +136,9 @@ export function QuickMenu() {
   // مقاس الشاشة الحالي: العجلة بتتحسب عليه عشان تفضل جوّه الشاشة
   const [vp, setVp] = useState(() => ({ w: 0, h: 0 }));
   const drag = useRef({ active: false, moved: false, wasOpen: false, id: -1, startX: 0, startY: 0, originX: 0, originY: 0 });
+  // وقت الفتح: أي دوسة جاية من نفس اللمسة اللي فتحت العجلة بتتتجاهل
+  const openedAt = useRef(0);
+  const justOpened = () => Date.now() - openedAt.current < 350;
 
   useEffect(() => {
     setPos(readPos() ?? defaultPos());
@@ -221,8 +224,16 @@ export function QuickMenu() {
       });
       return;
     }
-    // دوسة عادية: بتفتح، ولو العجلة مفتوحة بتقفل
-    if (d.wasOpen) close();
+    // دوسة عادية: مش بنفتح هنا — الفتح بيحصل على click، عشان اللمسة اللي فتحت
+    // العجلة ما توصلش لعنصر جوه العجلة وتدوسه بالغلط (دوسة-من-غير-قصد).
+  };
+
+  const onTap = () => {
+    if (drag.current.moved) {
+      drag.current.moved = false; // ده كان سحب، مش دوسة
+      return;
+    }
+    if (open) close();
     else openMenu();
   };
 
@@ -256,6 +267,7 @@ export function QuickMenu() {
   }, []);
 
   const openMenu = useCallback(() => {
+    openedAt.current = Date.now();
     setOpen(true);
     // زرار الرجوع في الموبايل يقفل العجلة الأول، مش يخرج من الصفحة
     window.history.pushState({ quickMenu: 1 }, '');
@@ -294,7 +306,10 @@ export function QuickMenu() {
           'fixed inset-0 z-[55] bg-[rgba(18,9,4,.84)] transition-opacity duration-200 ease-out motion-reduce:transition-none',
           open ? 'opacity-100 backdrop-blur-[1.5px]' : 'pointer-events-none opacity-0',
         )}
-        onClick={() => close()}
+        onClick={() => {
+          if (justOpened()) return;
+          close();
+        }}
         aria-hidden
       />
 
@@ -355,7 +370,13 @@ export function QuickMenu() {
                 style={style}
                 role="menuitem"
                 aria-label={item.label}
-                onClick={() => close()}
+                onClick={(e) => {
+                  if (justOpened()) {
+                    e.preventDefault();
+                    return;
+                  }
+                  close();
+                }}
               >
                 {inner}
               </Link>
@@ -371,6 +392,7 @@ export function QuickMenu() {
                 role="menuitem"
                 aria-label={item.label}
                 onClick={() => {
+                  if (justOpened()) return;
                   void copyValue(item.url);
                   close();
                 }}
@@ -389,7 +411,13 @@ export function QuickMenu() {
               style={style}
               role="menuitem"
               aria-label={item.label}
-              onClick={() => close()}
+              onClick={(e) => {
+                if (justOpened()) {
+                  e.preventDefault();
+                  return;
+                }
+                close();
+              }}
             >
               {inner}
             </a>
@@ -399,7 +427,10 @@ export function QuickMenu() {
           {/* علامة الإغلاق: خلية في نص الصف التالت، بنفس مادة الزجاج بس أقوى شوية */}
           <button
             type="button"
-            onClick={() => close()}
+            onClick={() => {
+              if (justOpened()) return;
+              close();
+            }}
             aria-label="إغلاق القائمة"
             className={cn(
               'pointer-events-auto absolute grid place-items-center rounded-full border border-gold bg-gold/25 text-gold-soft backdrop-blur-[3px] transition-[transform,opacity] ease-[cubic-bezier(0.22,1.02,0.36,1)] motion-reduce:transition-none',
@@ -440,6 +471,7 @@ export function QuickMenu() {
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onClick={onTap}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="القائمة"
