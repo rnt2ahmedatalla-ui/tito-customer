@@ -1,5 +1,5 @@
 const BASE = self.registration.scope;
-const CACHE_NAME = 'tito-static-v12';
+const CACHE_NAME = 'tito-static-v13';
 const STATIC_ASSETS = ['manifest.webmanifest', 'favicon.ico'].map(
   (p) => new URL(p, BASE).pathname,
 );
@@ -30,9 +30,26 @@ self.addEventListener('fetch', (event) => {
   // Never touch third-party or API requests — let browser fetch directly
   if (url.origin !== self.location.origin) return;
 
-  // Never cache navigations / HTML — always hit network for fresh app shell
+  // Never cache navigations / HTML — always hit network for fresh app shell,
+  // except /qr: العميل بيوصله من كود على التابلوه، فلازم الصفحة تفتح حتى لو النت قطع.
   if (request.mode === 'navigate' || request.destination === 'document') {
-    event.respondWith(fetch(request));
+    if (!/\/qr\/?$/.test(url.pathname)) {
+      event.respondWith(fetch(request));
+      return;
+    }
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match(new URL('index.html', BASE).pathname).then((shell) => shell || Response.error())),
+        ),
+    );
     return;
   }
 
