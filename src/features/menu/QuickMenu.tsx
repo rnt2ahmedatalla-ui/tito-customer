@@ -21,11 +21,42 @@ import { cn } from '@/lib/cn';
 
 const GAP_DEG = 0; // دايرة كاملة زي الموكاب اللي اتوافق عليه
 
-type Placed = { item: MenuItem; x: number; y: number; size: number; small: boolean };
+type Placed = { item: MenuItem; x: number; y: number; size: number; small: boolean; featured: boolean };
 
 function layout(items: MenuItem[]): { box: number; placed: Placed[] } {
   const n = items.length;
   if (n === 0) return { box: 0, placed: [] };
+
+  // ٣–١١ صنف: الصنف الأول (احجز) دايرة دهبية كبيرة في النص، والباقي بيلف حواليها
+  // بنص خطوة عشان مفيش صنف يقع فوقها بالظبط — ده تكوين الموكاب اللي اتوافق عليه.
+  if (n >= 3 && n <= 11) {
+    const R = 118;
+    const size = 44;
+    const centerSize = 88;
+    const box = R * 2 + size;
+    const c = box / 2;
+    const [featured, ...rest] = items;
+    const step = 360 / rest.length;
+    const start = 270 + step / 2;
+    const ring = rest.map((item, i) => {
+      const rad = ((start + step * i) * Math.PI) / 180;
+      return {
+        item,
+        x: c + R * Math.cos(rad) - size / 2,
+        y: c + R * Math.sin(rad) - size / 2,
+        size,
+        small: false,
+        featured: false,
+      };
+    });
+    return {
+      box,
+      placed: [
+        { item: featured, x: c - centerSize / 2, y: c - centerSize / 2, size: centerSize, small: false, featured: true },
+        ...ring,
+      ],
+    };
+  }
 
   if (n <= 10) {
     const R = n <= 6 ? 108 : n <= 8 ? 114 : 118;
@@ -43,6 +74,7 @@ function layout(items: MenuItem[]): { box: number; placed: Placed[] } {
         y: c + R * Math.sin(rad) - size / 2,
         size,
         small: false,
+        featured: false,
       };
     });
     return { box, placed };
@@ -67,7 +99,7 @@ function layout(items: MenuItem[]): { box: number; placed: Placed[] } {
     list.map((item, i) => {
       const ang = start + (span * (i + offset)) / Math.max(list.length, 1);
       const rad = (ang * Math.PI) / 180;
-      return { item, x: c + R * Math.cos(rad) - size / 2, y: c + R * Math.sin(rad) - size / 2, size, small: true };
+      return { item, x: c + R * Math.cos(rad) - size / 2, y: c + R * Math.sin(rad) - size / 2, size, small: true, featured: false };
     });
   return { box, placed: [...place(inner, R_IN, sizeIn, 0.5), ...place(outer, R_OUT, sizeOut, 0)] };
 }
@@ -156,7 +188,7 @@ export function QuickMenu() {
           role="menu"
           aria-label="القائمة"
         >
-        {placed.map(({ item, x, y, size, small }, i) => {
+        {placed.map(({ item, x, y, size, small, featured }, i) => {
           const label = (
             <span
               className={cn(
@@ -172,11 +204,15 @@ export function QuickMenu() {
               <span
                 className={cn(
                   'grid place-items-center rounded-full border border-bark/10 bg-white text-bark shadow-warm-raised',
-                  item.icon === 'calendar' && 'border-[#B4802C] bg-gradient-to-br from-[#D8A555] to-[#C08B36] text-[#2B1607]',
+                  (featured || item.icon === 'calendar') &&
+                    'border-[#B4802C] bg-gradient-to-br from-[#D8A555] to-[#C08B36] text-[#2B1607]',
                 )}
                 style={{ width: size, height: size }}
               >
-                <MenuIcon name={item.icon} className={size >= 48 ? 'size-[22px]' : 'size-[19px]'} />
+                <MenuIcon
+                  name={item.icon}
+                  className={featured ? 'size-[34px]' : size >= 48 ? 'size-[22px]' : 'size-[19px]'}
+                />
               </span>
               {label}
             </>
