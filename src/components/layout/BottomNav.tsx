@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { supabase } from '@/lib/supabase';
 import { buildWhatsAppUrl } from '@/lib/urls';
 import { useFeatureFlags } from '@/features/extras/useExtras';
+import { useMenuItems } from '@/features/menu/useMenuItems';
 
 const items = [
   { to: '/', icon: Home, labelKey: 'nav.home', primary: false },
@@ -49,7 +50,10 @@ export function BottomNav() {
     staleTime: 60_000,
   });
 
+  // في الرئيسية زرار الواتساب بيحل محله زرار القائمة (والواتساب جوه العجلة)
+  const menuItems = useMenuItems().items;
   const whatsappUrl = settings.data?.shop_whatsapp ? buildWhatsAppUrl(settings.data.shop_whatsapp) : null;
+  const showWhatsAppFab = !!whatsappUrl && !(location.pathname === '/' && menuItems.length > 0);
   const onBookingFlow = location.pathname.startsWith('/book') || /^\/products\/[^/]+/.test(location.pathname);
   // زرار الواتساب بيختفي وانت بتسكرول ويرجع لما تقف، عشان ما يقفش فوق زرار «احجز» أو «حفظ»
   const [fabAway, setFabAway] = useState(false);
@@ -66,7 +70,7 @@ export function BottomNav() {
 
   return (
     <>
-      {whatsappUrl ? (
+      {showWhatsAppFab ? (
         <a
           href={whatsappUrl}
           target="_blank"
