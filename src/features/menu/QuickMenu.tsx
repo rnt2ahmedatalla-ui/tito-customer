@@ -30,9 +30,9 @@ function layout(items: MenuItem[]): { box: number; placed: Placed[] } {
   // ٣–١١ صنف: الصنف الأول (احجز) دايرة دهبية كبيرة في النص، والباقي بيلف حواليها
   // بنص خطوة عشان مفيش صنف يقع فوقها بالظبط — ده تكوين الموكاب اللي اتوافق عليه.
   if (n >= 3 && n <= 11) {
-    const R = 118;
-    const size = 44;
-    const centerSize = 88;
+    const R = 136;
+    const size = 50;
+    const centerSize = 100;
     const box = R * 2 + size;
     const c = box / 2;
     const [featured, ...rest] = items;
@@ -169,7 +169,7 @@ export function QuickMenu() {
         className={cn(
           // سكریم غامق + بلور خفيف: الصفحة اللي ورا بتبان بس مبتنافسش الأيقونات والكلام
           'fixed inset-0 z-[55] bg-[rgba(18,9,4,.84)] transition-opacity duration-200 ease-out motion-reduce:transition-none',
-          open ? 'opacity-100 backdrop-blur-[3px]' : 'pointer-events-none opacity-0',
+          open ? 'opacity-100 backdrop-blur-[1.5px]' : 'pointer-events-none opacity-0',
         )}
         onClick={() => close()}
         aria-hidden
@@ -196,7 +196,7 @@ export function QuickMenu() {
           const label = (
             <span
               className={cn(
-                'whitespace-nowrap rounded-pill bg-[rgba(38,19,6,.96)] px-1.5 py-[1px] text-[9px] font-bold leading-[13px] text-gold-soft',
+                'whitespace-nowrap rounded-pill bg-[rgba(38,19,6,.96)] px-2 py-[2px] text-[10px] font-bold leading-[14px] text-gold-soft',
                 small && 'text-[9px]',
               )}
             >
@@ -215,7 +215,7 @@ export function QuickMenu() {
               >
                 <MenuIcon
                   name={item.icon}
-                  className={featured ? 'size-[34px]' : size >= 48 ? 'size-[22px]' : 'size-[19px]'}
+                  className={featured ? 'size-[38px]' : size >= 48 ? 'size-[24px]' : 'size-[19px]'}
                 />
               </span>
               {label}
