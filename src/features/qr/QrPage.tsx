@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { assetUrl } from '@/lib/urls';
 import { MenuIcon } from '@/features/menu/menuIcons';
@@ -106,6 +106,17 @@ function Icon({ name }: { name: string }) {
 
 export default function QrPage() {
   const { items } = useMenuItems();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+
+  // دوسة على اللوجو: الصفحة بتخف شفافيتها 160ms وبعدين نروح الرئيسية — انتقال ناعم من غير تحميل
+  const goHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(() => navigate('/'), 160);
+  };
 
   const sections = useMemo(() => {
     const map: Record<SectionKey, MenuItem[]> = { BOOK: [], SOCIAL: [], PAY: [], REVIEW: [] };
@@ -168,24 +179,24 @@ export default function QrPage() {
   );
 
   return (
-    <div className="qrp">
+    <div className={`qrp${leaving ? ' qrp-leaving' : ''}`}>
       <style>{CSS}</style>
 
-      {/* العلامة المائية: أعلى الشمال، باهتة، ورا الهيدر بس — مش ورا الكروت */}
+      <header className="qrp-head">
+        <Link to="/" className="qrp-home" aria-label="الصفحة الرئيسية" onClick={goHome}>
+          <span className="qrp-lockwrap">
+            <span className="qrp-halo" aria-hidden />
+            <img className="qrp-logo qrp-logo-l" src={assetUrl('/brand/tito-logo-horizontal-transparent-1200.png')} alt="tito" />
+            <img className="qrp-logo qrp-logo-d" src={assetUrl('/brand/tito-logo-horizontal-gold-on-dark-1200.png')} alt="tito" />
+          </span>
+        </Link>
+      </header>
+
+      {/* العلامة المائية: في الفراغ بين الهيدر وأول قسم، على الشمال، باهتة جدًا */}
       <div className="qrp-wm" aria-hidden>
         <img className="qrp-wm-l" src={assetUrl('/brand/tito-icon-512.png')} alt="" />
         <img className="qrp-wm-d" src={assetUrl('/brand/tito-icon-gold-on-dark-512.png')} alt="" />
       </div>
-
-      <header className="qrp-head">
-        <img className="qrp-logo qrp-logo-l" src={assetUrl('/brand/tito-logo-horizontal-transparent-1200.png')} alt="tito" />
-        <img className="qrp-logo qrp-logo-d" src={assetUrl('/brand/tito-logo-horizontal-gold-on-dark-1200.png')} alt="tito" />
-        <div className="qrp-rule" aria-hidden>
-          <i />
-          <s />
-          <i />
-        </div>
-      </header>
 
       <main className="qrp-body">
         {KICKERS.map(([key]) => {
@@ -285,7 +296,7 @@ const CSS = `
   --qr-bg:#FAF6F0; --qr-fg:#341A0E; --qr-gold:#CC9542; --qr-kick:#B07E22;
   --qr-card:#FFFFFF; --qr-line:rgba(204,149,66,.26); --qr-line-strong:rgba(204,149,66,.55);
   --qr-shadow:0 6px 16px rgba(52,26,14,.05); --qr-shadow-prime:0 10px 22px rgba(204,149,66,.30);
-  --qr-prime-a:#DCA85E; --qr-prime-b:#CC9542; --qr-wm:.08; --qr-ink-on-prime:#2B160C;
+  --qr-prime-a:#DCA85E; --qr-prime-b:#CC9542; --qr-wm:.05; --qr-ink-on-prime:#2B160C;
   position:relative; height:100svh; min-height:100svh; overflow:hidden;
   background:var(--qr-bg); color:var(--qr-fg);
   display:flex; flex-direction:column;
@@ -296,28 +307,33 @@ html.dark .qrp{
   --qr-bg:#120B08; --qr-fg:#F3E7D6; --qr-gold:#D8A456; --qr-kick:#D8A456;
   --qr-card:#22130A; --qr-line:rgba(216,164,86,.20); --qr-line-strong:rgba(216,164,86,.45);
   --qr-shadow:none; --qr-shadow-prime:none;
-  --qr-prime-a:#D8A456; --qr-prime-b:#BE8C3C; --qr-wm:.11;
+  --qr-prime-a:#D8A456; --qr-prime-b:#BE8C3C; --qr-wm:.065;
 }
 .qrp *{box-sizing:border-box;margin:0;padding:0}
 .qrp button{font:inherit;color:inherit;border:0;cursor:pointer;text-align:center;-webkit-appearance:none;appearance:none}
 
-.qrp-wm{position:absolute;left:10px;top:42px;width:116px;opacity:var(--qr-wm);pointer-events:none;z-index:0}
+.qrp-wm{position:relative;display:flex;direction:ltr;justify-content:flex-start;padding-left:26px;margin:6px 0 0;opacity:var(--qr-wm);
+  pointer-events:none;z-index:0}
 .qrp-wm .qrp-wm-l{display:block}
 .qrp-wm .qrp-wm-d{display:none}
 html.dark .qrp-wm .qrp-wm-l{display:none}
 html.dark .qrp-wm .qrp-wm-d{display:block}
-.qrp-wm img{width:100%;height:auto}
+.qrp-wm img{width:44px;height:auto}
 
-.qrp-head{position:relative;z-index:2;padding:clamp(22px,4.6svh,40px) 0 4px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.qrp-logo{height:30px;width:auto;display:block}
+.qrp-head{position:relative;z-index:2;padding:clamp(22px,4.6svh,40px) 0 clamp(12px,2.2svh,20px);display:flex;flex-direction:column;align-items:center;gap:8px}
+.qrp-home{display:block;line-height:0;border-radius:10px;outline-offset:4px}
+.qrp-home:active .qrp-logo{opacity:.72}
+.qrp-lockwrap{position:relative;display:block}
+.qrp-logo{height:40px;width:auto;display:block;transition:opacity .18s ease}
+/* الهالة: دايرتها مطابقة للعلامة جوه اللوجو (مقاس 40px) */
+.qrp-halo{position:absolute;left:14.7px;top:0;width:27.3px;height:27.3px;border-radius:50%;
+  border:2px solid var(--qr-gold);opacity:0;transform:scale(1);pointer-events:none;
+  animation:qrp-halo 11.2s linear infinite}
+.qrp-leaving{opacity:0;transition:opacity .16s ease-out}
 .qrp-head .qrp-logo-l{display:block}
 .qrp-head .qrp-logo-d{display:none}
 html.dark .qrp-head .qrp-logo-l{display:none}
 html.dark .qrp-head .qrp-logo-d{display:block}
-.qrp-rule{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:2px}
-.qrp-rule i{display:block;width:52px;height:1px;background:linear-gradient(90deg,transparent,var(--qr-gold));transform:scaleX(0);transform-origin:right;animation:qrp-line .8s cubic-bezier(.22,1,.36,1) .05s forwards}
-.qrp-rule i:last-child{background:linear-gradient(90deg,var(--qr-gold),transparent);transform-origin:left}
-.qrp-rule s{display:block;width:4px;height:4px;background:var(--qr-gold);transform:rotate(45deg) scale(0);animation:qrp-dot .5s cubic-bezier(.22,1,.36,1) .45s forwards}
 
 .qrp-body{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;
   justify-content:center;gap:clamp(12px,2.4svh,20px);padding:6px 18px clamp(16px,2.6svh,24px)}
@@ -359,14 +375,23 @@ html.dark .qrp-head .qrp-logo-d{display:block}
 .qrp-tap:active{transform:scale(.97)}
 @media (hover:hover){.qrp-tap:hover{transform:translateY(-1px)}}
 
+/* هالة حوالين العلامة: 3 نبضات (كل واحدة 2.4 ثانية) ثم راحة 4 ثواني — نفس فكرة fab-pulse */
+@keyframes qrp-halo{
+  0%{transform:scale(1);opacity:.55}
+  21.42%{transform:scale(1.45);opacity:0}
+  21.43%{transform:scale(1);opacity:.55}
+  42.85%{transform:scale(1.45);opacity:0}
+  42.86%{transform:scale(1);opacity:.55}
+  64.28%{transform:scale(1.45);opacity:0}
+  64.29%{transform:scale(1);opacity:0}
+  100%{transform:scale(1);opacity:0}
+}
 @keyframes qrp-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-@keyframes qrp-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes qrp-dot{from{transform:rotate(45deg) scale(0)}to{transform:rotate(45deg) scale(1)}}
 
 @media (prefers-reduced-motion: reduce){
   .qrp *{animation:none!important;transition:none!important}
   .qrp-tap,.qrp-kick{opacity:1!important;transform:none!important}
-  .qrp-rule i{transform:scaleX(1)!important}
-  .qrp-rule s{transform:rotate(45deg) scale(1)!important}
+  .qrp-halo{animation:none!important;opacity:0!important}
+  .qrp-leaving{opacity:0!important}
 }
 `;
