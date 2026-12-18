@@ -33,6 +33,7 @@ const TurnScreenPage = lazyPage(() => import('@/features/screen/TurnScreenPage')
 const MyBookingPage = lazyPage(() => import('@/features/cancel/MyBookingPage'));
 const SwitchHostPage = lazyPage(() => import('@/features/switchhost/SwitchHostPage'));
 const PrivacyPage = lazyPage(() => import('@/features/legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const QrPage = lazyPage(() => import('@/features/qr/QrPage'));
 
 // بعد ما الموقع يفتح: نحمّل باقي الصفحات في الخلفية علشان التنقل يبقى فوري من غير تقطيع
 const PRELOAD = [
@@ -88,6 +89,7 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
   [/^\/turn/, 'دوري لايف', 'Live turn'],
   [/^\/review/, 'تقييم', 'Review'],
   [/^\/screen/, 'شاشة الدور', 'Queue screen'],
+  [/^\/qr$/, 'روابطنا', 'Links'],
 ];
 
 const PUBLIC_ORIGIN = import.meta.env.VITE_PUBLIC_ORIGIN || 'https://tito-customer.pages.dev';
@@ -173,6 +175,7 @@ const router = createBrowserRouter(
     { path: '/gift/:code', element: withSuspense(GiftViewPage) },
     { path: '/styles', element: withSuspense(StylesList) },
     { path: '/privacy', element: withSuspense(PrivacyPage) },
+    { path: '/qr', element: withSuspense(QrPage) },
     { path: '/styles/:slug', element: withSuspense(StyleDetail) },
     { path: '/screen/:token', element: withSuspense(QueueScreenPage) },
     { path: '/turn', element: withSuspense(TurnScreenPage) },

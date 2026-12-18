@@ -162,7 +162,7 @@ export function QuickMenu() {
   // شاشة تسجيل الدخول مش محتاجة شرط: الـSheet بتاعها z-[120] فوق الزرار (z-[61]) فبتغطيه.
   const onBookingFlow =
     pathname.startsWith('/book') || /^\/products\/[^/]+/.test(pathname);
-  const onDisplayScreen = /^\/(turn|screen|partner)(\/|$)/.test(pathname);
+  const onDisplayScreen = /^\/(turn|screen|partner)(\/|$)/.test(pathname) || /^\/qr$/.test(pathname);
   const hiddenOnMobile = onBookingFlow || onDisplayScreen;
 
   if (visible.length === 0) return null;
