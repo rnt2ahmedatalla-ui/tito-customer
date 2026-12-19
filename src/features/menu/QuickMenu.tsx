@@ -85,9 +85,15 @@ function navHeight() {
 
 export function QuickMenu() {
   const { pathname } = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   /** اسم الصنف بلغة الواجهة — العربي المخزّن في الداتابيز هو المفتاح */
-  const labelOf = (l: string) => { const k = LABEL_KEY[l]; return k ? t(`quickMenu.${k}`, { defaultValue: l }) : l; };
+  const en = (i18n.language || '').startsWith('en');
+  /** الاسم بلغة الواجهة: الإنجليزي المخزّن في الجدول ← قاموس الترجمة ← العربي زي ما هو */
+  const labelOf = (item: { label: string; label_en?: string | null }) => {
+    if (en && item.label_en && item.label_en.trim()) return item.label_en.trim();
+    const k = LABEL_KEY[item.label];
+    return k ? t(`quickMenu.${k}`, { defaultValue: item.label }) : item.label;
+  };
   const { items } = useMenuItems();
   const [open, setOpen] = useState(false);
   const pushed = useRef(false);
@@ -240,7 +246,7 @@ export function QuickMenu() {
                 className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-white [text-shadow:0_1px_3px_rgba(18,9,4,0.55),0_1px_10px_rgba(18,9,4,0.9)] dark:text-gold"
                 style={{ top: box.dim.cell + LABEL_GAP, fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
               >
-                {labelOf(item.label)}
+                {labelOf(item)}
               </span>
             );
 
@@ -253,7 +259,7 @@ export function QuickMenu() {
                     to={item.url}
                     className={tapClass}
                     role="menuitem"
-                    aria-label={labelOf(item.label)}
+                    aria-label={labelOf(item)}
                     onClick={(e) => {
                       if (justOpened()) {
                         e.preventDefault();
@@ -270,7 +276,7 @@ export function QuickMenu() {
                     type="button"
                     className={tapClass}
                     role="menuitem"
-                    aria-label={labelOf(item.label)}
+                    aria-label={labelOf(item)}
                     onClick={() => {
                       if (justOpened()) return;
                       void copyValue(item.url, { copied: t('quickMenu.copied'), copy: t('quickMenu.copy') });
@@ -286,7 +292,7 @@ export function QuickMenu() {
                     rel="noopener noreferrer"
                     className={tapClass}
                     role="menuitem"
-                    aria-label={labelOf(item.label)}
+                    aria-label={labelOf(item)}
                     onClick={(e) => {
                       if (justOpened()) {
                         e.preventDefault();

@@ -18,6 +18,8 @@ export type MenuAction = 'open' | 'internal' | 'copy';
 export type MenuItem = {
   id: string;
   label: string;
+  /** الاسم الإنجليزي (اختياري) — لو فاضي الواجهة الإنجليزية بتستخدم العربي */
+  label_en?: string | null;
   icon: string;
   url: string;
   action: MenuAction;
@@ -27,6 +29,7 @@ export type MenuItem = {
 type MenuRow = {
   id: string;
   label: string;
+  label_en?: string | null;
   icon: string | null;
   url: string;
   action: string | null;
@@ -105,7 +108,7 @@ export function useMenuItems() {
     queryFn: async (): Promise<MenuItem[]> => {
       const { data, error } = await supabase
         .from(MENU_TABLE)
-        .select('id,label,icon,url,action,sort_order')
+        .select('id,label,label_en,icon,url,action,sort_order')
         .eq('enabled', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
@@ -113,6 +116,7 @@ export function useMenuItems() {
         .map((row) => ({
           id: row.id,
           label: row.label,
+          label_en: row.label_en ?? null,
           icon: row.icon || 'link',
           url: row.url ?? '',
           action: toAction(row.action),
