@@ -280,5 +280,21 @@
     "inAppBrowserNotice": "Google blocks sign-in inside in-app browsers (WhatsApp, Instagram, Facebook, TikTok). Please tap ••• and choose 'Open in Browser', or copy the link below and open it in Safari or Chrome.",
     "copyLink": "Copy link",
     "linkCopied": "Link copied! Paste in Safari or Chrome"
+  },
+  "quickMenu": {
+    "book": "Book",
+    "rate": "Rate us",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "instapay": "InstaPay",
+    "cash": "Cash",
+    "location": "Location",
+    "menu": "Menu",
+    "close": "Close menu",
+    "copied": "Copied",
+    "copy": "Copy: {{value}}"
   }
 }

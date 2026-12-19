@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MARK_ESPRESSO } from './markEspresso';
 import { MenuIcon } from './menuIcons';
@@ -55,12 +56,18 @@ function layout(items: MenuItem[], dim: Dim): Layout {
   return { w: side, h: side, slots, close: { x: c - dim.cell / 2, y: c - dim.cell / 2 }, dim };
 }
 
-async function copyValue(value: string) {
+/** أسماء الأصناف في الوضع الإنجليزي — المفتاح هو الاسم العربي المخزّن في menu_items */
+const LABEL_KEY: Record<string, string> = {
+  'احجز': 'book', 'قيّمنا': 'rate', 'واتساب': 'whatsapp', 'فيسبوك': 'facebook', 'انستجرام': 'instagram',
+  'تيك توك': 'tiktok', 'يوتيوب': 'youtube', 'إنستاباي': 'instapay', 'كاش': 'cash', 'لوكيشن': 'location',
+};
+
+async function copyValue(value: string, msg: { copied: string; copy: string }) {
   try {
     await navigator.clipboard.writeText(value);
-    toast.success('تم النسخ');
+    toast.success(msg.copied);
   } catch {
-    toast(`انسخ: ${value}`);
+    toast(msg.copy.replace('{{value}}', value));
   }
 }
 
@@ -78,6 +85,9 @@ function navHeight() {
 
 export function QuickMenu() {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
+  /** اسم الصنف بلغة الواجهة — العربي المخزّن في الداتابيز هو المفتاح */
+  const labelOf = (l: string) => { const k = LABEL_KEY[l]; return k ? t(`quickMenu.${k}`, { defaultValue: l }) : l; };
   const { items } = useMenuItems();
   const [open, setOpen] = useState(false);
   const pushed = useRef(false);
@@ -192,7 +202,7 @@ export function QuickMenu() {
         style={{ left: panel.left, top: panel.top, width: box.w, height: box.h }}
         aria-hidden={!open}
       >
-        <div role="menu" aria-label="القائمة" className="relative h-full w-full">
+        <div role="menu" aria-label={t('quickMenu.menu')} className="relative h-full w-full">
           {box.slots.map(({ item, x, y, index }) => {
             const cx = panel.left + x + box.dim.cell / 2;
             const cy = panel.top + y + box.dim.cell / 2;
@@ -230,7 +240,7 @@ export function QuickMenu() {
                 className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-bold text-white [text-shadow:0_1px_3px_rgba(18,9,4,0.55),0_1px_10px_rgba(18,9,4,0.9)] dark:text-gold"
                 style={{ top: box.dim.cell + LABEL_GAP, fontSize: box.dim.label, lineHeight: `${box.dim.labelH}px` }}
               >
-                {item.label}
+                {labelOf(item.label)}
               </span>
             );
 
@@ -243,7 +253,7 @@ export function QuickMenu() {
                     to={item.url}
                     className={tapClass}
                     role="menuitem"
-                    aria-label={item.label}
+                    aria-label={labelOf(item.label)}
                     onClick={(e) => {
                       if (justOpened()) {
                         e.preventDefault();
@@ -260,10 +270,10 @@ export function QuickMenu() {
                     type="button"
                     className={tapClass}
                     role="menuitem"
-                    aria-label={item.label}
+                    aria-label={labelOf(item.label)}
                     onClick={() => {
                       if (justOpened()) return;
-                      void copyValue(item.url);
+                      void copyValue(item.url, { copied: t('quickMenu.copied'), copy: t('quickMenu.copy') });
                       close();
                     }}
                   >
@@ -276,7 +286,7 @@ export function QuickMenu() {
                     rel="noopener noreferrer"
                     className={tapClass}
                     role="menuitem"
-                    aria-label={item.label}
+                    aria-label={labelOf(item.label)}
                     onClick={(e) => {
                       if (justOpened()) {
                         e.preventDefault();
@@ -300,7 +310,7 @@ export function QuickMenu() {
               if (justOpened()) return;
               close();
             }}
-            aria-label="إغلاق القائمة"
+            aria-label={t('quickMenu.close')}
             className={cn(
               'pointer-events-auto absolute grid place-items-center rounded-full border border-[rgba(216,164,86,0.9)] bg-[rgba(216,164,86,0.25)] text-white backdrop-blur-[3px] motion-reduce:!transition-none',
               open ? 'opacity-100' : 'opacity-0',
@@ -356,7 +366,7 @@ export function QuickMenu() {
         }}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={open ? 'إغلاق القائمة' : 'القائمة'}
+        aria-label={open ? t('quickMenu.close') : t('quickMenu.menu')}
         style={{ left: FAB_LEFT, top: fabY, width: FAB_SIZE, height: FAB_SIZE }}
         className={cn(
           'fixed z-[61] grid place-items-center rounded-full',
