@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Clock } from 'lucide-react';
 import { formatEGP } from '@/lib/money';
 import { cn } from '@/lib/cn';
+import { useSettings } from '@/features/home/useHomeData';
 
 export interface ServiceCardData {
   id: string;
@@ -11,6 +12,7 @@ export interface ServiceCardData {
   duration_minutes: number;
   description_ar?: string | null;
   description_en?: string | null;
+  image_url?: string | null;
 }
 
 interface ServiceCardProps {
@@ -25,6 +27,9 @@ export function ServiceCard({ service, selected, onSelect }: ServiceCardProps) {
   const isAr = i18n.language?.startsWith('ar');
   const name = isAr ? service.name_ar : service.name_en;
   const description = (isAr ? service.description_ar : service.description_en)?.trim();
+  // صورة الخدمة: بتظهر لو صاحب المحل رفع صورة ومشغّل «صور الخدمات» من الإعدادات
+  const settings = useSettings();
+  const photo = (settings.data as { service_photos_enabled?: boolean } | null | undefined)?.service_photos_enabled !== false ? service.image_url : null;
 
   return (
     <div
@@ -53,6 +58,7 @@ export function ServiceCard({ service, selected, onSelect }: ServiceCardProps) {
       >
         {selected ? <Check className="size-3" strokeWidth={3} /> : null}
       </span>
+      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" className="size-16 shrink-0 rounded-xl object-cover" /> : null}
       <div className="min-w-0 flex-1">
         <h3 className="break-words text-base font-semibold text-espresso sm:text-lg">{name}</h3>
         {description ? (

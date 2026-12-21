@@ -9,6 +9,7 @@ import { useAuth } from '@/features/profile/useAuth';
 import { useBookings } from '@/features/bookings/useBookings';
 import { useActiveStaff } from '@/features/booking/useBooking';
 import { useVisitStatus } from '@/features/extras/useExtras';
+import { useSettings } from '@/features/home/useHomeData';
 
 export type HomeCardVariant = 'current' | 'A' | 'B' | 'C';
 
@@ -50,9 +51,12 @@ function useLastCut() {
   const staff = useActiveStaff();
   const vs = useVisitStatus();
   const imgCfg = useHomeCardCfg();
+  const settings = useSettings();
   const rows = (user ? q.data ?? [] : []) as Array<{ id: string; status: string; service_id?: string | null; staff_id?: string | null; start_at: string; service_name_ar?: string | null; service_name_en?: string | null; service?: { name_ar?: string; name_en?: string | null } | null }>;
   const hasUpcoming = rows.some((r) => r.status === 'confirmed' && new Date(r.start_at) > new Date());
   const last = rows.find((r) => r.status === 'completed' || (r.status === 'confirmed' && new Date(r.start_at) <= new Date()));
+  // صاحب المحل بيقفل كارت «احجز زي آخر مرة» من الإعدادات
+  if ((settings.data as { rebook_card_enabled?: boolean } | null | undefined)?.rebook_card_enabled === false) return null;
   if (!last || !last.service_id || hasUpcoming) return null;
   const qs = new URLSearchParams({ step: 'datetime', service: last.service_id });
   if (last.staff_id) qs.set('staff', last.staff_id);
