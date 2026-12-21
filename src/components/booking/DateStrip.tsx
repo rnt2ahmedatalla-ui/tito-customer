@@ -5,6 +5,7 @@ import { BellRing } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { formatDateKey, getCairoNow } from '@/lib/time';
 import { seasonFor, seasonLocked, type SeasonPeriod } from '@/features/booking/useSeasons';
+import type { DayStatus } from '@/features/booking/useDayStatuses';
 
 interface DateStripProps {
   dates: Date[];
@@ -18,10 +19,14 @@ interface DateStripProps {
   /** أيام المستشفى: بتفضل موجودة وتتداس، بس مكتوب عليها «غير متاح» بدل «مكتمل» ومن غير جرس */
   rosterDays?: Set<string>;
   rosterLabel?: string;
+  /** حالة كل يوم من الداتابيز (get_day_statuses). لو موجودة هي اللي بتتعرض بالظبط من غير تخمين */
+  statuses?: Map<string, DayStatus>;
+  /** أيام لسه بنسأل عنها: بتتعرض محايدة (من غير إطار «متاح») لحد ما الرد يوصل */
+  pendingDays?: Set<string>;
   onSelect: (dateKey: string) => void;
 }
 
-export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, openDays, waitlistEnabled, seasons, rosterDays, rosterLabel, onSelect }: DateStripProps) {
+export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, openDays, waitlistEnabled, seasons, rosterDays, rosterLabel, statuses, pendingDays, onSelect }: DateStripProps) {
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = formatDateKey(getCairoNow());
@@ -47,12 +52,24 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
     >
       {dates.map((date) => {
         const key = formatDateKey(date);
+        const st = statuses?.get(key);
         const season = seasonFor(seasons, key);
-        const locked = seasonLocked(season);
-        const isRoster = !locked && (rosterDays?.has(key) ?? false) && (fullyBookedDays?.has(key) ?? false);
+        // لما الحالة جاية من الداتابيز بنعرضها زي ما هي؛ غير كده (نسخة قديمة من الداتابيز) بنستنتجها زي الأول
+        const locked = st ? st.status === 'soon' : seasonLocked(season);
+        const isRoster = st
+          ? st.status === 'off' && !!st.roster
+          : !locked && (rosterDays?.has(key) ?? false) && (fullyBookedDays?.has(key) ?? false);
+        // صاحب المحل مش موجود (دورة/مشوار/إجازة) أو النهارده خلص: «غير متاح» / «خلص» ومابيتداسش
+        const isOff = !!st && st.status === 'off' && !st.roster;
+        const isEnded = !!st && st.status === 'ended';
+        const isPending = !st && (pendingDays?.has(key) ?? false);
         // يوم إجازة أسبوعية (من غير فتحة محفوظة) مينفعش يتعرض «مكتمل» ولا يدّي دعوة قايمة انتظار
-        const weekdayClosed = season ? false : (closedDays.has(date.getDay()) && !(openDays?.has(key) ?? false));
-        const isFull = !locked && !isRoster && !weekdayClosed && (fullyBookedDays?.has(key) ?? false);
+        const weekdayClosed = st
+          ? st.status === 'closed' || isOff || isEnded
+          : season ? false : (closedDays.has(date.getDay()) && !(openDays?.has(key) ?? false));
+        const isFull = st
+          ? st.status === 'full'
+          : !locked && !isRoster && !weekdayClosed && (fullyBookedDays?.has(key) ?? false);
         // اليوم المكتمل يفضل قابل للضغط لو قايمة الانتظار شغالة (العميل يضيف نفسه منها)
         // ويوم المستشفى بنفس الشكل بالظبط، بيتداس عشان يشوف أقرب معاد أو يطلب معاد خاص
         const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
@@ -62,7 +79,8 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
         const notSelectable = locked || weekdayClosed;
         const isSelected = selectedDate === key;
         // الأيام اللي فيها مواعيد متاحة فعلاً: هي بس اللي بتاخد إطار دهبي
-        const hasSlots = !isClosed && !isFull && !isRoster && !locked;
+        // اليوم اللي لسه بيحمّل مش بياخد الإطار الدهبي (كان بيبان «متاح» وهو ممكن يطلع مكتمل)
+        const hasSlots = st ? st.status === 'open' : !isPending && !isClosed && !isFull && !isRoster && !locked;
         const isToday = key === todayKey;
         const weekday = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-EG' : 'en', {
           weekday: 'short',
@@ -87,7 +105,9 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
               // يوم فيه مواعيد متاحة: إطار دهبي بس من غير مليان
               !isSelected && hasSlots && 'border-2 border-gold bg-cream text-espresso hover:bg-gold/10',
               // «غير متاح» / مكتمل: عادي من غير دهبي، بس بيتداس عشان المعاد الخاص
-              !isSelected && !hasSlots && 'border-default bg-sand/40 text-ink/70 hover:border-gold/60 hover:text-espresso',
+              !isSelected && !hasSlots && !isPending && 'border-default bg-sand/40 text-ink/70 hover:border-gold/60 hover:text-espresso',
+              // لسه بنسأل: شكل محايد بينبض خفيف، مش «متاح» ولا «مكتمل»
+              !isSelected && isPending && 'animate-pulse border-default bg-cream text-ink/60',
             )}
           >
             <span className="max-w-full truncate text-[11px] font-medium leading-tight">{weekday}</span>
@@ -106,6 +126,8 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
               ) : (
                 <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'مكتمل' : 'Full'}</span>
               )
+            ) : isEnded ? (
+              <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'خلص' : 'Done'}</span>
             ) : isClosed ? (
               // يوم مقفول (إجازة أسبوعية): يبان «غير متاح» زي أيام المستشفى، عادي وبيتداس
               <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'غير متاح' : 'Unavailable'}</span>

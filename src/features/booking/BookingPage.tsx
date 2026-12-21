@@ -29,6 +29,7 @@ import { WaitlistPrompt } from '@/features/extras/WaitlistPrompt';
 import { PolicyNote } from './PolicyNote';
 import { SpecialRequestPrompt } from '@/features/extras/SpecialRequest';
 import { fmtClock, useRosterDays, type RosterDay } from './useRosterDays';
+import { useDayStatuses } from './useDayStatuses';
 import { useFeatureFlags, usePrepayRequired } from '@/features/extras/useExtras';
 import { AddToCalendar } from '@/components/booking/AddToCalendar';
 import { AddProductCta, ProductsPicker, parseProductsParam, stringifyProducts, useChosenProducts } from '@/features/products/HomeProducts';
@@ -345,9 +346,22 @@ export default function BookingPage() {
     return closed;
   }, [workingHours.data]);
 
-  // الأيام اللي مواعيدها خلصت: بنسأل عن كل يوم مرة واحدة ونخفيه عن العميل
-  // أيام المستشفى + نوافذ الفتح المحفوظة لكل يوم في المدى الظاهر
-  const dayAvailability = useQueries({
+  // حالة كل الأيام في طلب واحد من الداتابيز (get_day_statuses): هي المصدر الوحيد لشكل شريط الأيام.
+  // لو الداتابيز لسه قديمة (الدالة مش موجودة) بنرجع للطريقة القديمة يوم بيوم تحت.
+  const dayStatusesEnabled = step === 'datetime' && !!serviceId && !noneOffers && (!staffNeeded || !!staffSel);
+  const dayStatuses = useDayStatuses({
+    serviceId,
+    from: dates.length ? formatDateKey(dates[0]!) : null,
+    to: dates.length ? formatDateKey(dates[dates.length - 1]!) : null,
+    staff: staffSel,
+    durationMin,
+    enabled: dayStatusesEnabled,
+  });
+  // الدالة مش موجودة أو فشلت بعد المحاولات → الاحتياطي القديم يوم بيوم (بدل ما الأيام تفضل من غير حالة)
+  const legacyDays = dayStatuses.isError;
+
+  // الطريقة القديمة (احتياطي بس): بنسأل عن كل يوم لوحده
+  const dayPerDay = useQueries({
     queries: dates.map((d) => {
       const key = formatDateKey(d);
       return {
@@ -380,7 +394,7 @@ export default function BookingPage() {
         },
         // اليوم المقفول أسبوعياً لسه بنسأل عنه لو فيه فتحة محفوظة (موسم أو نافذة يوم مستشفى)
         // وبنستنى ساعات العمل تتحمّل الأول، عشان مانسألش عن يوم مقفول بالغلط في أول لحظة
-        enabled: step === 'datetime' && !!serviceId && !noneOffers && (!staffNeeded || !!staffSel)
+        enabled: legacyDays && dayStatusesEnabled
           && workingHours.isFetched
           && (!closedDays.has(d.getDay()) || !!seasonFor(seasons.data, key) || !!roster.data?.days.get(key)?.from),
         staleTime: 60_000,
@@ -388,14 +402,35 @@ export default function BookingPage() {
       };
     }),
   });
+  // شكل موحّد لحالة كل يوم (من الدالة الجديدة أو من الاحتياطي) عشان باقي الصفحة تقراه بنفس الطريقة.
+  // اليوم اللي لسه مارجعش رده بيفضل «لسه بيحمّل» — مابقاش يتعرض «متاح» بالغلط.
+  type DayQ = { isSuccess: boolean; isFetched: boolean; isFetching: boolean; isPending: boolean; fetchStatus: string; data?: number };
+  const dayAvailability: DayQ[] = useMemo(() => dates.map((d, i): DayQ => {
+    if (legacyDays) return dayPerDay[i] as DayQ;
+    const st = dayStatuses.data?.get(formatDateKey(d));
+    if (st) return { isSuccess: true, isFetched: true, isFetching: false, isPending: false, fetchStatus: 'idle', data: st.slots };
+    if (dayStatuses.data) return { isSuccess: true, isFetched: true, isFetching: false, isPending: false, fetchStatus: 'idle', data: 0 };
+    return { isSuccess: false, isFetched: false, isFetching: dayStatuses.isFetching, isPending: true, fetchStatus: dayStatusesEnabled ? 'fetching' : 'idle', data: undefined };
+  }), [dates, legacyDays, dayPerDay, dayStatuses.data, dayStatuses.isFetching, dayStatusesEnabled]);
+  const pendingDays = useMemo(() => {
+    const out = new Set<string>();
+    if (!dayStatusesEnabled) return out;
+    dates.forEach((d, i) => { const q = dayAvailability[i]; if (q && !q.isSuccess && q.fetchStatus !== 'idle') out.add(formatDateKey(d)); });
+    return out;
+  }, [dates, dayAvailability, dayStatusesEnabled]);
+
   const fullyBookedDays = useMemo(() => {
     const full = new Set<string>();
+    if (dayStatuses.data && !legacyDays) {
+      dayStatuses.data.forEach((v, k) => { if (v.status === 'full') full.add(k); });
+      return full;
+    }
     dates.forEach((d, i) => {
       const q = dayAvailability[i];
       if (q?.isSuccess && q.data === 0) full.add(formatDateKey(d));
     });
     return full;
-  }, [dates, dayAvailability]);
+  }, [dates, dayAvailability, dayStatuses.data, legacyDays]);
 
   // الأيام اللي فيها مواعيد متاحة فعلاً — عشان يوم إجازة اتفتح بمواعيد مايظهرش «غير متاح»
   const openDays = useMemo(() => {
@@ -410,9 +445,14 @@ export default function BookingPage() {
   // يوم المستشفى = يوم روستر ومفيهوش ولا معاد (لو حلاق تاني شغال اليوم بيفضل عادي)
   const rosterDays = useMemo(() => {
     const out = new Set<string>();
+    if (dayStatuses.data && !legacyDays) {
+      // من الداتابيز: يوم مستشفى = صاحب المحل مش موجود ومفيش مواعيد (لو النافذة اللي بعد الشيفت اتملت بقى «مكتمل» مش «غير متاح»)
+      dayStatuses.data.forEach((v, k) => { if (v.status === 'off' && v.roster && roster.data?.days.has(k)) out.add(k); });
+      return out;
+    }
     roster.data?.days.forEach((_, k) => { if (fullyBookedDays.has(k)) out.add(k); });
     return out;
-  }, [roster.data, fullyBookedDays]);
+  }, [roster.data, fullyBookedDays, dayStatuses.data, legacyDays]);
   // أقرب يوم بعده فيه مواعيد فعلاً
   // أقرب يوم فيه مواعيد: بنستنى المواسم (الأيام المفتوحة استثنائياً) تتحمّل، ومابنعديش على يوم لسه بيتسأل عنه —
   // كان بيقول «الثلاثاء» والاتنين (يوم إجازة اتفتح) لسه ماتسألش عنه
@@ -423,7 +463,7 @@ export default function BookingPage() {
       if (k <= from) continue;
       const q = dayAvailability[i];
       if (q?.isFetching || (q?.isPending && q.fetchStatus !== 'idle')) return null;
-      if (q?.isSuccess && q.data > 0) return k;
+      if (q?.isSuccess && (q.data ?? 0) > 0) return k;
     }
     return null;
   }, [dates, dayAvailability, seasons.isFetched, roster.isFetched]);
@@ -1048,6 +1088,8 @@ export default function BookingPage() {
               seasons={seasons.data}
               rosterDays={rosterDays}
               rosterLabel={i18n.language === 'ar' ? roster.data?.label : undefined}
+              statuses={legacyDays ? undefined : dayStatuses.data}
+              pendingDays={pendingDays}
               onSelect={(d) => updateParams({ date: d, slot: null })}
             />
             <SeasonNotice dates={dates} seasons={seasons.data} />
