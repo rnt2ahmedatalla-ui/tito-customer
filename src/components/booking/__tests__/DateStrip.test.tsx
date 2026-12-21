@@ -131,3 +131,45 @@ describe('DateStrip يوم مقفول أسبوعياً مواعيده خلصت',
     expect(b.className).not.toContain('border-2');
   });
 });
+
+// حالة الأيام من الداتابيز (get_day_statuses): الشكل بيتبع الحالة بالظبط من غير تخمين
+describe('DateStrip with server statuses', () => {
+  afterEach(() => cleanup());
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+  const strip = (statuses: Map<string, import('@/features/booking/useDayStatuses').DayStatus>, pending?: Set<string>) => {
+    render(
+      <DateStrip dates={[D1, D2]} selectedDate={null} closedDays={new Set()} fullyBookedDays={new Set()} statuses={statuses} pendingDays={pending} onSelect={vi.fn()} />,
+    );
+    return (k: string) => document.querySelector(`[data-day="${k}"]`) as HTMLButtonElement;
+  };
+
+  it('full day reads مكتمل, absent owner reads غير متاح and is not selectable', () => {
+    const btn = strip(new Map([[D1_KEY, { status: 'full', slots: 0 }], [D2_KEY, { status: 'off', slots: 0 }]]));
+    expect(btn(D1_KEY).textContent).toContain('مكتمل');
+    expect(btn(D2_KEY).textContent).toContain('غير متاح');
+    expect(btn(D2_KEY).disabled).toBe(true);
+  });
+
+  it('hospital day stays tappable with its label; full hospital window reads مكتمل', () => {
+    const btn = strip(new Map([[D1_KEY, { status: 'off', slots: 0, roster: true }], [D2_KEY, { status: 'full', slots: 0, roster: true }]]));
+    expect(btn(D1_KEY).disabled).toBe(false);
+    expect(btn(D1_KEY).textContent).toContain('غير متاح');
+    expect(btn(D2_KEY).textContent).toContain('مكتمل');
+  });
+
+  it('today after hours reads خلص, not مكتمل', () => {
+    const btn = strip(new Map([[D1_KEY, { status: 'ended', slots: 0 }], [D2_KEY, { status: 'open', slots: 5 }]]));
+    expect(btn(D1_KEY).textContent).toContain('خلص');
+    expect(btn(D1_KEY).textContent).not.toContain('مكتمل');
+    expect(btn(D2_KEY).className).toContain('border-gold');
+  });
+
+  it('a day still loading is never drawn as available', () => {
+    render(<DateStrip dates={[D1]} selectedDate={null} closedDays={new Set()} fullyBookedDays={new Set()} pendingDays={new Set([D1_KEY])} onSelect={vi.fn()} />);
+    const b = document.querySelector(`[data-day="${D1_KEY}"]`) as HTMLButtonElement;
+    expect(b.className).not.toContain('border-2 border-gold');
+    expect(b.className).toContain('animate-pulse');
+  });
+});

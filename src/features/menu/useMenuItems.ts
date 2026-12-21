@@ -106,13 +106,15 @@ export function useMenuItems() {
   const query = useQuery({
     queryKey: ['menu_items'],
     queryFn: async (): Promise<MenuItem[]> => {
-      const { data, error } = await supabase
+      // menu_items مش في أنواع Supabase المولّدة لسه، فبنقراه من غير أنواع (ده اللي كان موقّع الـCI)
+      const untyped = supabase as unknown as { from: (t: string) => ReturnType<typeof supabase.from> };
+      const { data, error } = await untyped
         .from(MENU_TABLE)
         .select('id,label,label_en,icon,url,action,sort_order')
         .eq('enabled', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
-      return ((data ?? []) as MenuRow[])
+      return ((data ?? []) as unknown as MenuRow[])
         .map((row) => ({
           id: row.id,
           label: row.label,
