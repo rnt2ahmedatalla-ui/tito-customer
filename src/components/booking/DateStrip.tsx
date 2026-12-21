@@ -103,7 +103,7 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
               locked && 'cursor-not-allowed border-gold/40 bg-gold/10 text-ink/60',
               notSelectable && 'cursor-not-allowed',
               // يوم فيه مواعيد متاحة: إطار دهبي بس من غير مليان
-              !isSelected && hasSlots && 'border-2 border-gold bg-cream text-espresso hover:bg-gold/10',
+              !isSelected && hasSlots && 'border-2 border-gold bg-white text-espresso hover:bg-gold/10',
               // «غير متاح» / مكتمل: عادي من غير دهبي، بس بيتداس عشان المعاد الخاص
               !isSelected && !hasSlots && !isPending && 'border-default bg-sand/40 text-ink/70 hover:border-gold/60 hover:text-espresso',
               // لسه بنسأل: شكل محايد بينبض خفيف، مش «متاح» ولا «مكتمل»

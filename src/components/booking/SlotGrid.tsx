@@ -67,7 +67,7 @@ export function SlotGrid({ slots, selectedSlot, onSelect, isLoading, isError, er
             className={cn(
               'relative min-h-11 rounded-btn border px-1 text-sm font-semibold font-latin transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2',
-              isSelected ? 'border-gold bg-gold text-espresso' : 'border-default bg-cream text-espresso hover:border-gold',
+              isSelected ? 'border-gold bg-gold text-espresso' : 'border-default bg-white text-espresso hover:border-gold',
             )}
           >
             {formatCairoTime(slot, i18n.language)}
