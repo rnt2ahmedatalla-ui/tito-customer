@@ -638,7 +638,16 @@ export default function BookingPage() {
     }
   };
 
+  // الميعاد اللي اختاره لسه بيكفي؟ لو زوّد إضافة بوقت في المراجعة، المدة بتطول والميعاد ممكن مايبقاش متاح
+  // (كان بيعرف ده بس لما يدوس «أكد» ويطلع له خطأ)
+  const slotGone = step === 'review' && !!slot && slots.isSuccess && !slots.isFetching
+    && !(slots.data ?? []).some((s) => Date.parse(s) === Date.parse(slot));
   const handleConfirmBooking = async (payAtShop = false) => {
+    if (slotGone) {
+      toast.error(i18n.language === 'ar' ? 'الميعاد ده مابقاش يكفي الإضافات اللي اخترتها — اختار ميعاد تاني' : 'That time no longer fits the extras you picked — choose another time');
+      updateParams({ step: 'datetime', slot: null });
+      return;
+    }
     // الخدمة في البيت أو القاعة: لازم العنوان
     if (needsAddress && notes.trim().length < 6) {
       toast.error(i18n.language === 'ar' ? 'اكتب العنوان بالتفصيل في الملاحظات (المنطقة والشارع وأي علامة)' : 'Please write the full address in the notes');
@@ -1077,6 +1086,8 @@ export default function BookingPage() {
               ) : null}
             </div>
           ) : null}
+          {/* الإضافات قبل اختيار الميعاد: المدة بتتحسب صح والمواعيد اللي بتظهر بتكفي الخدمة كلها */}
+          {!noneOffers && (!staffNeeded || staffSel) ? extrasPicker : null}
           <div className={`mt-4 ${(staffNeeded && !staffSel) || noneOffers ? 'hidden' : ''}`}>
             <DateStrip
               dates={dates}
@@ -1205,6 +1216,14 @@ export default function BookingPage() {
               <p className="text-xs text-ink">{i18n.language === 'ar' ? 'السعر النهائي بيتحدد حسب الحلاق اللي هيتعيّن لك.' : 'The final price depends on the barber assigned to you.'}</p>
             ) : null}
           </div>
+          {slotGone ? (
+            <div role="alert" className="mt-3 rounded-card border border-warning/60 bg-warning/10 p-3 text-sm text-espresso">
+              <p className="font-semibold">{i18n.language === 'ar' ? 'الإضافات طوّلت مدة الحجز، والميعاد ده مابقاش يكفي.' : 'The extras made the booking longer, and this time no longer fits.'}</p>
+              <button type="button" className="mt-2 font-semibold text-bark underline underline-offset-4" onClick={() => updateParams({ step: 'datetime', slot: null })}>
+                {i18n.language === 'ar' ? 'اختار ميعاد تاني' : 'Choose another time'}
+              </button>
+            </div>
+          ) : null}
           {extrasPicker}
           <CouponBox price={orderSubtotal} applied={coupon} onApply={setCoupon} onClear={() => setCoupon(null)} />
           <div className="mt-4">
@@ -1403,6 +1422,18 @@ export default function BookingPage() {
       {/* Navigation */}
       {step !== 'success' && step !== 'payment' ? (
         <StickyBottomBar>
+          {/* ملخص صغير فوق الزرار: العميل شايف اختار إيه وبكام وهياخد قد إيه، من غير ما يرجع لفوق */}
+          {step === 'datetime' && selectedService ? (
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-ink" aria-live="polite">
+              <span className="min-w-0 truncate">
+                <b className="text-espresso">{i18n.language === 'ar' ? selectedService.name_ar : selectedService.name_en || selectedService.name_ar}</b>
+                {selectedExtras.length ? ` + ${selectedExtras.length}` : ''}
+                {' · '}{arHours(durationMin ?? Number(selectedService.duration_minutes), i18n.language === 'ar')}
+                {slot ? ` · ${formatCairoTime(slot, i18n.language)}` : ''}
+              </span>
+              <span className="shrink-0 font-latin text-sm font-bold text-bark">{formatEGP(orderSubtotal)}</span>
+            </div>
+          ) : null}
           <div className={cn('flex gap-2', 'flex-row items-stretch')}>
             {stepIndex > 0 ? (
               <Button

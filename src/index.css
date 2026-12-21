@@ -36,17 +36,18 @@ html.lock-gutter { scrollbar-gutter: stable; }
 html.dark {
   color-scheme: dark;
   --espresso: #f3e7d6;
-  --cream: #120b08;
-  --sand: #2c1e15;
+  /* الخلفية كانت شبه سودا (#120b08) فالموقع كان باين كئيب: بقت بني قهوة دافي، والكروت أفتح منها درجة */
+  --cream: #1c120d;
+  --sand: #382619;
   --ink-70: #cdb8a6;
   --c-espresso: 243 231 214;
   --c-gold: 216 164 86;
   --c-bark: 222 190 150;
-  --c-cream: 18 11 8;
-  --c-sand: 44 30 21;
+  --c-cream: 28 18 13;
+  --c-sand: 56 38 25;
   --c-gold-soft: 233 196 133;
   --c-ink: 205 184 166;
-  --c-white: 30 20 14;
+  --c-white: 41 28 20;
   --c-success: 74 190 128;
   --c-warning: 230 168 70;
   --c-danger: 240 98 84;
