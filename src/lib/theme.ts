@@ -26,7 +26,7 @@ export function applyTheme(animate = false) {
   }
   const dark = isDark();
   root.classList.toggle('dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1C120D' : '#341A0E');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14100D' : '#341A0E');
   listeners.forEach((l) => l());
 }
 
