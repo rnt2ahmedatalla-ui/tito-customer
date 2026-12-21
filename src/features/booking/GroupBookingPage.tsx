@@ -67,7 +67,7 @@ export default function GroupBookingPage() {
     queryFn: async () => {
       const { data, error: e } = await supabase
         .from('services')
-        .select('id, name_ar, name_en, price_egp, duration_minutes, description_ar, description_en, is_special, special_group')
+        .select('id, name_ar, name_en, price_egp, duration_minutes, description_ar, description_en, is_special, special_group, image_url')
         .eq('is_active', true)
         .eq('is_extra', false)
         .order('sort_order');

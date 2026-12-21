@@ -39,6 +39,7 @@ function rescheduleMessage(code: string, isAr: boolean): string {
   if (code.includes('CANCEL_WINDOW_PASSED')) return isAr ? 'وقت تغيير المعاد خلص' : 'The change window has passed';
   if (code.includes('TOO_SOON')) return isAr ? 'المعاد ده قريب أوي، اختار وقت أبعد' : 'That time is too soon';
   if (code.includes('TOO_FAR')) return isAr ? 'المعاد ده بعيد أوي' : 'That time is too far';
+  if (code.includes('RESCHEDULE_OFF')) return isAr ? 'تغيير المعاد مقفول دلوقتي، كلّم المحل' : 'Changing the time is off right now, contact the shop';
   if (code.includes('BOOKING_CLOSED')) return isAr ? 'الحجز مقفول دلوقتي' : 'Booking is closed right now';
   return isAr ? 'حصلت مشكلة، حاول تاني' : 'Something went wrong, try again';
 }
@@ -211,6 +212,8 @@ export default function BookingsPage() {
     },
   });
   const settings = useSettings();
+  // صاحب المحل بيقفل/يفتح «غيّر المعاد» من الإعدادات
+  const rescheduleOn = (settings.data as { reschedule_enabled?: boolean } | null | undefined)?.reschedule_enabled !== false;
   const cancelCfg = useCancelSettings();
   const cancelBooking = useCancelBooking();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
@@ -518,7 +521,7 @@ export default function BookingsPage() {
                       <Button size="sm" variant="secondary" className="w-full sm:w-auto">{t('bookings.resendProof')}</Button>
                     </Link>
                   ) : null}
-                  {(booking.status === 'confirmed' || booking.status === 'pending_payment') ? (
+                  {(booking.status === 'confirmed' || booking.status === 'pending_payment') && rescheduleOn ? (
                     <Button
                       size="sm"
                       variant="secondary"
