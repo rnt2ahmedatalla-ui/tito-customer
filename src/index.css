@@ -299,8 +299,8 @@ html.dark :where(button, a, [role=tab]).bg-gold { font-weight: 700; }
 .fixed.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]),
 .fixed.inset-0 > .absolute.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]),
 .wk-back, .qc-back {
-  -webkit-backdrop-filter: blur(6px) saturate(1.05);
-  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
   transition: opacity .22s ease, backdrop-filter .22s ease, -webkit-backdrop-filter .22s ease;
 }
 .fixed.inset-0.opacity-0:is([class*="bg-black/"], [class*="bg-espresso/"]) { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
