@@ -16,6 +16,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+// وضع الفحص (QA): بيشتغل بس لو حد فتح الصفحة بـ ?qa=1 على جهازه — بيسمح للفحص الآلي يحدّث البيانات
+try {
+  if (new URLSearchParams(window.location.search).get('qa') === '1') sessionStorage.setItem('tito.qa', '1');
+  if (sessionStorage.getItem('tito.qa') === '1') (window as unknown as { __titoQC?: QueryClient }).__titoQC = queryClient;
+} catch { /* */ }
 
 export { queryClient };
 
