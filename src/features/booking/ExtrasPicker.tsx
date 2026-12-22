@@ -24,7 +24,8 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
   const ar = !i18n.language || i18n.language.startsWith('ar');
   const [all, setAll] = useState(false);
   if (!extras.length) return null;
-  const SHOW = compact ? 6 : 6;
+  // صفين بس: لحد ١٠ إضافات كلهم ظاهرين (٥ في الصف)، ولو أكتر بيظهر «كمان»
+  const SHOW = 10;
   // المختار دايماً ظاهر حتى لو في آخر القايمة
   const visible = all ? extras : extras.filter((e, i) => i < SHOW || selected.includes(e.id));
   const hidden = extras.length - visible.length;
@@ -42,7 +43,7 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
             : (ar ? 'اختياري' : 'Optional')}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 max-[340px]:grid-cols-2 sm:grid-cols-6">
+      <div className={cn('grid gap-1.5', extras.length <= 8 ? 'grid-cols-4' : 'grid-cols-5', 'max-[330px]:grid-cols-4')}>
         {visible.map((e) => {
           const on = selected.includes(e.id);
           const off = disabled?.(e.id) ?? false;
@@ -56,14 +57,14 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
               title={off ? (ar ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this') : undefined}
               onClick={() => onToggle(e.id)}
               className={cn(
-                'relative flex min-h-[74px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center transition-[background-color,border-color,transform,opacity] duration-200 active:scale-95',
+                'relative flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 text-center transition-[background-color,border-color,transform,opacity] duration-200 active:scale-95',
                 off ? 'border-default bg-white opacity-40' : on ? 'border-gold bg-gold/12 shadow-warm' : 'border-default bg-white hover:border-gold/60',
               )}
             >
-              <span className={cn('grid size-8 place-items-center rounded-xl transition-colors', on ? 'bg-gold text-espresso' : 'bg-sand text-bark')}><ServiceIcon name={`${e.name_ar} ${e.name_en ?? ''}`} icon={e.icon} className="size-[17px]" /></span>
-              <span className="line-clamp-2 text-[11.5px] font-semibold leading-tight text-espresso">{name}</span>
-              <span dir="ltr" className="font-latin text-[10.5px] font-semibold text-bark">+{formatEGP(price(e))}</span>
-              {on ? <span className="absolute end-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-gold text-espresso"><Check className="size-2.5" strokeWidth={3.5} aria-hidden /></span> : null}
+              <span className={cn('grid size-7 place-items-center rounded-lg transition-colors', on ? 'bg-gold text-espresso' : 'bg-sand text-bark')}><ServiceIcon name={`${e.name_ar} ${e.name_en ?? ''}`} icon={e.icon} className="size-4" /></span>
+              <span className="line-clamp-2 w-full break-words text-[11.5px] font-bold leading-[1.15] text-espresso [hyphens:auto]">{name}</span>
+              <span dir="ltr" className="font-latin text-[10.5px] font-bold text-bark">+{formatEGP(price(e))}</span>
+              {on ? <span className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-gold text-espresso"><Check className="size-2.5" strokeWidth={3.5} aria-hidden /></span> : null}
             </button>
           );
         })}

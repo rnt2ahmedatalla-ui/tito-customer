@@ -294,3 +294,14 @@ html.dark .help-card { background: rgb(29 22 18); }
 html.dark .bg-gold { background-color: rgb(230 188 114) !important; color: #140a04; }
 html.dark .bg-gold :where(span, svg, p), html.dark .bg-gold.text-espresso, html.dark .bg-gold .text-espresso, html.dark .bg-gold .text-ink-70, html.dark .bg-gold .text-cream { color: #140a04; }
 html.dark :where(button, a, [role=tab]).bg-gold { font-weight: 700; }
+
+/* أي نافذة بتفتح فوق الصفحة: الخلفية اللي وراها بتتغبّش شوية (بلور خفيف) وبيظهر بنعومة */
+.fixed.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]),
+.fixed.inset-0 > .absolute.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]),
+.wk-back, .qc-back {
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  transition: opacity .22s ease, backdrop-filter .22s ease, -webkit-backdrop-filter .22s ease;
+}
+.fixed.inset-0.opacity-0:is([class*="bg-black/"], [class*="bg-espresso/"]) { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+@media (prefers-reduced-transparency: reduce) { .fixed.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]), .wk-back, .qc-back { -webkit-backdrop-filter: none; backdrop-filter: none; } }
