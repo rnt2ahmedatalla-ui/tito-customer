@@ -72,7 +72,7 @@ export function CategoryTabs({ cats, value, onChange }: { cats: StoreCategory[];
     </button>
   );
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+    <div className="flex flex-wrap gap-2 pb-1">
       {item('all', L('الكل', 'All'))}
       {cats.map((c) => item(c.id, ar ? c.name_ar : c.name_en || c.name_ar, c.icon))}
     </div>

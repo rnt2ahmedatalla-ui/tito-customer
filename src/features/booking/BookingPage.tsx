@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useQueries } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { BellRing, Check, Clock, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Plus, Scissors, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { BellRing, Check, Clock, ChevronDown, ChevronLeft, ChevronRight, Crown, Info, MessageCircle, Scissors, Star, type LucideIcon } from 'lucide-react';
 import { ServiceIcon } from '@/features/home/Showcase';
 import { PageShell } from '@/components/layout/PageShell';
 import { MoveHostNotice } from '@/components/layout/MoveHostNotice';
@@ -37,6 +37,7 @@ import { useStoreActions } from '@/features/products/useStore';
 import { HoldTimer } from '@/components/booking/HoldTimer';
 import { PaymentPanel } from '@/components/booking/PaymentPanel';
 import { LeatherPattern } from '@/components/brand/Pattern';
+import { ExtrasPicker } from './ExtrasPicker';
 import { useServices, useSettings, useWorkingHours } from '@/features/home/useHomeData';
 import { useAuth, useProfile, isProfileComplete } from '@/features/profile/useAuth';
 import { useSignIn } from '@/features/profile/useAuth';
@@ -558,40 +559,8 @@ export default function BookingPage() {
   }, [staffId, visKey, extraIds.join(',')]);
   // الإضافات مفتوحة على طول وبشكل مضغوط: العميل بيختار من غير ما يدوس يفتح (ولو اتفتح بضغطة مش هيفتحها)
   const extrasPicker = extrasVisible.length > 0 ? (
-    <div className="mt-3 rounded-card border border-default">
-      <p className="px-2.5 pt-2 text-xs font-semibold text-espresso">
-        {t('booking.extras')}
-        <span className="ms-1 font-normal text-ink">
-          {extraIds.length ? (i18n.language?.startsWith('ar') ? `(${extraIds.length} مختارة)` : `(${extraIds.length} selected)`) : i18n.language?.startsWith('ar') ? '(اختياري)' : '(optional)'}
-        </span>
-      </p>
-      {(
-        <div className="flex flex-wrap gap-1 p-2 pt-1.5">
-          {extraServices.map((extra) => {
-            const on = extraIds.includes(extra.id);
-            const off = !!staffId && !offers(staffId, [extra.id]);
-            const ar = i18n.language?.startsWith('ar');
-            return (
-              <button
-                key={extra.id}
-                type="button"
-                aria-pressed={on}
-                disabled={off}
-                title={off ? (i18n.language?.startsWith('ar') ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this add-on') : undefined}
-                onClick={() => toggleExtra(extra.id)}
-                className={cn(
-                  'inline-flex min-h-8 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-5 text-espresso transition-colors',
-                  off ? 'border-default bg-white opacity-45' : on ? 'border-gold bg-gold/15 ring-1 ring-gold' : 'border-default bg-white',
-                )}
-              >
-                {on ? <Check className="size-3 text-bark" strokeWidth={3} aria-hidden /> : <Plus className="size-3 text-bark/60" strokeWidth={3} aria-hidden />}
-                <span>{ar ? extra.name_ar : extra.name_en || extra.name_ar}</span>
-                <span dir="ltr" className="font-latin text-[10px] font-semibold text-bark">+{formatEGP(Number(extra.price_egp))}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+    <div className="mt-3 rounded-card border border-default p-2.5">
+      <ExtrasPicker extras={extraServices} selected={extraIds} onToggle={toggleExtra} disabled={(id) => !!staffId && !offers(staffId, [id])} priceOf={(e) => priceOf(e, staffId)} />
     </div>
   ) : null;
 
@@ -966,32 +935,9 @@ export default function BookingPage() {
               ))
             )}
             {extraServices.length > 0 ? (
-              <BookBlock icon={Sparkles} title={t('booking.extras')} hint={i18n.language === 'ar' ? 'اختياري — تقدر تختار أكتر من واحدة' : 'Optional — pick any'}>
-                <div className="flex flex-wrap gap-1.5">
-                  {extraServices.map((extra) => {
-                    const on = extraIds.includes(extra.id);
-                    const off = !!staffId && !offers(staffId, [extra.id]);
-                    return (
-                      <button
-                        key={extra.id}
-                        type="button"
-                        aria-pressed={on}
-                        disabled={off}
-                        title={off ? (i18n.language === 'ar' ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this add-on') : undefined}
-                        onClick={() => toggleExtra(extra.id)}
-                        className={cn(
-                          'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-brand active:scale-95',
-                          off ? 'border-default bg-white text-espresso opacity-45' : on ? 'border-gold bg-gold font-semibold text-espresso shadow-warm' : 'border-default bg-white text-espresso hover:border-gold/60',
-                        )}
-                      >
-                        {on ? <Check className="size-3.5" strokeWidth={3} /> : <Plus className="size-3.5 text-bark" />}
-                        {i18n.language === 'ar' ? extra.name_ar : extra.name_en || extra.name_ar}
-                        <span className={cn('font-latin text-xs', on ? 'text-espresso/80' : 'text-bark')}>+{priceOf(extra, staffId)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </BookBlock>
+              <section className="rounded-card border border-default bg-white p-3">
+                <ExtrasPicker extras={extraServices} selected={extraIds} onToggle={toggleExtra} disabled={(id) => !!staffId && !offers(staffId, [id])} priceOf={(e) => priceOf(e, staffId)} />
+              </section>
             ) : null}
             <ProductsPicker value={chosenProducts} onChange={(m) => updateParams({ prods: stringifyProducts(m) })} />
           </div>

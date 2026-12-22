@@ -21,7 +21,7 @@ import { isMissingFunction } from '@/lib/rpcMissing';
 import { ProfileModal } from '@/components/layout/ProfileModal';
 import { ServiceTile } from '@/components/booking/ServiceTile';
 import { Sheet } from '@/components/ui/Sheet';
-import { ExtraCard } from '@/components/booking/ExtraCard';
+import { ExtrasPicker } from './ExtrasPicker';
 import { StaffAvatar } from '@/components/staff/StaffParts';
 import { useActiveStaff, useStaffServices, type StaffMember } from './useBooking';
 import { cn } from '@/lib/cn';
@@ -98,7 +98,7 @@ export default function GroupBookingPage() {
     queryFn: async () => {
       const { data, error: e } = await supabase
         .from('services')
-        .select('id, name_ar, name_en, price_egp, duration_minutes')
+        .select('id, name_ar, name_en, price_egp, duration_minutes, icon')
         .eq('is_active', true)
         .eq('is_extra', true)
         .order('sort_order');
@@ -894,12 +894,39 @@ function SlotPicker({
   });
   const allSlots = slotsQuery.data ?? [];
   const slots = rules.minMs ? allSlots.filter((s) => new Date(s).getTime() >= (rules.minMs as number)) : allSlots;
+  // بعد ما يختار المعاد الكارت بيتقفل لسطر واحد، و«تعديل» بيفتحه — الصفحة متبقاش طويلة
+  const [editing, setEditing] = useState(!slot);
+  const [showExtras, setShowExtras] = useState(selectedExtras.length > 0);
+  const days = useMemo(() => {
+    const out: Array<{ ymd: string; dow: string; d: string }> = [];
+    const base = new Date(`${todayStr()}T12:00:00Z`);
+    for (let i = 0; i < 7; i++) {
+      const x = new Date(base.getTime() + i * 86400_000);
+      out.push({ ymd: x.toISOString().slice(0, 10), dow: new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }).format(x), d: String(x.getUTCDate()) });
+    }
+    return out;
+  }, [isAr]);
+  const chosenExtras = extrasOptions.filter((x) => selectedExtras.includes(x.id));
+  const dayLabel = new Intl.DateTimeFormat(isAr ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+
+  if (slot && !editing) {
+    return (
+      <div className="flex items-center gap-3 rounded-card border border-gold/50 bg-gold/8 p-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold font-latin text-sm font-bold text-espresso">{index + 1}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-espresso">{label}{chosenExtras.length ? (isAr ? ` + ${chosenExtras.length} إضافة` : ` + ${chosenExtras.length} add-ons`) : ''}</p>
+          <p className="text-xs text-ink">{dayLabel} · <span className="font-latin">{formatCairoTime(slot, i18n.language)}</span></p>
+        </div>
+        <button type="button" onClick={() => setEditing(true)} className="press min-h-10 rounded-btn border border-default bg-white px-3 text-xs font-semibold text-espresso">{isAr ? 'تعديل' : 'Edit'}</button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-2 rounded-card border border-default bg-white p-4">
-      <p className="font-semibold text-espresso">
-        {isAr ? `الشخص ${index + 1}: ` : `Person ${index + 1}: `}
-        <span className="font-normal">{label}</span>
+    <div className="space-y-3 rounded-card border border-default bg-white p-3.5">
+      <p className="flex items-center gap-2 font-semibold text-espresso">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sand font-latin text-xs font-bold">{index + 1}</span>
+        <span className="min-w-0 truncate">{label}</span>
       </p>
       {noneOffers ? (
         <p className="rounded-btn bg-sand/50 p-2 text-xs text-ink">
@@ -936,13 +963,14 @@ function SlotPicker({
           ))}
         </div>
       ) : null}
-      <input
-        type="date"
-        value={date}
-        min={todayStr()}
-        onChange={(e) => onDate(e.target.value)}
-        className="min-h-11 w-full rounded-btn border border-default bg-white px-3 text-sm font-latin"
-      />
+      <div className="grid grid-cols-7 gap-1" role="group" aria-label={isAr ? 'اليوم' : 'Day'}>
+        {days.map((d) => (
+          <button key={d.ymd} type="button" onClick={() => onDate(d.ymd)} aria-pressed={date === d.ymd}
+            className={cn('flex min-h-14 flex-col items-center justify-center rounded-xl border text-[10.5px] transition-colors', date === d.ymd ? 'border-gold bg-gold font-semibold text-espresso' : 'border-default bg-white text-ink')}>
+            <span className="truncate">{d.dow}</span><b className="font-latin text-sm text-espresso">{d.d}</b>
+          </button>
+        ))}
+      </div>
       {rules.waitForPrev ? (
         <p className="text-xs text-ink-70">
           {isAr ? 'اختار معاد الشخص اللي قبله الأول' : 'Pick the previous person\'s time first'}
@@ -959,7 +987,7 @@ function SlotPicker({
             <button
               key={s}
               type="button"
-              onClick={() => onSlot(s)}
+              onClick={() => { onSlot(s); setEditing(false); }}
               className={cn(
                 'rounded-btn border px-2.5 py-1 font-latin text-xs transition-colors',
                 slot === s ? 'border-gold bg-gold/20 font-semibold' : 'border-default bg-white',
@@ -972,24 +1000,14 @@ function SlotPicker({
       )}
 
       {extrasOptions.length > 0 ? (
-        <div className="pt-2">
-          <p className="mb-1 text-xs font-medium text-ink-70">
-            {isAr ? 'إضافات لهذا الشخص (اختياري، ممكن أكتر من واحدة)' : 'Add-ons for this person (optional, pick several)'}
-          </p>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {extrasOptions.map((x) => (
-              <ExtraCard
-                key={x.id}
-                compact
-                extra={x}
-                selected={selectedExtras.includes(x.id)}
-                onToggle={() =>
-                  onExtras(selectedExtras.includes(x.id) ? selectedExtras.filter((i) => i !== x.id) : [...selectedExtras, x.id])
-                }
-              />
-            ))}
-          </div>
-        </div>
+        showExtras ? (
+          <ExtrasPicker extras={extrasOptions} selected={selectedExtras} title={isAr ? 'إضافات للشخص ده' : 'Add-ons for this person'}
+            onToggle={(id) => onExtras(selectedExtras.includes(id) ? selectedExtras.filter((i) => i !== id) : [...selectedExtras, id])} />
+        ) : (
+          <button type="button" onClick={() => setShowExtras(true)} className="press min-h-10 rounded-btn border border-dashed border-default px-3 text-xs font-semibold text-bark">
+            {isAr ? '+ إضافات (ماسك، سشوار…)' : '+ Add-ons (mask, blow dry…)'}
+          </button>
+        )
       ) : null}
     </div>
   );

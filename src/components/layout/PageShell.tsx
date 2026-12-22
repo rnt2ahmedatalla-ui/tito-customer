@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';
-import { QuickMenu } from '@/features/menu/QuickMenu';
+import { HelpCard } from '@/features/menu/HelpCard';
 import { PendingHoldCard } from '@/features/home/QuickActions';
 import { VT } from '@/lib/viewTransition';
 import { cn } from '@/lib/cn';
@@ -57,7 +57,7 @@ export function PageShell({
       </main>
       <PendingHoldCard />
       <BottomNav />
-      <QuickMenu />
+      <HelpCard />
     </div>
   );
 }
