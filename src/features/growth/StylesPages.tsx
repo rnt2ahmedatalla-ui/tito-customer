@@ -97,7 +97,7 @@ export function StyleDetail() {
             {shown ? <img src={galleryUrl(shown.full_path || shown.thumb_path)} alt={title} className="aspect-square w-full object-cover md:aspect-[4/5] md:max-h-[72vh]" /> : <div className="aspect-square md:aspect-[4/5]" />}
           </div>
           {s.photos.length > 1 ? (
-            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+            <div className="mt-2 flex flex-wrap gap-1.5 pb-1">
               {s.photos.map((ph, k) => (
                 <button key={ph.id} type="button" aria-label={`${k + 1}`} onClick={() => setI(k)} className={`size-16 shrink-0 overflow-hidden rounded-btn ring-2 ${k === i ? 'ring-gold' : 'ring-transparent'}`}>
                   <img src={galleryUrl(ph.thumb_path)} alt="" loading="lazy" className="size-full object-cover" />
