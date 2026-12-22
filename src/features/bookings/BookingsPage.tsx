@@ -64,7 +64,7 @@ function RescheduleBox({
   const [error, setError] = useState<string | null>(null);
 
   const slotsQuery = useQuery({
-    queryKey: ['reschedule-slots', serviceId, date, staffId, booking.duration_minutes],
+    queryKey: ['reschedule-slots', booking.id, serviceId, date, staffId, booking.duration_minutes],
     enabled: !!date && !!serviceId,
     queryFn: async () => {
       // لو الحجز على حلاق معين، المواعيد البديلة بتبقى بتاعته هو (جدوله واستراحاته)
@@ -73,6 +73,9 @@ function RescheduleBox({
       const bookingMin = Number(booking.duration_minutes ?? 0);
       const svcMin = Number(booking.service?.duration_minutes ?? 0);
       const dur: Record<string, unknown> = bookingMin > svcMin && svcMin > 0 ? { p_duration_min: bookingMin } : {};
+      // مواعيد تغيير الحجز: حجزك القديم مش بيقفل عليك، فتقدر تأخّر أو تقدّم ربع ساعة
+      const own = await rpcUntyped('get_reschedule_slots', { p_booking_id: booking.id, p_date: date });
+      if (!own.error) return ((own.data ?? []) as Array<{ start_at: string }>).map((s) => s.start_at);
       const { data, error: rpcErr } = staffId
         ? await rpcUntyped('get_available_slots_staff', { p_service_id: serviceId, p_date: date, p_staff_id: staffId, ...dur })
         : await rpcUntyped('get_available_slots', { p_service_id: serviceId, p_date: date, ...dur });

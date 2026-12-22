@@ -301,7 +301,7 @@ html.dark :where(button, a, [role=tab]).bg-gold { font-weight: 700; }
 .wk-back, .qc-back {
   -webkit-backdrop-filter: blur(1.5px);
   backdrop-filter: blur(1.5px);
-  transition: opacity .22s ease, backdrop-filter .22s ease, -webkit-backdrop-filter .22s ease;
+  transition: opacity .25s ease;
 }
 .fixed.inset-0.opacity-0:is([class*="bg-black/"], [class*="bg-espresso/"]) { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
 @media (prefers-reduced-transparency: reduce) { .fixed.inset-0:is([class*="bg-black/"], [class*="bg-espresso/"], [class*="bg-ink/"]), .wk-back, .qc-back { -webkit-backdrop-filter: none; backdrop-filter: none; } }
