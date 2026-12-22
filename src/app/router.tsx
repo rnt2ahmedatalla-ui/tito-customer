@@ -90,6 +90,13 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
   [/^\/review/, 'تقييم', 'Review'],
   [/^\/screen/, 'شاشة الدور', 'Queue screen'],
   [/^\/qr$/, 'روابطنا', 'Links'],
+  [/^\/gifts/, 'الهدايا', 'Gifts'],
+  [/^\/privacy/, 'سياسة الخصوصية', 'Privacy policy'],
+  [/^\/styles/, 'القصّات', 'Styles'],
+  [/^\/move\//, 'تغيير المعاد', 'Change time'],
+  [/^\/attend\//, 'تأكيد الحضور', 'Confirm attendance'],
+  [/^\/rate\//, 'قيّم زيارتك', 'Rate your visit'],
+  [/^\/gift\//, 'هدية', 'Gift'],
 ];
 
 const PUBLIC_ORIGIN = import.meta.env.VITE_PUBLIC_ORIGIN || 'https://tito-customer.pages.dev';

@@ -18,6 +18,12 @@ export type ErrorCode =
   | 'SIGNED_OUT'
   | 'INVALID_NAME'
   | 'INVALID_PHONE'
+  | 'TOO_SOON'
+  | 'TOO_FAR'
+  | 'SERVICE_UNAVAILABLE'
+  | 'PAY_AT_SHOP_DISABLED'
+  | 'ALREADY_CLOSED'
+  | 'RESCHEDULE_OFF'
   | 'UNKNOWN';
 
 const CODE_PATTERNS: { pattern: RegExp; code: ErrorCode }[] = [
@@ -36,6 +42,12 @@ const CODE_PATTERNS: { pattern: RegExp; code: ErrorCode }[] = [
   { pattern: /COUPON_INVALID/i, code: 'COUPON_INVALID' },
   { pattern: /INVALID_NAME/i, code: 'INVALID_NAME' },
   { pattern: /INVALID_PHONE/i, code: 'INVALID_PHONE' },
+  { pattern: /TOO_SOON/i, code: 'TOO_SOON' },
+  { pattern: /TOO_FAR/i, code: 'TOO_FAR' },
+  { pattern: /SERVICE_UNAVAILABLE/i, code: 'SERVICE_UNAVAILABLE' },
+  { pattern: /PAY_AT_SHOP_DISABLED/i, code: 'PAY_AT_SHOP_DISABLED' },
+  { pattern: /ALREADY_CLOSED/i, code: 'ALREADY_CLOSED' },
+  { pattern: /RESCHEDULE_OFF/i, code: 'RESCHEDULE_OFF' },
   // الجلسة خلصت أو اتسحبت (اتسجّل دخول من جهاز/نافذة تانية) — الحل يسجّل دخول تاني، مش «حاول تاني»
   { pattern: /JWT expired|Auth session missing|Invalid Refresh Token|refresh_token_not_found|PGRST301|not authenticated/i, code: 'SIGNED_OUT' },
   // الطلب ما وصلش أصلاً (نت ضعيف/مقطوع أو اتقطع في النص)
