@@ -197,7 +197,13 @@
     "NETWORK": "Weak or no connection — check it and try again",
     "SIGNED_OUT": "You were signed out — sign in again to continue",
     "INVALID_NAME": "Enter your name (at least 2 letters)",
-    "INVALID_PHONE": "Mobile must be 11 digits starting with 010, 011, 012 or 015"
+    "INVALID_PHONE": "Mobile must be 11 digits starting with 010, 011, 012 or 015",
+    "TOO_SOON": "That time is too soon. Pick a later one.",
+    "TOO_FAR": "That date is too far ahead.",
+    "SERVICE_UNAVAILABLE": "This service isn’t available right now.",
+    "PAY_AT_SHOP_DISABLED": "Pay-at-shop is off right now — choose another payment method.",
+    "ALREADY_CLOSED": "This booking is already closed or cancelled. Check “My bookings”.",
+    "RESCHEDULE_OFF": "Rescheduling is off right now — contact us to change it."
   },
   "common": {
     "back": "Back",
