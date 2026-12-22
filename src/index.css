@@ -289,3 +289,8 @@ html.dark .help-card { background: rgb(29 22 18); }
   .help-card, .help-card-closed { transition: opacity .15s ease; transform: none; }
   .help-card-open .hc-in { animation: none; }
 }
+
+/* الليلي: أي تاب/زرار دهبي — الدهبي أفتح والكتابة عليه غامقة وتقيلة عشان تبان كويس */
+html.dark .bg-gold { background-color: rgb(230 188 114) !important; color: #140a04; }
+html.dark .bg-gold :where(span, svg, p), html.dark .bg-gold.text-espresso, html.dark .bg-gold .text-espresso, html.dark .bg-gold .text-ink-70, html.dark .bg-gold .text-cream { color: #140a04; }
+html.dark :where(button, a, [role=tab]).bg-gold { font-weight: 700; }
