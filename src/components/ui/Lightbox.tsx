@@ -57,7 +57,7 @@ export function Lightbox({
       }}
     >
       <div className="flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] text-[#fff]" dir="ltr">
-        <span className="font-latin text-sm opacity-80">{index + 1} / {n}</span>
+        <span className="font-latin text-sm opacity-80"><bdi dir="ltr">{index + 1} / {n}</bdi></span>
         <button type="button" aria-label="close" onClick={onClose} className="flex size-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
           <X className="size-6" />
         </button>
