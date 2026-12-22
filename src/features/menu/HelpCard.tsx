@@ -152,7 +152,7 @@ export function HelpCard() {
         aria-expanded={open}
         aria-label={L('مساعدة وتواصل', 'Help & contact')}
         data-testid="help-fab"
-        className={cn('help-fab fixed z-40 flex h-11 items-center gap-2 rounded-full border border-gold/50 bg-white text-bark shadow-warm transition-[padding,transform] duration-300 ease-brand active:scale-95 dark:bg-[#241b14] dark:text-gold', label && !open ? 'ps-3 pe-4' : 'w-11 justify-center')}
+        className={cn('help-fab fixed z-[72] flex h-11 items-center gap-2 rounded-full border border-gold/50 bg-white text-bark shadow-warm transition-[padding,transform] duration-300 ease-brand active:scale-95 dark:bg-[#241b14] dark:text-gold', label && !open ? 'ps-3 pe-4' : 'w-11 justify-center')}
         style={{ insetInlineEnd: 12, bottom: 'calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom))' }}
       >
         {open ? <X className="size-5" aria-hidden /> : <CircleHelp className="size-5 shrink-0" aria-hidden />}
@@ -160,7 +160,7 @@ export function HelpCard() {
       </button>
       {mounted ? (
         <>
-          <div aria-hidden onClick={() => toggle(false)} className={cn('fixed inset-0 z-40 bg-black/40 transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')} />
+          <div aria-hidden onClick={() => toggle(false)} className={cn('fixed inset-0 z-[70] bg-black/40 transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')} />
           <div
             ref={panel}
             role="dialog"
@@ -168,7 +168,7 @@ export function HelpCard() {
             aria-label={L('مساعد تيتو', 'Tito helper')}
             tabIndex={-1}
             data-testid="help-card"
-            className={cn('help-card fixed z-50 flex flex-col overflow-hidden rounded-[22px] border border-default bg-cream shadow-[0_20px_60px_rgba(0,0,0,.35)] outline-none', open ? 'help-card-open' : 'help-card-closed')}
+            className={cn('help-card fixed z-[71] flex flex-col overflow-hidden rounded-[22px] border border-default bg-cream shadow-[0_20px_60px_rgba(0,0,0,.35)] outline-none', open ? 'help-card-open' : 'help-card-closed')}
             style={{ insetInlineEnd: 12, bottom: 'calc(var(--nav-h, 0px) + 64px + env(safe-area-inset-bottom))', width: 'min(360px, calc(100vw - 24px))', maxHeight: 'min(600px, calc(100dvh - var(--nav-h, 0px) - 140px))' }}
           >
             <div className="flex items-center gap-2 px-4 pb-2 pt-3.5">
@@ -221,7 +221,7 @@ export function HelpCard() {
               )}
 
               {contact.length ? (
-                <div className="hc-in grid grid-cols-4 gap-1.5 border-t border-default pt-3">
+                <div className="hc-in grid gap-1.5 border-t border-default pt-3" style={{ gridTemplateColumns: `repeat(${Math.min(4, contact.length)}, minmax(0, 1fr))` }}>
                   {contact.map((i) => (
                     <button key={i.id} type="button" onClick={() => void activate(i)} className="flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl bg-white text-[11.5px] font-semibold text-espresso active:scale-95">
                       <MenuIcon name={i.icon} className="size-5 text-bark" /><span className="truncate">{nameOf(i)}</span>

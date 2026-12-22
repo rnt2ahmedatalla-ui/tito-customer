@@ -42,7 +42,7 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
             : (ar ? 'اختياري' : 'Optional')}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 max-[340px]:grid-cols-2 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-1.5 max-[340px]:grid-cols-2 sm:grid-cols-6">
         {visible.map((e) => {
           const on = selected.includes(e.id);
           const off = disabled?.(e.id) ?? false;
