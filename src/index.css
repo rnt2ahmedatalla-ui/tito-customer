@@ -276,3 +276,16 @@ html.dark .product-photo {
   background: radial-gradient(120% 80% at 50% 15%, #fffdf9 0%, #f6efe4 55%, #eadfcd 100%);
   padding: 6px;
 }
+
+/* مساعد تيتو: الكارت بيكبر من ركن الزرار ويرجعله وهو بيقفل */
+.help-card { transform-origin: bottom left; transition: transform .46s cubic-bezier(.22,1,.36,1), opacity .22s ease; will-change: transform, opacity; }
+[dir='ltr'] .help-card { transform-origin: bottom right; }
+.help-card-closed { transform: scale(.14) translateY(30px); opacity: 0; transition: transform .3s cubic-bezier(.55,0,.75,.2), opacity .24s ease .04s; pointer-events: none; }
+.help-card-open { transform: none; opacity: 1; }
+.help-card-open .hc-in { animation: hc-rise .42s cubic-bezier(.22,1,.36,1) both; }
+@keyframes hc-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.dark .help-card { background: rgb(29 22 18); }
+@media (prefers-reduced-motion: reduce) {
+  .help-card, .help-card-closed { transition: opacity .15s ease; transform: none; }
+  .help-card-open .hc-in { animation: none; }
+}
