@@ -100,7 +100,8 @@ const PAGE_NAMES: Array<[RegExp, string, string]> = [
 ];
 
 const PUBLIC_ORIGIN = import.meta.env.VITE_PUBLIC_ORIGIN || 'https://tito-customer.pages.dev';
-const DEFAULT_DESCRIPTION = 'احجز دورك في tito — صالون حلاقة فاخر في مصر';
+const DESCRIPTION_AR = 'احجز دورك في tito — صالون حلاقة فاخر في مصر';
+const DESCRIPTION_EN = 'Book your slot at tito, a premium barbershop in Egypt';
 
 function setMeta(name: string, content: string, property = false) {
   const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
@@ -134,7 +135,8 @@ function PageTitle() {
     const label = pathname === '/' ? '' : hit ? (ar ? hit[1] : hit[2]) : ar ? 'الصفحة مش موجودة' : 'Page not found';
     const title = label ? `${shop} | ${label}` : shop;
     const url = `${PUBLIC_ORIGIN}${pathname === '/' ? '/' : pathname}`;
-    const description = hit ? `${ar ? hit[1] : hit[2]} — ${DEFAULT_DESCRIPTION}` : DEFAULT_DESCRIPTION;
+    const base = ar ? DESCRIPTION_AR : DESCRIPTION_EN;
+    const description = hit ? `${ar ? hit[1] : hit[2]} — ${base}` : base;
     document.title = title;
     setCanonical(url);
     setMeta('description', description);

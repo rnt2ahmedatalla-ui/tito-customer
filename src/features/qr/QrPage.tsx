@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { assetUrl } from '@/lib/urls';
 import { MenuIcon } from '@/features/menu/menuIcons';
@@ -20,6 +21,9 @@ const SOCIAL_LABELS = ['واتساب', 'فيسبوك', 'انستجرام', 'تي
 const PAY_LABELS = ['إنستاباي', 'انستاباي', 'انستاباى', 'كاش', 'فودافون كاش'];
 const REVIEW_LABELS = ['قيّمنا', 'قيمنا', 'تقييم'];
 
+/** أسماء البذرة بالإنجليزي (لو الجدول ماجاش) */
+const SEED_EN: Record<string, string> = { احجز: 'Book', واتساب: 'WhatsApp', 'قيّمنا': 'Rate us', فيسبوك: 'Facebook', انستجرام: 'Instagram', 'تيك توك': 'TikTok', يوتيوب: 'YouTube', إنستاباي: 'InstaPay', كاش: 'Cash', لوكيشن: 'Location' };
+
 function sectionOf(item: MenuItem): SectionKey {
   if (SOCIAL_LABELS.includes(item.label)) return 'SOCIAL';
   if (PAY_LABELS.includes(item.label)) return 'PAY';
@@ -35,11 +39,11 @@ const KICKERS: Array<[SectionKey, string]> = [
   ['REVIEW', 'REVIEW'],
 ];
 
-async function copyValue(value: string) {
+async function copyValue(value: string, ar: boolean) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
-      toast.success('تم نسخ الرقم');
+      toast.success(ar ? 'تم نسخ الرقم' : 'Number copied');
       return;
     }
   } catch {
@@ -59,13 +63,13 @@ async function copyValue(value: string) {
     const ok = document.execCommand('copy');
     document.body.removeChild(area);
     if (ok) {
-      toast.success('تم نسخ الرقم');
+      toast.success(ar ? 'تم نسخ الرقم' : 'Number copied');
       return;
     }
   } catch {
     /* ignore */
   }
-  toast.error('النسخ مش متاح على المتصفح ده');
+  toast.error(ar ? 'النسخ مش متاح على المتصفح ده' : 'Copying is not available in this browser');
 }
 
 /** نفس أشكال الأيقونات اللي في التصميم المعتمد — وأي مفتاح جديد بيرجع لأيقونات لوحة التحكم */
@@ -106,6 +110,9 @@ function Icon({ name }: { name: string }) {
 
 export default function QrPage() {
   const { items } = useMenuItems();
+  const { i18n } = useTranslation();
+  const ar = !i18n.language?.startsWith('en');
+  const nameOf = (i: MenuItem) => (!ar && (i.label_en?.trim() || SEED_EN[i.label])) || i.label;
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
 
@@ -137,7 +144,7 @@ export default function QrPage() {
   const tap = (item: MenuItem, cls: string, children: React.ReactNode) => {
     if (item.action === 'internal') {
       return (
-        <Link key={item.id} to={item.url} className={cls} style={{ animationDelay: `${delayOf(item)}ms` }} aria-label={item.label}>
+        <Link key={item.id} to={item.url} className={cls} style={{ animationDelay: `${delayOf(item)}ms` }} aria-label={nameOf(item)}>
           {children}
         </Link>
       );
@@ -149,8 +156,8 @@ export default function QrPage() {
           type="button"
           className={cls}
           style={{ animationDelay: `${delayOf(item)}ms` }}
-          aria-label={item.label}
-          onClick={() => void copyValue(item.url)}
+          aria-label={nameOf(item)}
+          onClick={() => void copyValue(item.url, ar)}
         >
           {children}
         </button>
@@ -164,7 +171,7 @@ export default function QrPage() {
         rel="noopener noreferrer"
         className={cls}
         style={{ animationDelay: `${delayOf(item)}ms` }}
-        aria-label={item.label}
+        aria-label={nameOf(item)}
       >
         {children}
       </a>
@@ -183,7 +190,7 @@ export default function QrPage() {
       <style>{CSS}</style>
 
       <header className="qrp-head">
-        <Link to="/" className="qrp-home" aria-label="الصفحة الرئيسية" onClick={goHome}>
+        <Link to="/" className="qrp-home" aria-label={ar ? 'الصفحة الرئيسية' : 'Home'} onClick={goHome}>
           <span className="qrp-lockwrap">
             <span className="qrp-halo" aria-hidden />
             <img className="qrp-logo qrp-logo-l" src={assetUrl('/brand/tito-logo-horizontal-transparent-1200.png')} alt="tito" />
@@ -214,7 +221,7 @@ export default function QrPage() {
                       `qrp-card qrp-tap${i === 0 && item.action === 'internal' ? ' qrp-prime' : ''}`,
                       <>
                         <Icon name={item.icon} />
-                        <span className="qrp-lab">{item.label}</span>
+                        <span className="qrp-lab">{nameOf(item)}</span>
                       </>,
                     ),
                   )}
@@ -236,7 +243,7 @@ export default function QrPage() {
                         <span className="qrp-circ">
                           <Icon name={item.icon} />
                         </span>
-                        <span className="qrp-lab">{item.label}</span>
+                        <span className="qrp-lab">{nameOf(item)}</span>
                       </>,
                     ),
                   )}
@@ -256,7 +263,7 @@ export default function QrPage() {
                       'qrp-card qrp-paycard qrp-tap',
                       <>
                         <Icon name={item.icon} />
-                        <span className="qrp-lab">{item.label}</span>
+                        <span className="qrp-lab">{nameOf(item)}</span>
                       </>,
                     ),
                   )}
@@ -275,7 +282,7 @@ export default function QrPage() {
                     'qrp-card qrp-wide qrp-tap',
                     <>
                       <Icon name={item.icon} />
-                      <span className="qrp-lab qrp-grow">{item.label}</span>
+                      <span className="qrp-lab qrp-grow">{nameOf(item)}</span>
                       <svg className="qrp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="M14 6l-6 6 6 6" />
                       </svg>
@@ -370,6 +377,7 @@ html.dark .qrp-head .qrp-logo-d{display:block}
 .qrp-wide .qrp-lab{font-size:13px}
 .qrp-grow{flex:1;text-align:right}
 .qrp-chev{width:16px;height:16px;opacity:.5;flex:0 0 auto}
+[dir=ltr] .qrp-chev{transform:scaleX(-1)}
 
 .qrp-tap{opacity:0;animation:qrp-in .55s cubic-bezier(.22,1,.36,1) forwards;transition:transform .18s ease,box-shadow .18s ease}
 .qrp-tap:active{transform:scale(.97)}

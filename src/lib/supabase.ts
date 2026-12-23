@@ -44,6 +44,24 @@ if (typeof window !== 'undefined' && /(^|[#&])access_token=/.test(BOOT_HASH)) {
   }
 }
 
+/** كود نقل الدخول من اللينك القديم (?ho=…) — لمرة واحدة، وبيتشال من العنوان فوراً */
+export const BOOT_HANDOFF: string | null = (() => {
+  if (typeof window === 'undefined') return null;
+  const u = new URL(window.location.href);
+  const code = u.searchParams.get('ho');
+  if (code === null) return null;
+  // آيفون: التطبيق القديم بيفتح الصفحة في شباك جواه مش في Safari. بنسيب الكود في العنوان
+  // لحد ما العميل يفتحها في Safari، وإلا يتحرق هنا ويلاقي نفسه خارج هناك.
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && u.pathname.startsWith('/switch') && /vercel\.app/.test(document.referrer)) return null;
+  u.searchParams.delete('ho');
+  try {
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+  } catch {
+    /* ignore */
+  }
+  return /^[\w-]{10,200}$/.test(code) ? code : null;
+})();
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   global: { fetch: timedFetch },
   auth: {

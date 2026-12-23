@@ -10,7 +10,10 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
-import { BOOT_HASH, supabase } from '@/lib/supabase';
+import { BOOT_HANDOFF, BOOT_HASH, supabase } from '@/lib/supabase';
+import { askPersistentStorage, isFinalAuthError, keepToken, keptTokens } from '@/lib/sessionKeep';
+import { mintHandoff, moveBrowserVisitor, redeemHandoff } from '@/lib/handoff';
+import { isStandalone } from '@/lib/install';
 import type { Profile } from '@/types/database';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 
@@ -27,26 +30,6 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Absolute redirect target for OAuth — always inside this SPA (respects Vite base). */
-// نسخة من refresh token في كوكي: iOS (17.2+) بينسخ الكوكيز من Safari للتطبيق المثبّت وقت الإضافة للشاشة الرئيسية، لكن مش localStorage
-const RT_COOKIE = 'tito_rt';
-function writeRtCookie(token: string | null) {
-  try {
-    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-    if (token) document.cookie = `${RT_COOKIE}=${encodeURIComponent(token)}; Max-Age=2592000; Path=/; SameSite=Strict${secure}`;
-    else document.cookie = `${RT_COOKIE}=; Max-Age=0; Path=/; SameSite=Strict${secure}`;
-  } catch {
-    /* ignore */
-  }
-}
-function readRtCookie(): string | null {
-  try {
-    const m = document.cookie.match(new RegExp(`(?:^|; )${RT_COOKIE}=([^;]*)`));
-    return m ? decodeURIComponent(m[1]) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function getOAuthRedirectTo(): string {
   const base = import.meta.env.BASE_URL || '/';
   const url = new URL(window.location.href);
@@ -86,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovery, setRecovery] = useState(false);
   const recoveryRef = useRef(false);
   recoveryRef.current = recovery;
+  const manualOut = useRef(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -121,45 +105,80 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    /**
+     * مفيش جلسة على الجهاز (المتصفح مسح التخزين، أو التطبيق لسه متثبت): نرجّعها من النسخة الاحتياطية.
+     * العميل مابيخرجش إلا لو هو داس خروج، أو السيرفر رفض كل النسخ رفض نهائي.
+     */
+    let restoring: Promise<boolean> | null = null;
+    const restore = () => {
+      restoring ??= (async () => {
+        if (BOOT_HANDOFF && (await redeemHandoff(BOOT_HANDOFF))) return true;
+        const tokens = await keptTokens();
+        let allRejected = tokens.length > 0;
+        for (const refresh_token of tokens) {
+          const { data, error } = await supabase.auth.refreshSession({ refresh_token });
+          if (data.session) {
+            // التطبيق المثبّت على الآيفون خد نسخة من جلسة Safari: نديله جلسة مستقلة عشان الاتنين مايقفلوش بعض
+            if (isStandalone()) {
+              const code = await mintHandoff();
+              if (code) await redeemHandoff(code);
+            }
+            return true;
+          }
+          if (!isFinalAuthError(error)) allRejected = false;
+        }
+        if (allRejected) keepToken(null);
+        return false;
+      })().catch(() => false).finally(() => { restoring = null; });
+      return restoring;
+    };
+    const restoreOrSignOut = () => {
+      // النت بطيء: مانسيبش الصفحة مستنية — ولو الجلسة رجعت بعدها بتتطبّق لوحدها
+      const slow = window.setTimeout(() => applySession(null), 4_000);
+      void restore().then((ok) => {
+        window.clearTimeout(slow);
+        if (ok || cancelled) return;
+        applySession(null);
+        queryClient.clear();
+      });
+    };
+
     void supabase.auth
       .getSession()
       .then(({ data, error }) => {
-        if (error) {
-          console.error('[auth] getSession', error.message);
-          applySession(null);
-          return;
-        }
-        if (!data.session) {
-          const rt = readRtCookie();
-          if (rt) {
-            // التطبيق المثبّت: مفيش جلسة في التخزين بس فيه كوكي منقول من المتصفح
-            void supabase.auth
-              .refreshSession({ refresh_token: rt })
-              .then(({ data: r, error: e }) => {
-                if (e || !r.session) writeRtCookie(null);
-                else applySession(r.session);
-              })
-              .catch(() => undefined);
-          }
-        } else writeRtCookie(data.session.refresh_token);
-        applySession(data.session);
+        if (error) console.error('[auth] getSession', error.message);
+        if (data.session) {
+          keepToken(data.session.refresh_token);
+          askPersistentStorage();
+          applySession(data.session);
+          void moveBrowserVisitor().catch(() => undefined);
+        } else restoreOrSignOut();
       })
       .catch((err) => {
         console.error('[auth] getSession failed', err);
-        applySession(null);
+        restoreOrSignOut();
       });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
-      applySession(newSession);
-      if (newSession?.refresh_token) writeRtCookie(newSession.refresh_token);
-      else if (event === 'SIGNED_OUT') writeRtCookie(null);
+      if (newSession) {
+        manualOut.current = false;
+        applySession(newSession);
+        if (newSession.refresh_token) keepToken(newSession.refresh_token);
+        if (event === 'SIGNED_IN') askPersistentStorage();
+      } else if (event === 'SIGNED_OUT') {
+        if (manualOut.current) {
+          keepToken(null);
+          applySession(null);
+          queryClient.clear();
+        } else if (!restoring) {
+          // خروج العميل ماطلبوش: نحاول نرجّعه (برا الـcallback عشان قفل الجلسة)
+          window.setTimeout(restoreOrSignOut, 0);
+        }
+      }
       if (event === 'PASSWORD_RECOVERY') { setRecovery(true); setSheetOpen(true); }
       if (event === 'SIGNED_IN' && !recoveryRef.current) setSheetOpen(false);
-      if (event === 'SIGNED_OUT') {
-        queryClient.clear();
-      }
     });
 
     return () => {
@@ -183,6 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    manualOut.current = true;
+    keepToken(null);
     await supabase.auth.signOut({ scope: 'local' });
     queryClient.clear();
     setSession(null);

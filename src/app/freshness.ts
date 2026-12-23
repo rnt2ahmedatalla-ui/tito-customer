@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { isAccountGone, keepToken } from '@/lib/sessionKeep';
 
 // 1) لو في نسخة أحدث من الموقع اتنشرت، الجهاز يحدّث نفسه لوحده (حتى لو التطبيق متنزّل وفاضل مفتوح).
 // 2) لو حساب العميل اتمسح من لوحة التحكم، يخرج فوراً بدل ما يفضل شايف بيانات قديمة.
@@ -27,10 +28,14 @@ async function checkAccount() {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return;
     const { error } = await supabase.auth.getUser();
-    // الحساب اتمسح أو الجلسة اتلغت من السيرفر
-    if (error && (error.status === 401 || error.status === 403 || /not.*found|does not exist|invalid/i.test(error.message))) {
+    if (!error) return;
+    // الخروج بس لو الحساب نفسه اتمسح. توكن قديم أو ساعة موبايل غلط بيتجددوا في الهدوء من غير خروج
+    if (isAccountGone(error)) {
+      keepToken(null);
       await supabase.auth.signOut({ scope: 'local' });
       window.location.replace(import.meta.env.BASE_URL || '/');
+    } else if (error.status === 401 || error.status === 403) {
+      await supabase.auth.refreshSession();
     }
   } catch {
     /* ignore */
