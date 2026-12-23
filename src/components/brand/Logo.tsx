@@ -28,6 +28,12 @@ export function Logo({ variant = 'dark', mark = false, height = 32, className }:
       height={height}
       width={mark ? height : Math.round(height * 3.1)}
       className={className}
+      // النت ضعيف: نجرّب تاني مرة، ولو برضه لأ نخبيها بدل أيقونة الصورة المكسورة
+      onError={(e) => {
+        const img = e.currentTarget;
+        if (!img.dataset.retry) { img.dataset.retry = '1'; img.src = `${src}?r=${Date.now()}`; return; }
+        img.style.visibility = 'hidden';
+      }}
       style={{
         height,
         width: 'auto',
