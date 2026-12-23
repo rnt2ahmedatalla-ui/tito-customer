@@ -39,6 +39,7 @@ self.addEventListener('fetch', (event) => {
   // Never cache Supabase, auth, API, or RPC endpoints
   if (
     url.pathname.includes('supabase') ||
+    url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/rest/') ||
     url.pathname.startsWith('/auth/') ||
     url.pathname.startsWith('/storage/') ||

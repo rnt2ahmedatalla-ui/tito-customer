@@ -1057,7 +1057,7 @@ export default function BookingPage() {
               <RosterDayHelp
                 day={date}
                 info={roster.data.days.get(date)!}
-                label={roster.data.label}
+                label={i18n.language === 'ar' ? roster.data.label : 'Unavailable'}
                 nearest={roster.data.nearest ? nearestOpenAfter(date) : null}
                 serviceId={serviceId ?? null}
                 authed={!!user}

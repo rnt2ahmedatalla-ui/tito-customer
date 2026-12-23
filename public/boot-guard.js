@@ -28,6 +28,12 @@
     if (navigator.onLine === false) return;
     if (hasAuth(location.href)) return;
     try { if (sessionStorage.getItem(MARK) === '1') return; } catch (e) { /* ignore */ }
+    // داخل بحسابه؟ التطبيق نفسه هو اللي يحوّله عشان ينقل دخوله معاه (src/lib/handoff.ts)
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        if (/^sb-.+-auth-token$/.test(localStorage.key(i) || '')) { sessionStorage.setItem(MARK, 'app'); return; }
+      }
+    } catch (e) { /* ignore */ }
     try { sessionStorage.setItem(MARK, '1'); } catch (e) { /* ignore */ }
     location.replace(NEW_ORIGIN + location.pathname + location.search + location.hash);
   } catch (e) { /* التحويل مايكسرش الصفحة لو حصل أي خطأ */ }

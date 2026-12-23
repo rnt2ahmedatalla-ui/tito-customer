@@ -140,3 +140,16 @@ export async function preparePushDetailed(lang: string, loggedIn: boolean): Prom
 export async function preparePush(lang: string, loggedIn: boolean): Promise<boolean> {
   return (await preparePushDetailed(lang, loggedIn)) === 'ok';
 }
+
+/** التطبيق القديم بعد ما العميل نقل: نقفل إشعاراته عشان ماتوصلش مرتين (الجديد ليه اشتراكه) */
+export async function turnPushOffHere(): Promise<void> {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  } catch {
+    /* ignore */
+  }
+}

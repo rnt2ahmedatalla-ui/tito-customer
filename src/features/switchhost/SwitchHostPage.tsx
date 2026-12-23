@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BellRing, CheckCircle2, Download, LogIn } from 'lucide-react';
+import { BellRing, CheckCircle2, Download, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
@@ -11,11 +11,11 @@ import { detectPlatform, useInstall } from '@/lib/install';
 import { enablePush, pushIsOn, pushSupported } from '@/lib/push';
 import { useAuth, useSignIn } from '@/features/profile/useAuth';
 import { openOutside } from '@/components/layout/MoveHostNotice';
+import { RemoveOldSteps } from '@/components/layout/RemoveOldSteps';
 
 /**
  * صفحة التحويل من اللينك القديم (Vercel) للجديد (Cloudflare).
- * التطبيق القديم بيفتح الصفحة دي بزرار واحد، وهنا بيعمل ٣ حاجات بالترتيب:
- * يثبّت التطبيق الجديد، يدخل بحسابه، ويشغّل الإشعارات — وبعدها يقفل الصفحة.
+ * خطوة واحدة على الشاشة كل مرة: يثبّت، يشغّل الإشعارات، ويمسح القديم. الدخول بيتنقل لوحده.
  */
 export default function SwitchHostPage() {
   const { i18n } = useTranslation();
@@ -31,12 +31,13 @@ export default function SwitchHostPage() {
   const [busy, setBusy] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [guide, setGuide] = useState(false);
+  useEffect(() => { void pushIsOn().then(setPushOn).catch(() => undefined); }, []);
   const plat = detectPlatform();
   const ios = plat.startsWith('ios');
   const samsung = plat === 'android-samsung';
   // جوه شباك التطبيق القديم: لازم نفتح الصفحة في المتصفح الأول (هناك بس التثبيت بيشتغل)
   const openInBrowser = () => {
-    const url = window.location.origin + window.location.pathname;
+    const url = window.location.origin + window.location.pathname + window.location.search;
     if (desktop) { window.open(url, '_blank', 'noopener'); return; }
     window.location.href = openOutside(url);
   };
@@ -75,71 +76,62 @@ export default function SwitchHostPage() {
     }
   };
 
-  const Step = ({ done, icon, title, hint, action }: { done: boolean; icon: React.ReactNode; title: string; hint: string; action: React.ReactNode }) => (
-    <div className={`rounded-card border p-3.5 ${done ? 'border-success/40 bg-success/5' : 'border-default bg-white'}`}>
-      <div className="flex items-start gap-3">
-        <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${done ? 'bg-success/15 text-success' : 'bg-gold/20 text-espresso'}`}>
-          {done ? <CheckCircle2 className="size-5" aria-hidden /> : icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-espresso">{title}</p>
-          <p className="mt-0.5 text-xs text-ink">{hint}</p>
-          {!done ? <div className="mt-2">{action}</div> : null}
-        </div>
-      </div>
-    </div>
-  );
+  // خطوة واحدة على الشاشة في كل مرة. الدخول بيتنقل لوحده من القديم، وخطوته بتظهر بس لو مانفعش
+  const step = !installed ? 'install' : loading ? 'wait' : !user ? 'signin' : !pushOn && pushSupported() ? 'push' : 'done';
+  const view = {
+    wait: null,
+    install: {
+      icon: <Download className="size-8" aria-hidden />,
+      title: L('ثبّت التطبيق الجديد', 'Install the new app'),
+      hint: fromOld
+        ? ios
+          ? L('دوس زرار البوصلة تحت عشان تفتح الصفحة في Safari، وكمّل من هناك.', 'Tap the compass button below to open this page in Safari, then continue there.')
+          : L('الصفحة مفتوحة جوه التطبيق القديم. افتحها في المتصفح وكمّل.', 'This page is open inside the old app. Open it in your browser to continue.')
+        : canPrompt
+          ? L('دوسة واحدة، وهتلاقي أيقونته على شاشتك.', 'One tap, and its icon appears on your home screen.')
+          : howTo,
+      action: fromOld && ios ? null : (
+        <Button fullWidth size="lg" onClick={() => void doInstall()}>
+          {fromOld ? L('افتح في المتصفح', 'Open in browser') : canPrompt ? L('ثبّت', 'Install') : L('وريني إزاي', 'Show me how')}
+        </Button>
+      ),
+    },
+    signin: {
+      icon: <LogIn className="size-8" aria-hidden />,
+      title: L('ادخل بحسابك', 'Sign in'),
+      hint: L('مرة واحدة بس، وهتفضل داخل.', 'Just once. You stay signed in.'),
+      action: <SignInButton onClick={() => void signIn()} />,
+    },
+    push: {
+      icon: <BellRing className="size-8" aria-hidden />,
+      title: L('شغّل الإشعارات', 'Turn on notifications'),
+      hint: L('عشان يوصلك تذكير قبل معادك.', 'So you get a reminder before your appointment.'),
+      action: <Button fullWidth size="lg" loading={busy} onClick={() => void doPush()}>{L('شغّل الإشعارات', 'Turn on notifications')}</Button>,
+    },
+    done: {
+      icon: <CheckCircle2 className="size-8" aria-hidden />,
+      title: L('تمام، التطبيق الجديد جاهز', 'The new app is ready'),
+      hint: L('آخر حاجة: امسح الأيقونة القديمة.', 'One last thing: remove the old icon.'),
+      action: <RemoveOldSteps ar={ar} ios={ios} desktop={desktop} />,
+    },
+  }[step];
 
   return (
     <PageShell>
-      <h1 className="text-2xl font-bold text-espresso">{L('التطبيق الجديد من تيتو', 'The new Tito app')}</h1>
-      <p className="mt-1 text-sm text-ink">
-        {L(
-          'التطبيق اللي في إيدك على اللينك القديم، والجديد بقى على tito-customer.pages.dev. تلات خطوات قصيرة: ثبّت الجديد، ادخل بحسابك، وشغّل الإشعارات — وحجوزاتك ونقاطك زي ما هي.',
-          'The app in your hands uses the old link; the new one is on tito-customer.pages.dev. Three short steps: install it, sign in, and turn notifications on. Your bookings and points stay the same.',
-        )}
-      </p>
-
-      <div className="mt-5 space-y-3">
-        <Step
-          done={installed}
-          icon={<Download className="size-5" aria-hidden />}
-          title={installed ? L('التطبيق الجديد متثبت ✓', 'The new app is installed ✓') : L('١) ثبّت التطبيق الجديد', '1) Install the new app')}
-          hint={installed
-            ? L('افتحه من الأيقونة الجديدة على شاشتك.', 'Open it from the new icon on your home screen.')
-            : fromOld
-              ? (ios
-                ? L('إنت فاتح الصفحة جوه التطبيق القديم. افتحها في Safari الأول (زرار البوصلة أو «فتح في Safari») وبعدين ثبّت من هناك.', 'You opened this inside the old app. Open it in Safari first, then install there.')
-                : L('إنت فاتح الصفحة جوه التطبيق القديم. دوس «افتح في المتصفح» وكمّل من هناك.', 'You opened this inside the old app. Tap “Open in browser” and continue there.'))
-              : canPrompt
-                ? (desktop ? L('هيظهر كبرنامج على الكمبيوتر وأيقونة في شريط المهام.', 'It appears as a desktop app with a taskbar icon.') : L('هيظهر كأيقونة على شاشة موبايلك زي القديم بالظبط.', 'It appears as an icon on your phone exactly like the old one.'))
-                : howTo}
-          action={installed ? null : <Button size="sm" onClick={() => void doInstall()}>{fromOld && !ios ? L('افتح في المتصفح', 'Open in browser') : canPrompt ? L('ثبّت دلوقتي', 'Install now') : ios ? L('وريني إزاي', 'Show me how') : L('مش لاقيه؟', "Can't find it?")}</Button>}
-        />
-        <Step
-          done={!!user}
-          icon={<LogIn className="size-5" aria-hidden />}
-          title={L('٢) ادخل بحسابك', '2) Sign in')}
-          hint={L('نفس الحساب اللي بتحجز بيه — حجوزاتك هتلاقيها زي ما هي.', 'The same account you book with — your bookings will be there.')}
-          action={loading ? null : <SignInButton onClick={() => void signIn()} />}
-        />
-        <Step
-          done={pushOn}
-          icon={<BellRing className="size-5" aria-hidden />}
-          title={L('٣) شغّل الإشعارات', '3) Turn on notifications')}
-          hint={L('عشان يوصلك تذكير قبل معادك وأي تغيير فيه.', 'So reminders and changes reach you.')}
-          action={<Button size="sm" loading={busy} onClick={() => void doPush()}>{L('شغّل الإشعارات', 'Turn on notifications')}</Button>}
-        />
-      </div>
-
-      <div className="mt-5 flex flex-col gap-2">
-        <Link to="/" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-btn bg-espresso px-4 font-semibold text-cream">
-          <ArrowLeft className="size-4" aria-hidden />
-          {L('تمام، افتح التطبيق', 'Done, open the app')}
-        </Link>
-        <p className="text-center text-xs text-ink">
-          {L('لو الأيقونة القديمة لسه على شاشتك، امسحها بعد ما تتأكد إن الجديدة شغالة.', 'If the old icon is still on your home screen, delete it once the new one works.')}
-        </p>
+      <div className="mx-auto max-w-md pt-4" data-step={step}>
+        {view ? (
+          <section key={step} className="animate-rise rounded-card border border-default bg-white p-5 text-center shadow-warm">
+            <span className={`mx-auto flex size-16 items-center justify-center rounded-full ${step === 'done' ? 'bg-success/15 text-success' : 'bg-gold/20 text-espresso'}`}>{view.icon}</span>
+            <h1 className="mt-3 text-2xl font-bold text-espresso">{view.title}</h1>
+            <p className="mb-4 mt-1 text-sm text-ink">{view.hint}</p>
+            <div className="flex flex-col items-stretch text-start">{view.action}</div>
+          </section>
+        ) : null}
+        {step === 'push' || step === 'done' ? (
+          <Link to="/" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-btn font-semibold text-espresso underline underline-offset-4">
+            {step === 'done' ? L('افتح تيتو', 'Open Tito') : L('مش دلوقتي', 'Not now')}
+          </Link>
+        ) : null}
       </div>
       <IosInstallGuide open={guide} onClose={() => setGuide(false)} />
     </PageShell>
