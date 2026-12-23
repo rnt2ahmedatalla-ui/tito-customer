@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { SignInButton } from '@/components/auth/SignInButton';
 import { useAuth, useProfile, isProfileComplete } from '@/features/profile/useAuth';
+import { shouldAskName } from '@/lib/nameCheck';
 import { useSettings } from '@/features/home/useHomeData';
 import { formatEGP } from '@/lib/money';
 import { formatCairoTime } from '@/lib/time';
@@ -72,7 +73,7 @@ export default function GroupBookingPage() {
         .eq('is_extra', false)
         .order('sort_order');
       if (e) throw e;
-      return (data ?? []) as Service[];
+      return (data ?? []) as unknown as Service[];
     },
     staleTime: 60_000,
   });
@@ -103,7 +104,7 @@ export default function GroupBookingPage() {
         .eq('is_extra', true)
         .order('sort_order');
       if (e) throw e;
-      return (data ?? []) as Service[];
+      return (data ?? []) as unknown as Service[];
     },
     staleTime: 60_000,
   });
@@ -317,7 +318,7 @@ export default function GroupBookingPage() {
   // الدفع في المحل = حجوزات مؤكدة، إنستا/فودافون = حجوزات + تسجيل الدفع، وأي فشل بيلغي اللي اتعمل
   const confirmAll = async (profileJustSaved = false) => {
     if (!activeMethod) return;
-    if (!profileJustSaved && !isProfileComplete(profile.data)) {
+    if (!profileJustSaved && (!isProfileComplete(profile.data) || shouldAskName(profile.data))) {
       setShowProfileModal(true);
       return;
     }
@@ -835,6 +836,7 @@ export default function GroupBookingPage() {
         onComplete={() => { setShowProfileModal(false); void confirmAll(true); }}
         initialName={profile.data?.full_name ?? ''}
         initialPhone={profile.data?.phone ?? ''}
+        askName={shouldAskName(profile.data)}
       />
     </PageShell>
   );
