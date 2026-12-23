@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +28,7 @@ export default function MyBookingPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const digits = phone.replace(/\D/g, '').replace(/^(?:0020|20)(?=1)/, '0');
+  const digits = normalizePhone(phone);
   const phoneOk = /^01[0125]\d{8}$/.test(digits);
   const codeOk = /^\d{4}$/.test(code);
   const whatsapp = settings.data?.shop_whatsapp
@@ -101,7 +102,7 @@ export default function MyBookingPage() {
           dir="ltr"
           autoComplete="tel"
           placeholder="01xxxxxxxxx"
-          maxLength={16}
+          maxLength={26}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />

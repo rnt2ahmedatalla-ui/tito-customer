@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -42,7 +43,7 @@ export function GuestBookingSheet(p: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
 
-  const digits = phone.replace(/\D/g, '').replace(/^(?:0020|20)(?=1)/, '0');
+  const digits = normalizePhone(phone);
   const phoneOk = /^01[0125]\d{8}$/.test(digits);
   const nameOk = name.trim().length >= 2;
 
@@ -114,7 +115,7 @@ export function GuestBookingSheet(p: Props) {
         <form className="space-y-3 pb-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <p className="text-sm text-ink">{L('من غير تسجيل دخول ولا باسورد. هنكلمك على الرقم ده لو حصل أي تغيير.', 'No sign-in, no password. We’ll contact you on this number if anything changes.')}</p>
           <Input label={L('اسمك', 'Your name')} autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label={L('رقم موبايلك (واتساب)', 'Your mobile (WhatsApp)')} type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="01xxxxxxxxx" maxLength={16} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Input label={L('رقم موبايلك (واتساب)', 'Your mobile (WhatsApp)')} type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="01xxxxxxxxx" maxLength={26} value={phone} onChange={(e) => setPhone(e.target.value)} />
           {err ? <p role="alert" className="rounded-btn bg-danger/10 p-2 text-sm text-danger">{err}</p> : null}
           <Button type="submit" fullWidth size="lg" loading={busy}>{L('أكد الحجز', 'Confirm booking')}</Button>
           <button type="button" onClick={p.onSignInInstead} className="w-full py-1 text-center text-sm font-semibold text-ink underline underline-offset-4">
