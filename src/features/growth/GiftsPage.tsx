@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -44,7 +45,7 @@ export default function GiftsPage() {
   const okAmount = !!f && Number.isFinite(value) && value >= f.gift_min && value <= f.gift_max && (f.gift_custom || f.gift_amounts.includes(value));
   const buy = useMutation({
     mutationFn: async () => {
-      const { data, error } = await rpc('request_gift_card', { p_amount: value, p_recipient_name: form.name, p_recipient_phone: form.phone, p_message: form.msg });
+      const { data, error } = await rpc('request_gift_card', { p_amount: value, p_recipient_name: form.name, p_recipient_phone: normalizePhone(form.phone), p_message: form.msg });
       if (error) throw error;
       return data as { code: string };
     },
@@ -69,7 +70,7 @@ export default function GiftsPage() {
     await navigator.clipboard?.writeText(text);
     toast.success(L('اتنسخ — ابعته لصاحبك', 'Copied'));
   };
-  const wa = (c: MyCard) => `https://wa.me/${(c.recipient_phone ?? '').replace(/\D/g, '').replace(/^0/, '20')}?text=${encodeURIComponent(giftShareText(c, ar))}`;
+  const wa = (c: MyCard) => `https://wa.me/${normalizePhone(c.recipient_phone ?? '').replace(/^0/, '20')}?text=${encodeURIComponent(giftShareText(c, ar))}`;
   const ST: Record<MyCard['status'], string> = { pending: L('مستني الدفع', 'Awaiting payment'), active: L('جاهز ✓', 'Ready ✓'), used: L('اتصرف', 'Used'), cancelled: L('ملغي', 'Cancelled') };
 
   return (
@@ -94,7 +95,7 @@ export default function GiftsPage() {
             ) : null}
           </div>
           <input className={field} placeholder={L('اسم اللي هتهاديه', "Recipient's name")} maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <input dir="ltr" inputMode="tel" className={cn(field, 'font-latin')} placeholder={L('رقم واتسابه (اختياري)', 'WhatsApp (optional)')} maxLength={20} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <input dir="ltr" inputMode="tel" className={cn(field, 'font-latin')} placeholder={L('رقم واتسابه (اختياري)', 'WhatsApp (optional)')} maxLength={26} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <textarea className={cn(field, 'min-h-20 py-2')} placeholder={L('رسالة منك (اختياري)', 'Your message (optional)')} maxLength={300} value={form.msg} onChange={(e) => setForm({ ...form, msg: e.target.value })} />
           {user ? (
             <Button fullWidth size="lg" disabled={!okAmount || !form.name.trim()} loading={buy.isPending} onClick={() => buy.mutate()}>

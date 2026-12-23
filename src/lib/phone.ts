@@ -14,7 +14,9 @@ export function normalizePhone(raw: string): string {
   else if (s.startsWith('0020')) s = '0' + s.slice(4);
   else if (s.startsWith('20') && s.length === 12) s = '0' + s.slice(2);
   else if (/^1[0125][0-9]{8}$/.test(s)) s = '0' + s;
-  return s.replace(/\+/g, '');
+  s = s.replace(/\+/g, '');
+  // ‎+20 010… (كود مصر والصفر مع بعض) ← 010…
+  return s.replace(/^00(?=1[0125][0-9]{8}$)/, '0');
 }
 
 export function isValidEgyptianPhone(phone: string): boolean {
