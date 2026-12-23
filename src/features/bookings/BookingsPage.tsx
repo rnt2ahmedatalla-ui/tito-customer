@@ -68,7 +68,7 @@ function RescheduleBox({
     enabled: !!date && !!serviceId,
     queryFn: async () => {
       // لو الحجز على حلاق معين، المواعيد البديلة بتبقى بتاعته هو (جدوله واستراحاته)
-      const rpcUntyped = supabase.rpc.bind(supabase);
+      const rpcUntyped = supabase.rpc.bind(supabase) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
       // لو الحجز فيه إضافات ليها وقت، المواعيد البديلة بتتحسب على مدته الكاملة
       const bookingMin = Number(booking.duration_minutes ?? 0);
       const svcMin = Number(booking.service?.duration_minutes ?? 0);

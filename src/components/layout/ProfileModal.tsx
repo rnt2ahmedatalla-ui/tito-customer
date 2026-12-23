@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { egyptianPhoneSchema, normalizePhone } from '@/lib/phone';
 import { useWhatsAppPhone, WhatsAppFields } from '@/features/profile/WhatsAppField';
 import { useUpdateProfile } from '@/features/profile/useProfile';
+import { oddName } from '@/lib/nameCheck';
 
 const profileSchema = z.object({
   fullName: z.string().trim().min(2, 'invalid_name').max(100, 'invalid_name'),
@@ -19,6 +20,8 @@ interface ProfileModalProps {
   onComplete: () => void;
   initialName?: string;
   initialPhone?: string;
+  /** الاسم اللي جاي من جوجل مش شكله اسم: نسأله «نناديك بإيه؟» */
+  askName?: boolean;
 }
 
 export function ProfileModal({
@@ -27,15 +30,18 @@ export function ProfileModal({
   onComplete,
   initialName = '',
   initialPhone = '',
+  askName = false,
 }: ProfileModalProps) {
   const { t, i18n } = useTranslation();
   const ar = !!i18n.language?.startsWith('ar');
   const hasName = !!initialName.trim();
   const hasPhone = !!initialPhone.trim();
-  const [fullName, setFullName] = useState(initialName);
+  const [fullName, setFullName] = useState(askName ? '' : initialName);
+  /** كتب اسم غريب تاني: بننبّهه مرة، ولو داس حفظ تاني بنقبله */
+  const [warned, setWarned] = useState<string | null>(null);
   const [phone, setPhone] = useState(initialPhone);
   // اللي متسجل في الحساب مش بنسأل عليه تاني: بيبان سطر مقروء، و«تعديل» بيفتحه لو عايز يغيّره
-  const [editName, setEditName] = useState(!hasName);
+  const [editName, setEditName] = useState(!hasName || askName);
   const [editPhone, setEditPhone] = useState(!hasPhone);
   const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
   const updateProfile = useUpdateProfile();
@@ -43,17 +49,18 @@ export function ProfileModal({
 
   useEffect(() => {
     if (open) {
-      setFullName(initialName);
+      setFullName(askName ? '' : initialName);
+      setWarned(null);
       setPhone(initialPhone);
-      setEditName(!initialName.trim());
+      setEditName(!initialName.trim() || askName);
       setEditPhone(!initialPhone.trim());
       setErrors({});
     }
-  }, [open, initialName, initialPhone]);
+  }, [open, initialName, initialPhone, askName]);
 
-  const handleSave = async () => {
+  const handleSave = async (keepName = false) => {
     // بناخد من الحساب اللي مش بنسأل عليه، ومن الحقل اللي اتفتح بس
-    const cleanName = (editName ? fullName : initialName).trim().replace(/\s+/g, ' ');
+    const cleanName = (editName && !keepName ? fullName : initialName).trim().replace(/\s+/g, ' ');
     const cleanPhone = normalizePhone(editPhone ? phone : initialPhone);
     if (cleanPhone !== phone) setPhone(cleanPhone);
     const result = profileSchema.safeParse({ fullName: cleanName, phone: cleanPhone });
@@ -70,6 +77,10 @@ export function ProfileModal({
       return;
     }
     setErrors({});
+    if (!keepName && editName && cleanName !== initialName.trim() && oddName(cleanName) && warned !== cleanName) {
+      setWarned(cleanName);
+      return;
+    }
     try {
     if (!waPhone.validate()) return;
       await updateProfile.mutateAsync({ fullName: cleanName, phone: cleanPhone });
@@ -82,8 +93,12 @@ export function ProfileModal({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('profile.completeProfile')}>
-      <p className="mb-4 text-sm text-ink">{t('profile.completeProfileDesc')}</p>
+    <Sheet open={open} onClose={onClose} title={askName && hasPhone ? (ar ? 'نناديك بإيه؟' : 'What should we call you?') : t('profile.completeProfile')}>
+      <p className="mb-4 text-sm text-ink">
+        {askName
+          ? ar ? <>اسمك على حساب جوجل «<b>{initialName}</b>». اكتب اسمك عشان نعرفك لما توصل. مرة واحدة بس.</> : <>Your Google account says “<b>{initialName}</b>”. Tell us your name so we know you when you arrive. Just once.</>
+          : t('profile.completeProfileDesc')}
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -91,7 +106,7 @@ export function ProfileModal({
         }}
         className="flex flex-col gap-4"
       >
-        {hasName && !editName ? (
+        {hasName && !editName && !askName ? (
           <div className="flex items-center justify-between gap-3 rounded-btn border border-default bg-white px-3 py-2">
             <span className="min-w-0">
               <span className="block text-xs text-ink-70">{t('profile.fullName')}</span>
@@ -103,8 +118,10 @@ export function ProfileModal({
           <Input
             label={t('profile.fullName')}
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => { setFullName(e.target.value); setWarned(null); }}
             error={errors.fullName}
+            autoComplete="off"
+            placeholder={askName ? (ar ? 'مثلاً: أحمد محمد' : 'e.g. Ahmed Mohamed') : undefined}
           />
         )}
         {hasPhone && !editPhone ? (
@@ -127,6 +144,7 @@ export function ProfileModal({
             inputMode="numeric"
           />
         )}
+        {warned ? <p role="status" className="-mt-2 rounded-btn bg-gold/15 px-3 py-2 text-sm text-espresso">{ar ? `متأكد إن اسمك «${warned}»؟ هنناديك بيه في المحل.` : `Is “${warned}” your name? That’s what we’ll call you.`}</p> : null}
         <WhatsAppFields s={waPhone} />
         <p className="-mt-2 text-xs text-ink-70">{t('profile.phoneWa')}</p>
         <Button
@@ -136,8 +154,13 @@ export function ProfileModal({
           loading={updateProfile.isPending}
           className="mt-2"
         >
-          {t('profile.save')}
+          {warned ? (ar ? 'أيوه، احفظه كده' : 'Yes, keep it') : t('profile.save')}
         </Button>
+        {askName ? (
+          <button type="button" disabled={updateProfile.isPending} onClick={() => void handleSave(true)} className="-mt-1 min-h-11 text-sm font-semibold text-bark underline underline-offset-4 disabled:opacity-50">
+            {ar ? `«${initialName}» ده اسمي فعلاً` : `“${initialName}” is my real name`}
+          </button>
+        ) : null}
       </form>
     </Sheet>
   );

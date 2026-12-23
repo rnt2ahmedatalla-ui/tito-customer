@@ -40,6 +40,7 @@ import { LeatherPattern } from '@/components/brand/Pattern';
 import { ExtrasPicker } from './ExtrasPicker';
 import { useServices, useSettings, useWorkingHours } from '@/features/home/useHomeData';
 import { useAuth, useProfile, isProfileComplete } from '@/features/profile/useAuth';
+import { shouldAskName } from '@/lib/nameCheck';
 import { useSignIn } from '@/features/profile/useAuth';
 
 import { getDateRange, formatCairoDate, formatCairoTime, formatDateKey, isExpired } from '@/lib/time';
@@ -611,7 +612,8 @@ export default function BookingPage() {
   // (كان بيعرف ده بس لما يدوس «أكد» ويطلع له خطأ)
   const slotGone = step === 'review' && !!slot && slots.isSuccess && !slots.isFetching
     && !(slots.data ?? []).some((s) => Date.parse(s) === Date.parse(slot));
-  const handleConfirmBooking = async (payAtShop = false) => {
+  const askName = shouldAskName(profile.data);
+  const handleConfirmBooking = async (payAtShop = false, justSaved = false) => {
     if (slotGone) {
       toast.error(i18n.language === 'ar' ? 'الميعاد ده مابقاش يكفي الإضافات اللي اخترتها — اختار ميعاد تاني' : 'That time no longer fits the extras you picked — choose another time');
       updateParams({ step: 'datetime', slot: null });
@@ -640,8 +642,8 @@ export default function BookingPage() {
       await signIn();
       return;
     }
-    if (profile.isLoading || profile.isFetching) return;
-    if (!isProfileComplete(profile.data)) {
+    if (!justSaved && (profile.isLoading || profile.isFetching)) return;
+    if (!justSaved && (!isProfileComplete(profile.data) || askName)) {
       setPendingAction(payAtShop ? 'pay_at_shop' : 'book');
       setShowProfileModal(true);
       return;
@@ -703,10 +705,10 @@ export default function BookingPage() {
     }
     if (!pending) return;
     setPendingAction(pending as 'book' | 'pay_at_shop');
-    if (!isProfileComplete(profile.data)) {
+    if (!isProfileComplete(profile.data) || askName) {
       setShowProfileModal(true);
     }
-  }, [authLoading, user, profile.isLoading, profile.data]);
+  }, [authLoading, user, profile.isLoading, profile.data, askName]);
 
   const handleProfileComplete = () => {
     const action = pendingAction;
@@ -716,8 +718,9 @@ export default function BookingPage() {
     } catch {
       /* ignore */
     }
-    if (action === 'pay_at_shop') void handleConfirmBooking(true);
-    else if (action === 'book') void handleConfirmBooking(false);
+    // البيانات اتحفظت حالاً: نكمّل الحجز على طول من غير دوسة تأكيد تانية
+    if (action === 'pay_at_shop') void handleConfirmBooking(true, true);
+    else if (action === 'book') void handleConfirmBooking(false, true);
   };
 
   const handlePaymentMarkedSent = async (data: { method: PaymentMethod }) => {
@@ -1503,6 +1506,7 @@ export default function BookingPage() {
         onComplete={handleProfileComplete}
         initialName={profile.data?.full_name ?? ''}
         initialPhone={profile.data?.phone ?? ''}
+        askName={askName}
       />
     </PageShell>
   );
