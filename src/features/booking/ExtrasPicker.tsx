@@ -11,7 +11,7 @@ export type PickerExtra = { id: string; name_ar: string; name_en?: string | null
  * اختيار الإضافات — شكل واحد في كل الموقع (الحجز العادي، الحجز الجماعي، أي مكان تاني):
  * مربعات صغيرة بأيقونة واسم وسعر، صفين بس ظاهرين و«كمان N» للباقي، وسطر ملخص بالإجمالي والوقت.
  */
-export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, title, compact = false }: {
+export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, title, compact = false, layout = 'grid' }: {
   extras: PickerExtra[];
   selected: string[];
   onToggle: (id: string) => void;
@@ -19,13 +19,16 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
   priceOf?: (e: PickerExtra) => number;
   title?: string;
   compact?: boolean;
+  /** list: صفين جنب بعض، كل إضافة سطر فيه الأيقونة والاسم كامل والسعر (صفحة الحجز) */
+  layout?: 'grid' | 'list';
 }) {
   const { i18n } = useTranslation();
   const ar = !i18n.language || i18n.language.startsWith('ar');
   const [all, setAll] = useState(false);
   if (!extras.length) return null;
   // صفين بس: لحد ١٠ إضافات كلهم ظاهرين (٥ في الصف)، ولو أكتر بيظهر «كمان»
-  const SHOW = 10;
+  // في شكل القايمة (صفحة الحجز) كل الإضافات ظاهرة دايماً — صاحب المحل عايزها قدام العميل
+  const SHOW = layout === 'list' ? Infinity : 10;
   // المختار دايماً ظاهر حتى لو في آخر القايمة
   const visible = all ? extras : extras.filter((e, i) => i < SHOW || selected.includes(e.id));
   const hidden = extras.length - visible.length;
@@ -43,7 +46,7 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
             : (ar ? 'اختياري' : 'Optional')}
         </span>
       </div>
-      <div className={cn('grid gap-1.5', extras.length <= 8 ? 'grid-cols-4' : 'grid-cols-5', 'max-[330px]:grid-cols-4')}>
+      <div className={cn('grid gap-1.5', layout === 'list' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : cn(extras.length <= 8 ? 'grid-cols-4' : 'grid-cols-5', 'max-[330px]:grid-cols-4'))}>
         {visible.map((e) => {
           const on = selected.includes(e.id);
           const off = disabled?.(e.id) ?? false;
@@ -57,14 +60,25 @@ export function ExtrasPicker({ extras, selected, onToggle, disabled, priceOf, ti
               title={off ? (ar ? 'الحلاق المختار مش بيعمل الإضافة دي' : 'The chosen barber does not do this') : undefined}
               onClick={() => onToggle(e.id)}
               className={cn(
-                'relative flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 text-center transition-[background-color,border-color,transform,opacity] duration-200 active:scale-95',
+                layout === 'list'
+                  ? 'relative flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-start transition-[background-color,border-color,transform,opacity] duration-200 active:scale-95'
+                  : 'relative flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 text-center transition-[background-color,border-color,transform,opacity] duration-200 active:scale-95',
                 off ? 'border-default bg-white opacity-40' : on ? 'border-gold bg-gold/12 shadow-warm' : 'border-default bg-white hover:border-gold/60',
               )}
             >
-              <span className={cn('grid size-7 place-items-center rounded-lg transition-colors', on ? 'bg-gold text-espresso' : 'bg-sand text-bark')}><ServiceIcon name={`${e.name_ar} ${e.name_en ?? ''}`} icon={e.icon} className="size-4" /></span>
-              <span className="line-clamp-2 w-full break-words text-[11.5px] font-bold leading-[1.15] text-espresso [hyphens:auto]">{name}</span>
-              <span dir="ltr" className="font-latin text-[10.5px] font-bold text-bark">+{formatEGP(price(e))}</span>
-              {on ? <span className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-gold text-espresso"><Check className="size-2.5" strokeWidth={3.5} aria-hidden /></span> : null}
+              <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg transition-colors', on ? 'bg-gold text-espresso' : 'bg-sand text-bark')}>{on && layout === 'list' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : <ServiceIcon name={`${e.name_ar} ${e.name_en ?? ''}`} icon={e.icon} className="size-4" />}</span>
+              {layout === 'list' ? (
+                <>
+                  <span className="line-clamp-2 min-w-0 flex-1 break-words text-[12px] font-bold leading-[1.2] text-espresso">{name}</span>
+                  <span dir="ltr" className="shrink-0 font-latin text-[11px] font-bold text-bark">+{formatEGP(price(e))}</span>
+                </>
+              ) : (
+                <>
+                  <span className="line-clamp-2 w-full break-words text-[11.5px] font-bold leading-[1.15] text-espresso [hyphens:auto]">{name}</span>
+                  <span dir="ltr" className="font-latin text-[10.5px] font-bold text-bark">+{formatEGP(price(e))}</span>
+                  {on ? <span className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-gold text-espresso"><Check className="size-2.5" strokeWidth={3.5} aria-hidden /></span> : null}
+                </>
+              )}
             </button>
           );
         })}
