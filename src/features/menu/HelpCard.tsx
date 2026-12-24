@@ -9,6 +9,7 @@ import { useMenuItems, type MenuItem } from './useMenuItems';
 import { useUpcomingBookings } from '@/features/products/useStore';
 import { useAuth, useProfile } from '@/features/profile/useAuth';
 import { useDialogBehavior } from '@/lib/dialogBehavior';
+import { useSettings } from '@/features/home/useHomeData';
 
 /**
  * مساعد تيتو (الشكل ٣ — كارت صغير): زرار صغير في الركن بيكبر لكارت من نفس المكان.
@@ -32,21 +33,56 @@ const FAQ: Faq[] = [
   { id: 'cancel', cat: 'mine', q: ['عايز ألغي', 'Cancel my booking'], a: ['من «حجوزاتي» افتح الحجز ← إلغاء. لو الإلغاء مش ظاهر يبقى الميعاد قرّب — كلّمنا واتساب.', 'In My bookings open it and cancel. If you can’t, it’s too close — message us.'], k: 'الغي إلغاء الغاء كانسل مش جاي cancel', act: ['افتح حجوزاتي', 'My bookings'], go: { to: '/bookings' } },
   { id: 'check', cat: 'mine', q: ['حجزي اتسجل؟', 'Is my booking confirmed?'], a: ['أي حجز متأكد بيظهر في «حجوزاتي»، وبيجيلك تذكير قبله.', 'Confirmed bookings show in My bookings and you get a reminder.'], k: 'اتسجل اتأكد متأكد حجزي confirmed', act: ['افتح حجوزاتي', 'My bookings'], go: { to: '/bookings' } },
   { id: 'turn', cat: 'mine', q: ['الدور فين دلوقتي؟', 'Where’s the queue now?'], a: ['«الدور لايف» بيوريك مين قبلك ووقتك المتوقع.', 'Live turn shows who’s before you and your expected time.'], k: 'دور لايف قبلي كام queue turn', act: ['الدور لايف', 'Live turn'], go: { to: '/turn' } },
-  { id: 'pay', cat: 'pay', q: ['إزاي أدفع؟', 'How do I pay?'], a: ['في المحل، أو بالتحويل (إنستاباي أو كاش) من تحت وبعدها ابعت صورة الإيصال من صفحة الحجز.', 'At the shop, or transfer (InstaPay / cash wallet) below, then send the receipt from the booking page.'], k: 'دفع ادفع انستاباي كاش فيزا تحويل pay transfer', act: ['افتح حجوزاتي', 'My bookings'], go: { to: '/bookings' } },
-  { id: 'receipt', cat: 'pay', q: ['بعت التحويل، أعمل إيه؟', 'I transferred — now what?'], a: ['ارفع صورة الإيصال من صفحة الحجز، وأول ما نأكد التحويل الحجز بيتأكد.', 'Upload the receipt on the booking page — the booking confirms once we check it.'], k: 'ايصال إيصال صورة حولت transfer receipt', act: ['افتح حجوزاتي', 'My bookings'], go: { to: '/bookings' } },
+  { id: 'pay', cat: 'pay', q: ['إزاي أدفع؟', 'How do I pay?'], a: ['في المحل، أو بالتحويل (إنستاباي أو كاش) من تحت وبعدها ابعت صورة الإيصال على واتساب.', 'At the shop, or transfer (InstaPay / cash wallet) below, then send the receipt on WhatsApp.'], k: 'دفع ادفع انستاباي كاش فيزا تحويل pay transfer', act: ['افتح حجوزاتي', 'My bookings'], go: { to: '/bookings' } },
+  { id: 'receipt', cat: 'pay', q: ['بعت التحويل، أعمل إيه؟', 'I transferred — now what?'], a: ['ابعت صورة الإيصال على واتساب، وأول ما نأكد التحويل الحجز بيتأكد.', 'Send the receipt on WhatsApp — the booking confirms once we check it.'], k: 'ايصال إيصال صورة حولت transfer receipt', act: ['ابعت على واتساب', 'Send on WhatsApp'], go: { menu: 'whatsapp' } },
   { id: 'coupon', cat: 'pay', q: ['معايا كود خصم', 'I have a discount code'], a: ['اكتبه في آخر خطوة في الحجز وهيبانلك السعر بعد الخصم قبل ما تأكد.', 'Enter it in the last booking step — you’ll see the new price before confirming.'], k: 'كود خصم كوبون عرض code coupon discount', act: ['ابدأ الحجز', 'Start booking'], go: { to: '/book' } },
   { id: 'loyalty', cat: 'pay', q: ['خصم الزيارات', 'Visit rewards'], a: ['كل كام زيارة بتاخد خصم — عدّادك ظاهر في «حجوزاتي» و«حسابي».', 'Every few visits earns a discount — your count is in My bookings and Profile.'], k: 'ولاء نقاط زيارات خصم loyalty points', act: ['افتح حسابي', 'Profile'], go: { to: '/profile' } },
   { id: 'login', cat: 'acc', q: ['مش عارف أسجّل دخول', 'I can’t sign in'], a: ['سجّل برقمك أو بجوجل من «حسابي». لو الكود مجاش خلال دقيقة اطلب تاني.', 'Sign in with your number or Google from Profile. No code after a minute? Ask again.'], k: 'دخول تسجيل كود حساب login sign', act: ['افتح حسابي', 'Profile'], go: { to: '/profile' } },
-  { id: 'notif', cat: 'acc', q: ['الإشعارات مش بتيجي', 'Not getting notifications'], a: ['شغّلها من «حسابي». وعلى الآيفون لازم تنزّل الموقع كتطبيق الأول من زرار «نزّل كتطبيق».', 'Turn them on in Profile. On iPhone, install the app first with “Install app”.'], k: 'اشعار اشعارات تنبيه notification', act: ['افتح حسابي', 'Profile'], go: { to: '/profile' } },
+  { id: 'notif', cat: 'acc', q: ['الإشعارات مش بتيجي', 'Not getting notifications'], a: ['شغّلها من «حسابي». وعلى الآيفون لازم تنزّل الموقع كتطبيق الأول من زرار «نزّل كتطبيق».', 'Turn them on in Profile. On iPhone, install the app first with “Get the app”.'], k: 'اشعار اشعارات تنبيه notification', act: ['افتح حسابي', 'Profile'], go: { to: '/profile' } },
   { id: 'edit', cat: 'acc', q: ['أغيّر اسمي أو رقمي', 'Change my name or number'], a: ['من «حسابي» تقدر تعدّل اسمك ورقمك وعيد ميلادك (وفي عيد ميلادك هدية).', 'Edit your name, number and birthday in Profile (there’s a birthday gift).'], k: 'اسم رقم تعديل عيد ميلاد name phone birthday', act: ['افتح حسابي', 'Profile'], go: { to: '/profile' } },
   { id: 'where', cat: 'shop', q: ['المحل فين؟', 'Where’s the shop?'], a: ['دوس «لوكيشن» تحت وهيفتحلك الخريطة على المحل.', 'Tap Location below to open the map.'], k: 'مكان عنوان فين لوكيشن خريطة where location map', act: ['افتح الخريطة', 'Open map'], go: { menu: 'location' } },
   { id: 'hours', cat: 'shop', q: ['المحل فاتح إمتى؟', 'Opening hours'], a: ['مواعيد النهارده في الرئيسية، وأي يوم إجازة بيبان مقفول في الحجز.', 'Today’s hours are on Home; closed days show as closed in booking.'], k: 'مواعيد فاتح قافل امتى hours open', act: ['الرئيسية', 'Home'], go: { to: '/' } },
   { id: 'work', cat: 'shop', q: ['شوف شغلنا', 'See our work'], a: ['«شغلنا» فيها صور حقيقية من المحل.', 'Our work shows real photos from the shop.'], k: 'صور شغل معرض gallery photos', act: ['شغلنا', 'Our work'], go: { to: '/gallery' } },
   { id: 'products', cat: 'shop', q: ['منتجات للشعر والدقن', 'Hair & beard products'], a: ['«منتجاتنا» فيها اللي بنستخدمه، وتقدر تطلبه وتستلمه في زيارتك.', 'Products shows what we use — order and collect on your visit.'], k: 'منتج منتجات واكس زيت products', act: ['منتجاتنا', 'Products'], go: { to: '/products' } },
-  { id: 'app', cat: 'help', q: ['أنزّل الموقع كتطبيق', 'Install as an app'], a: ['دوس «نزّل كتطبيق» فوق — بيفتح أسرع وبتوصلك الإشعارات.', 'Tap “Install app” at the top — faster, and you get notifications.'], k: 'تطبيق نزل تحميل app install', act: ['الرئيسية', 'Home'], go: { to: '/' } },
+  { id: 'app', cat: 'help', q: ['أنزّل الموقع كتطبيق', 'Install as an app'], a: ['دوس «نزّل كتطبيق» فوق — بيفتح أسرع وبتوصلك الإشعارات.', 'Tap “Get the app” at the top — faster, and you get notifications.'], k: 'تطبيق نزل تحميل app install', act: ['الرئيسية', 'Home'], go: { to: '/' } },
   { id: 'slow', cat: 'help', q: ['الموقع بطيء أو مش بيفتح', 'Site is slow or stuck'], a: ['اسحب الصفحة لتحت عشان تتحدث، أو اقفل التاب وافتحه تاني. لو لسه، ابعتلنا واتساب.', 'Pull down to refresh, or reopen the tab. Still stuck? Message us.'], k: 'بطيء مش بيفتح مشكلة عطل slow error', act: ['كلّمنا واتساب', 'WhatsApp us'], go: { menu: 'whatsapp' } },
   { id: 'talk', cat: 'help', q: ['عايز أكلّم حد', 'Talk to someone'], a: ['ابعتلنا واتساب وهنرد عليك بسرعة وقت الشغل.', 'WhatsApp us — we reply quickly during working hours.'], k: 'كلم حد واتساب تواصل talk whatsapp contact', act: ['واتساب', 'WhatsApp'], go: { menu: 'whatsapp' } },
 ];
+
+const PAY_AT_SHOP: [string, string] = ['بتدفع في المحل بعد ما تخلص — مفيش أي دفع وانت بتحجز.', 'You pay at the shop after your cut — nothing to pay when you book.'];
+
+/**
+ * قد إيه الزرار يطلع لفوق عشان مايغطيش أي شريط ثابت تحت (زي «التالي» في الحجز أو ملخص السعر).
+ * أي عنصر عليه data-fab-avoid وقريب من تحت الشاشة بيتحسب.
+ */
+function useFabLift(): number {
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      const floor = vh - navH;
+      let top = floor;
+      document.querySelectorAll<HTMLElement>('[data-fab-avoid]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.top >= floor || r.bottom < floor - 160) return;
+        top = Math.min(top, r.top);
+      });
+      const v = Math.max(0, Math.round(floor - top));
+      setLift((p) => (Math.abs(p - v) > 1 ? v : p));
+    };
+    const req = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    req();
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req);
+    const mo = new MutationObserver(req);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', req); window.removeEventListener('resize', req); mo.disconnect(); };
+  }, []);
+  return lift;
+}
 
 const CTX: Array<[RegExp, string[], [string, string], [string, string]]> = [
   [/^\/book\/group/, ['group', 'noslot', 'prices'], ['الحجز الجماعي', 'Group booking'], ['حجز لكذا شخص؟', 'Booking a group?']],
@@ -86,7 +122,14 @@ export function HelpCard() {
   const btn = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
 
-  const ctx = CTX.find(([re]) => re.test(pathname))!;
+  // الدفع الأونلاين مقفول من الأدمن: الدفع في المحل بس — من غير إيصالات ولا أرقام تحويل
+  const settings = useSettings();
+  const onlineOn = settings.data?.online_payment_enabled === true;
+  const faqs = useMemo(() => (onlineOn ? FAQ : FAQ.filter((f) => f.id !== 'receipt').map((f) => (f.id === 'pay' ? { ...f, a: PAY_AT_SHOP, act: ['ابدأ الحجز', 'Start booking'] as [string, string], go: { to: '/book' } } : f))), [onlineOn]);
+  const ctxRaw = CTX.find(([re]) => re.test(pathname))!;
+  const ctx: typeof ctxRaw = onlineOn ? ctxRaw : [ctxRaw[0], ctxRaw[1].map((id) => (id === 'receipt' ? 'check' : id)), ctxRaw[2], ctxRaw[3]];
+  // زرار المساعدة مايغطيش «التالي» ولا أي شريط ثابت تحت: بيطلع فوقه
+  const lift = useFabLift();
   // التلميحة بتظهر ٤ ثواني ونص مع كل صفحة جديدة وبعدين الزرار بيصغر
   useEffect(() => { setLabel(true); const id = window.setTimeout(() => setLabel(false), 4500); return () => window.clearTimeout(id); }, [pathname]);
   useEffect(() => { if (open) { setOpen(false); } /* أي تنقّل بيقفل الكارت */ // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,7 +148,7 @@ export function HelpCard() {
   const byIcon = (keys: string[]) => keys.map((k) => items.find((i) => i.icon === k && i.url)).filter(Boolean) as MenuItem[];
   const contact = byIcon(CONTACT_ICONS);
   const socials = byIcon(SOCIAL_ICONS);
-  const pays = byIcon(PAY_ICONS);
+  const pays = onlineOn ? byIcon(PAY_ICONS) : [];
   const nameOf = (i: MenuItem) => (!ar && i.label_en?.trim() ? i.label_en.trim() : SOCIAL_NAMES[i.icon] ? SOCIAL_NAMES[i.icon]![ar ? 0 : 1] : i.label);
 
   const activate = async (i: MenuItem) => {
@@ -139,8 +182,8 @@ export function HelpCard() {
 
   const query = q.trim();
   const list = query
-    ? FAQ.filter((f) => query.split(/\s+/).some((w) => w.length > 1 && (f.k.includes(w.toLowerCase()) || f.q[0].includes(w) || f.q[1].toLowerCase().includes(w.toLowerCase()))))
-    : cat === 'all' ? ctx[1].map((id) => FAQ.find((f) => f.id === id)!).filter(Boolean) : FAQ.filter((f) => f.cat === cat);
+    ? faqs.filter((f) => query.split(/\s+/).some((w) => w.length > 1 && (f.k.includes(w.toLowerCase()) || f.q[0].includes(w) || f.q[1].toLowerCase().includes(w.toLowerCase()))))
+    : cat === 'all' ? ctx[1].map((id) => faqs.find((f) => f.id === id)!).filter(Boolean) : faqs.filter((f) => f.cat === cat);
   const first = profile.data?.full_name?.split(' ')[0];
 
   return (
@@ -152,8 +195,8 @@ export function HelpCard() {
         aria-expanded={open}
         aria-label={L('مساعدة وتواصل', 'Help & contact')}
         data-testid="help-fab"
-        className={cn('help-fab fixed z-[72] flex h-11 items-center gap-2 rounded-full border border-gold/50 bg-white text-bark shadow-warm transition-[padding,transform] duration-300 ease-brand active:scale-95 dark:bg-[#241b14] dark:text-gold', label && !open ? 'ps-3 pe-4' : 'w-11 justify-center')}
-        style={{ insetInlineEnd: 12, bottom: 'calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom))' }}
+        className={cn('help-fab fixed z-[72] flex h-11 items-center gap-2 rounded-full border border-gold/50 bg-white text-bark shadow-warm transition-[padding,transform,bottom] duration-300 ease-brand active:scale-95 dark:bg-[#241b14] dark:text-gold', label && !open ? 'ps-3 pe-4' : 'w-11 justify-center')}
+        style={{ insetInlineEnd: 12, bottom: `calc(max(var(--nav-h, 0px), env(safe-area-inset-bottom)) + ${12 + lift}px)` }}
       >
         {open ? <X className="size-5" aria-hidden /> : <CircleHelp className="size-5 shrink-0" aria-hidden />}
         {label && !open ? <span className="whitespace-nowrap text-[13px] font-semibold text-espresso">{L(ctx[3][0], ctx[3][1])}</span> : null}
@@ -169,7 +212,7 @@ export function HelpCard() {
             tabIndex={-1}
             data-testid="help-card"
             className={cn('help-card fixed z-[71] flex flex-col overflow-hidden rounded-[22px] border border-default bg-cream shadow-[0_20px_60px_rgba(0,0,0,.35)] outline-none', open ? 'help-card-open' : 'help-card-closed')}
-            style={{ insetInlineEnd: 12, bottom: 'calc(var(--nav-h, 0px) + 64px + env(safe-area-inset-bottom))', width: 'min(360px, calc(100vw - 24px))', maxHeight: 'min(600px, calc(100dvh - var(--nav-h, 0px) - 140px))' }}
+            style={{ insetInlineEnd: 12, bottom: `calc(max(var(--nav-h, 0px), env(safe-area-inset-bottom)) + ${64 + lift}px)`, width: 'min(360px, calc(100vw - 24px))', maxHeight: `min(600px, calc(100dvh - var(--nav-h, 0px) - ${140 + lift}px))` }}
           >
             <div className="flex items-center gap-2 px-4 pb-2 pt-3.5">
               <div className="min-w-0 flex-1">

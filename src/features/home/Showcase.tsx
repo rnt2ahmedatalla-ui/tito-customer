@@ -24,6 +24,7 @@ import { productImg, useStoreProducts } from '@/features/products/useStore';
 import { getCairoNow } from '@/lib/time';
 import { isSafeUrl } from '@/lib/urls';
 import { useServices, useSettings, useWorkingHours } from './useHomeData';
+import { formatEGP } from '@/lib/money';
 
 const DAY_NAMES_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -142,7 +143,7 @@ export function ServicesProductsSection() {
                 <img src={productImg(p.thumb_path ?? p.image_path) ?? ''} alt="" loading="lazy" className="size-full object-cover" />
               </span>
               <span className="line-clamp-2 text-[12px] font-semibold leading-tight text-espresso">{nm(p)}</span>
-              <span className="font-latin text-[11px] font-semibold text-bark">{Math.round(Number(p.price_egp))} {ar ? 'ج' : 'EGP'}</span>
+              <span className="font-latin text-[11px] font-semibold text-bark">{formatEGP(Number(p.price_egp))}</span>
             </Link>
           </li>
         ))}
@@ -283,7 +284,7 @@ export function OffersSection() {
                       {p.kind === 'monthly' ? <CalendarCheck className="size-5" /> : <Gift className="size-5" />}
                     </span>
                     <span className="line-clamp-2 text-[12px] font-semibold leading-tight text-espresso">{ar ? p.name_ar : p.name_en || p.name_ar}</span>
-                    <span className="font-latin text-[11px] font-semibold text-bark">{price} {ar ? 'ج' : 'EGP'}</span>
+                    <span className="font-latin text-[11px] font-semibold text-bark">{formatEGP(Number(price))}</span>
                   </button>
                 </li>
               );

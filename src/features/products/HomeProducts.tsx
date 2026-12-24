@@ -5,10 +5,13 @@ import { cn } from '@/lib/cn';
 import { useFeatureFlags } from '@/features/extras/useExtras';
 import { ProductCard } from './StoreParts';
 import { useLang, useMyStore, useStoreProducts } from './useStore';
+import { formatEGP } from '@/lib/money';
+import { useSettings } from '@/features/home/useHomeData';
 
 /** «منتجاتنا» في الرئيسية: شريط أفقي (المميّز الأول) + لينك للمتجر. مبيظهرش لو مفيش منتجات أو المتجر مقفول */
 export function HomeProducts() {
   const { ar, L } = useLang();
+  const onlineOn = useSettings().data?.online_payment_enabled === true;
   const flags = useFeatureFlags();
   const q = useStoreProducts();
   const list = q.data ?? [];
@@ -20,7 +23,7 @@ export function HomeProducts() {
         <div>
           <p className="font-latin text-sm font-medium uppercase tracking-[0.2em] text-gold">Shop</p>
           <h2 className="mt-3 text-3xl font-bold text-espresso sm:text-4xl">{L('منتجاتنا', 'Our products')}</h2>
-          <p className="mt-2 max-w-md text-ink">{L('احجز المنتج وخده مع حلاقتك — كاش وانت بتستلم أو أونلاين.', 'Reserve it and pick it up with your cut — cash or online.')}</p>
+          <p className="mt-2 max-w-md text-ink">{onlineOn ? L('احجز المنتج وخده مع حلاقتك — كاش وانت بتستلم أو أونلاين.', 'Reserve it and pick it up with your cut — cash or online.') : L('احجز المنتج وخده وادفع مع حلاقتك.', 'Reserve it, then pick it up and pay with your cut.')}</p>
         </div>
         <Link to="/products" className="hidden shrink-0 items-center gap-1 font-semibold text-bark hover:text-gold sm:inline-flex">
           {L('كل المنتجات', 'All products')} <Arrow className="size-4" />
@@ -58,7 +61,7 @@ export function ProductsPriceStrip() {
           <li key={p.id}>
             <Link to={`/products/${p.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-sand/40">
               <span className="min-w-0 truncate text-espresso">{ar ? p.name_ar : p.name_en || p.name_ar}</span>
-              <span className="shrink-0 font-latin font-semibold text-bark">{p.price_egp} {ar ? 'ج' : 'EGP'}</span>
+              <span className="shrink-0 font-latin font-semibold text-bark">{formatEGP(Number(p.price_egp))}</span>
             </Link>
           </li>
         ))}
@@ -152,7 +155,7 @@ export function ProductsPicker({ value, onChange }: { value: Record<string, numb
               </span>
               <span className="flex flex-1 flex-col gap-1 p-2">
                 <span className="line-clamp-1 text-xs font-semibold text-espresso">{ar ? p.name_ar : p.name_en || p.name_ar}</span>
-                <span className="font-latin text-xs font-bold text-bark">{p.price_egp} {ar ? 'ج' : 'EGP'}</span>
+                <span className="font-latin text-xs font-bold text-bark">{formatEGP(Number(p.price_egp))}</span>
                 {n ? (
                   <span className="mt-auto flex items-center justify-between">
                     <button type="button" onClick={() => set(p.id, n - 1)} aria-label="-" className="relative flex size-7 items-center justify-center rounded-full border border-default text-espresso after:absolute after:-inset-2 after:content-[''] active:scale-90"><Minus className="size-3.5" /></button>
