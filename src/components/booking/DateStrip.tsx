@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { BellRing } from 'lucide-react';
+import { BellRing, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { formatDateKey, getCairoNow } from '@/lib/time';
 import { seasonFor, seasonLocked, type SeasonPeriod } from '@/features/booking/useSeasons';
@@ -28,29 +28,16 @@ interface DateStripProps {
 
 export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, openDays, waitlistEnabled, seasons, rosterDays, rosterLabel, statuses, pendingDays, onSelect }: DateStripProps) {
   const { t, i18n } = useTranslation();
-  const ref = useRef<HTMLDivElement>(null);
+  const ar = !i18n.language || i18n.language.startsWith('ar');
   const todayKey = formatDateKey(getCairoNow());
+  // شبكة أيام من غير سحب بالعرض: ١٠ أيام ظاهرين مرة واحدة (٥ في الصف على الموبايل، صف واحد على الشاشة الكبيرة)
+  const LIMIT = 10;
+  const [all, setAll] = useState(false);
+  const selIdx = selectedDate ? dates.findIndex((d) => formatDateKey(d) === selectedDate) : -1;
+  const shown = all || selIdx >= LIMIT ? dates : dates.slice(0, LIMIT);
+  const kinds = new Set<'open' | 'full' | 'off' | 'closed'>();
 
-  // اليوم المختار (من الرابط أو بعد الرجوع) بيتوسّط في الشريط دايماً.
-  // المتصفح هو اللي يوسّطه (scrollIntoView) مش offset محسوب: بيحسب اتجاه RTL بنفسه
-  // ومابيتأثرش بمقاسات لسه ماستقرّتش.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || !selectedDate) return;
-    const btn = el.querySelector<HTMLElement>(`[data-day="${selectedDate}"]`);
-    if (!btn || el.clientWidth === 0) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'instant' as ScrollBehavior : 'smooth' });
-  }, [selectedDate, dates.length]);
-
-  return (
-    <div
-      ref={ref}
-      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:scroll-px-0 sm:px-0"
-      role="listbox"
-      aria-label={t('booking.selectDate')}
-    >
-      {dates.map((date) => {
+  const tiles = shown.map((date, idx) => {
         const key = formatDateKey(date);
         const st = statuses?.get(key);
         const season = seasonFor(seasons, key);
@@ -70,21 +57,32 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
         const isFull = st
           ? st.status === 'full'
           : !locked && !isRoster && !weekdayClosed && (fullyBookedDays?.has(key) ?? false);
-        // اليوم المكتمل يفضل قابل للضغط لو قايمة الانتظار شغالة (العميل يضيف نفسه منها)
-        // ويوم المستشفى بنفس الشكل بالظبط، بيتداس عشان يشوف أقرب معاد أو يطلب معاد خاص
+        // اليوم المكتمل يفضل قابل للضغط لو قايمة الانتظار شغالة، ويوم المستشفى بيتداس عشان أقرب معاد أو معاد خاص
         const fullOpen = (isFull && (waitlistEnabled ?? false)) || isRoster;
-        // اليوم بيتقفل لو إجازة أو مواعيده خلصت وقايمة الانتظار مقفولة (أيام الموسم المفتوحة بتتجاهل الإجازة الأسبوعية)
         const isClosed = locked || weekdayClosed || (isFull && !fullOpen);
-        // اليوم المقفول مش بيتختار خالص (كان بيتحدد دهبي وبعدها يقول «غير متاح»)
         const notSelectable = locked || weekdayClosed;
         const isSelected = selectedDate === key;
-        // الأيام اللي فيها مواعيد متاحة فعلاً: هي بس اللي بتاخد إطار دهبي
-        // اليوم اللي لسه بيحمّل مش بياخد الإطار الدهبي (كان بيبان «متاح» وهو ممكن يطلع مكتمل)
         const hasSlots = st ? st.status === 'open' : !isPending && !isClosed && !isFull && !isRoster && !locked;
         const isToday = key === todayKey;
-        const weekday = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-EG' : 'en', {
-          weekday: 'short',
-        }).format(date);
+        // الشكل: متاح (إطار دهبي) · مكتمل (إطار هادي + جرس) · غير متاح (إطار مقطّع) · إجازة (باهت والرقم مشطوب)
+        const kind: 'open' | 'full' | 'off' | 'closed' | 'pending' = isPending ? 'pending'
+          : hasSlots ? 'open'
+          : isFull ? 'full'
+          : isRoster || isOff || locked ? 'off'
+          : 'closed';
+        if (kind !== 'pending') kinds.add(kind);
+        const weekday = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en', { weekday: 'long' }).format(date);
+        const dayNum = format(date, 'd');
+        // الشهر بيظهر بس على أول يوم في شهر جديد (من غير زحمة على باقي الأيام)
+        const monthLabel = date.getDate() === 1 && idx > 0
+          ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en', { month: ar ? 'long' : 'short' }).format(date)
+          : null;
+        const stateText = locked ? (ar ? 'قريباً' : 'Soon')
+          : isRoster ? (rosterLabel || (ar ? 'غير متاح' : 'Unavailable'))
+          : isFull ? (ar ? 'مكتمل' : 'Full')
+          : isEnded ? (ar ? 'خلص' : 'Done')
+          : isClosed ? (ar ? 'غير متاح' : 'Unavailable')
+          : null;
 
         return (
           <button
@@ -92,55 +90,71 @@ export function DateStrip({ dates, selectedDate, closedDays, fullyBookedDays, op
             type="button"
             role="option"
             data-day={key}
+            data-kind={kind}
             aria-selected={isSelected}
             disabled={notSelectable}
             onClick={() => { if (!notSelectable) onSelect(key); }}
             className={cn(
-              'flex w-[4.5rem] shrink-0 snap-start flex-col items-center gap-0.5 rounded-btn border px-1 py-2.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand active:scale-95',
+              'relative flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center rounded-[10px] px-0.5 py-1 leading-tight transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-brand active:scale-95',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2',
-              // اليوم المختار: مليان دهبي
-              isSelected && 'border-gold bg-gold text-espresso shadow-xs',
-              locked && 'cursor-not-allowed border-gold/40 bg-gold/10 text-ink/60',
-              notSelectable && 'cursor-not-allowed',
-              // يوم فيه مواعيد متاحة: إطار دهبي بس من غير مليان
-              !isSelected && hasSlots && 'border-2 border-gold bg-white text-espresso hover:bg-gold/10',
-              // «غير متاح» / مكتمل: عادي من غير دهبي، بس بيتداس عشان المعاد الخاص
-              !isSelected && !hasSlots && !isPending && 'border-default bg-sand/40 text-ink/70 hover:border-gold/60 hover:text-espresso',
-              // لسه بنسأل: شكل محايد بينبض خفيف، مش «متاح» ولا «مكتمل»
-              !isSelected && isPending && 'animate-pulse border-default bg-cream text-ink/60',
+              notSelectable && 'cursor-not-allowed active:scale-100',
+              isSelected && 'border-2 border-gold bg-gold text-espresso shadow-xs',
+              !isSelected && kind === 'open' && 'border-2 border-gold bg-white text-espresso hover:bg-gold/10',
+              !isSelected && kind === 'full' && 'border-[1.5px] border-default bg-white text-ink hover:border-gold/60',
+              !isSelected && kind === 'off' && 'border-[1.5px] border-dashed border-ink/35 bg-transparent text-ink/80 hover:border-gold/60',
+              !isSelected && kind === 'closed' && 'border border-transparent bg-sand/40 text-ink/45',
+              !isSelected && kind === 'pending' && 'animate-pulse border border-default bg-cream text-ink/60',
             )}
           >
-            <span className="max-w-full truncate text-[11px] font-medium leading-tight">{weekday}</span>
-            <span className="text-lg font-semibold font-latin">{format(date, 'd')}</span>
-            {locked ? (
-              <span className="text-[10px] font-medium text-gold">{i18n.language === 'ar' ? 'قريباً' : 'Soon'}</span>
-            ) : isRoster ? (
-              <span className={cn('max-w-full truncate text-[10px] font-semibold', isSelected ? 'text-espresso' : 'text-gold')}>
-                {rosterLabel || (i18n.language === 'ar' ? 'غير متاح' : 'Unavailable')}
-              </span>
-            ) : isFull ? (
-              fullOpen ? (
-                <span className={cn('flex items-center gap-0.5 text-[10px] font-semibold', isSelected ? 'text-espresso' : 'text-gold')}>
-                  <BellRing className="size-3" aria-hidden />{i18n.language === 'ar' ? 'مكتمل' : 'Full'}
-                </span>
-              ) : (
-                <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'مكتمل' : 'Full'}</span>
-              )
-            ) : isEnded ? (
-              <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'خلص' : 'Done'}</span>
-            ) : isClosed ? (
-              // يوم مقفول (إجازة أسبوعية): يبان «غير متاح» زي أيام المستشفى، عادي وبيتداس
-              <span className="text-[10px] font-medium">{i18n.language === 'ar' ? 'غير متاح' : 'Unavailable'}</span>
-            ) : isToday ? (
-              <span className={cn('text-[10px] font-medium', isSelected ? 'text-espresso' : 'text-gold')}>
-                {t('home.today')}
+            {isToday ? <span aria-hidden className={cn('absolute start-1.5 top-1.5 size-1.5 rounded-full', isSelected ? 'bg-espresso' : 'bg-gold')} /> : null}
+            {kind === 'full' && fullOpen ? <BellRing aria-hidden className={cn('absolute end-1 top-1 size-3', isSelected ? 'text-espresso' : 'text-gold')} /> : null}
+            <span className={cn('max-w-full truncate text-[11px] font-medium', !isSelected && kind !== 'closed' && 'opacity-80')}>{weekday}</span>
+            <span className={cn('font-latin text-base font-semibold', kind === 'closed' && !isSelected && 'line-through decoration-1')}>
+              {dayNum}
+              {monthLabel ? <span className={cn('ms-1 font-sans text-[10px] font-medium', isSelected ? 'text-espresso' : 'text-gold')}>{monthLabel}</span> : null}
+            </span>
+            {isToday || stateText ? (
+              <span className="sr-only">
+                {isToday ? ` ${t('home.today')}` : ''}{stateText ? ` ${stateText}` : ''}
               </span>
             ) : null}
           </button>
         );
-      })}
-      {/* مساحة زيادة في آخر الشريط: من غيرها آخر يوم مايقدرش يتوسّط وبيقف على الحرف */}
-      <span aria-hidden className="w-1/2 shrink-0" />
+      });
+
+  const legend: Array<[typeof kinds extends Set<infer K> ? K : never, string, string]> = [
+    ['open', ar ? 'متاح' : 'Available', 'border-2 border-gold bg-white'],
+    ['full', ar ? 'مكتمل' : 'Full', ''],
+    ['off', ar ? 'غير متاح' : 'Unavailable', 'border-[1.5px] border-dashed border-ink/35'],
+    ['closed', ar ? 'إجازة' : 'Day off', 'bg-sand'],
+  ];
+  const legendShown = legend.filter(([k]) => kinds.has(k));
+
+  return (
+    <div>
+      <div
+        className="grid grid-cols-5 gap-1.5 sm:grid-cols-10 sm:gap-2"
+        role="listbox"
+        aria-label={t('booking.selectDate')}
+      >
+        {tiles}
+      </div>
+      {dates.length > LIMIT && selIdx < LIMIT ? (
+        <button type="button" onClick={() => setAll((x) => !x)} aria-expanded={all} className="press mt-1.5 flex min-h-9 w-full items-center justify-center gap-1 rounded-xl text-xs font-semibold text-bark">
+          {all ? (ar ? 'أيام أقل' : 'Fewer days') : (ar ? 'أيام تانية' : 'More days')}
+          <ChevronDown className={cn('size-3.5 transition-transform', all && 'rotate-180')} aria-hidden />
+        </button>
+      ) : null}
+      {legendShown.length > 1 ? (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink" aria-hidden>
+          {legendShown.map(([k, label, cls]) => (
+            <span key={k} className="inline-flex items-center gap-1">
+              {k === 'full' && waitlistEnabled ? <BellRing className="size-3 text-gold" /> : <i className={cn('inline-block size-2.5 rounded-[3px]', cls || 'border-[1.5px] border-default bg-white')} />}
+              {label}
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -64,7 +64,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 /** «مش لاقي معاد مناسب؟» كارت واحد فيه اختيارين واضحين بدل كارتين مختلفين */
-function NoTimeHelp({ day, serviceId, waitlist, full, authed, onSignIn }: { day: string; serviceId: string | null; waitlist: boolean; full?: boolean; authed: boolean; onSignIn: () => void }) {
+function NoTimeHelp({ day, serviceId, waitlist, full, authed, onSignIn, slim }: { day: string; serviceId: string | null; waitlist: boolean; full?: boolean; authed: boolean; onSignIn: () => void; slim?: boolean }) {
   const { i18n } = useTranslation();
   const ar = i18n.language === 'ar';
   const L = (a: string, e: string) => (ar ? a : e);
@@ -82,6 +82,14 @@ function NoTimeHelp({ day, serviceId, waitlist, full, authed, onSignIn }: { day:
   if (pick === 'wait') return <div className="mt-5 animate-pop"><WaitlistPrompt day={day} serviceId={serviceId} defaultOpen /><button type="button" onClick={() => setPick(null)} className="mt-2 text-xs font-medium text-ink underline-offset-4 hover:underline">{L('رجوع', 'Back')}</button></div>;
   if (pick === 'special') return <div className="mt-5 animate-pop"><SpecialRequestPrompt day={day} serviceId={serviceId} defaultOpen onClose={() => setPick(null)} /></div>;
   const tile = 'flex min-h-[5.5rem] flex-col items-start gap-1 rounded-card border border-default bg-white p-3 text-start transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:border-gold active:scale-[0.98]';
+  // في مواعيد فاضية: سطر صغير بس بدل الكارت الكبير
+  if (slim && !(waitlist && full)) {
+    return (
+      <button type="button" onClick={() => setPick('special')} className="press mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-gold-dark">
+        <Star className="size-4" aria-hidden />{L('مش لاقي معاد؟ اطلب معاد خاص', 'No good time? Ask for a special time')}
+      </button>
+    );
+  }
   return (
     <div className="mt-6 animate-rise">
       <p className="mb-2 text-sm font-semibold text-espresso">{L('مش لاقي معاد مناسب؟', "Can't find a good time?")}</p>
@@ -560,8 +568,8 @@ export default function BookingPage() {
   }, [staffId, visKey, extraIds.join(',')]);
   // الإضافات مفتوحة على طول وبشكل مضغوط: العميل بيختار من غير ما يدوس يفتح (ولو اتفتح بضغطة مش هيفتحها)
   const extrasPicker = extrasVisible.length > 0 ? (
-    <div className="mt-3 rounded-card border border-default p-2.5">
-      <ExtrasPicker extras={extraServices} selected={extraIds} onToggle={toggleExtra} disabled={(id) => !!staffId && !offers(staffId, [id])} priceOf={(e) => priceOf(e, staffId)} />
+    <div className="mt-6">
+      <ExtrasPicker layout="list" title={i18n.language === 'ar' ? 'كمّل لوكك' : 'Complete your look'} extras={extraServices} selected={extraIds} onToggle={toggleExtra} disabled={(id) => !!staffId && !offers(staffId, [id])} priceOf={(e) => priceOf(e, staffId)} />
     </div>
   ) : null;
 
@@ -612,6 +620,15 @@ export default function BookingPage() {
   // (كان بيعرف ده بس لما يدوس «أكد» ويطلع له خطأ)
   const slotGone = step === 'review' && !!slot && slots.isSuccess && !slots.isFetching
     && !(slots.data ?? []).some((s) => Date.parse(s) === Date.parse(slot));
+  // في صفحة اليوم والوقت: إضافة طوّلت المدة والوقت المختار مابقاش يكفي — نشيل الوقت ونقوله يختار تاني
+  const slotGoneHere = step === 'datetime' && !!slot && slots.isSuccess && !slots.isFetching
+    && !(slots.data ?? []).some((s) => Date.parse(s) === Date.parse(slot));
+  useEffect(() => {
+    if (!slotGoneHere) return;
+    updateParams({ slot: null });
+    toast(i18n.language === 'ar' ? 'الوقت اللي اخترته مابقاش يكفي مع الإضافة — اختار وقت تاني' : 'Your time no longer fits with that add-on — pick another time');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotGoneHere]);
   const askName = shouldAskName(profile.data);
   const handleConfirmBooking = async (payAtShop = false, justSaved = false) => {
     if (slotGone) {
@@ -961,7 +978,7 @@ export default function BookingPage() {
       {/* Step 2: Date & Time */}
       {!waitingServices && step === 'datetime' ? (
         <section>
-          <h1 className="text-2xl font-bold text-espresso">{t('booking.selectDate')}</h1>
+          <h1 className="text-2xl font-bold text-espresso">{i18n.language === 'ar' ? 'إمتى تيجي؟' : 'When are you coming?'}</h1>
           {noneOffers ? (
             <p className="mt-4 rounded-card border border-default bg-white p-4 text-sm text-ink">
               {i18n.language === 'ar' ? 'الخدمة دي مش متاحة حالياً مع الإضافات اللي اخترتها. جرّب تغيّر الاختيار.' : 'This service is not available with the selected add-ons. Try changing your selection.'}
@@ -1035,8 +1052,6 @@ export default function BookingPage() {
               ) : null}
             </div>
           ) : null}
-          {/* الإضافات قبل اختيار الميعاد: المدة بتتحسب صح والمواعيد اللي بتظهر بتكفي الخدمة كلها */}
-          {!noneOffers && (!staffNeeded || staffSel) ? extrasPicker : null}
           <div className={`mt-4 ${(staffNeeded && !staffSel) || noneOffers ? 'hidden' : ''}`}>
             <DateStrip
               dates={dates}
@@ -1089,10 +1104,14 @@ export default function BookingPage() {
                   full={fullyBookedDays.has(date) || (slots.data ?? []).length === 0}
                   authed={!!user}
                   onSignIn={() => void signIn()}
+                  slim={(slots.data ?? []).length > 0}
                 />
               ) : null}
             </div>
           ) : null}
+          {/* الإضافات بعد اليوم والوقت، جنب السعر: العميل شايفها كلها وهو بيقرّر. لو إضافة طوّلت المدة
+              والوقت المختار مابقاش يكفي، الوقت بيتشال وبنقوله يختار وقت تاني (تحت) */}
+          {!noneOffers && (!staffNeeded || staffSel) ? extrasPicker : null}
         </section>
       ) : null}
 

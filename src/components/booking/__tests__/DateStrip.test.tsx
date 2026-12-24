@@ -38,7 +38,7 @@ describe('DateStrip full-day waitlist', () => {
 
   it('waitlist on: full day stays selectable and shows مكتمل with waitlist invite', () => {
     const { onSelect } = renderStrip(true);
-    const btn = screen.getByText('مكتمل').closest('button')!;
+    const btn = screen.getAllByText('مكتمل').map((e) => e.closest('button')).find(Boolean)!;
     expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
     expect(onSelect).toHaveBeenCalledWith(FULL_KEY);
@@ -46,7 +46,7 @@ describe('DateStrip full-day waitlist', () => {
 
   it('waitlist off: full day shows مكتمل and stays tappable', () => {
     const { onSelect } = renderStrip(undefined);
-    const btn = screen.getByText('مكتمل').closest('button')!;
+    const btn = screen.getAllByText('مكتمل').map((e) => e.closest('button')).find(Boolean)!;
     expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
     expect(onSelect).toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe('DateStrip full-day waitlist', () => {
 
   it('waitlist off=false: full day stays tappable', () => {
     const { onSelect } = renderStrip(false);
-    const btn = screen.getByText('مكتمل').closest('button')!;
+    const btn = screen.getAllByText('مكتمل').map((e) => e.closest('button')).find(Boolean)!;
     expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
     expect(onSelect).toHaveBeenCalled();
@@ -171,5 +171,37 @@ describe('DateStrip with server statuses', () => {
     const b = document.querySelector(`[data-day="${D1_KEY}"]`) as HTMLButtonElement;
     expect(b.className).not.toContain('border-2 border-gold');
     expect(b.className).toContain('animate-pulse');
+  });
+});
+
+describe('DateStrip شبكة من غير سحب', () => {
+  afterEach(() => cleanup());
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
+  it('بتعرض ١٠ أيام بس في شبكة، والشهر على أول يوم في الشهر الجديد بس', () => {
+    const days = Array.from({ length: 14 }, (_, i) => new Date(2026, 11, 25 + i)); // 25 ديسمبر → 7 يناير
+    const { container } = render(<DateStrip dates={days} selectedDate={null} closedDays={new Set()} onSelect={vi.fn()} />);
+    const list = screen.getByRole('listbox');
+    expect(list.className).toContain('grid');
+    expect(list.className).not.toContain('overflow-x-auto');
+    expect(container.querySelectorAll('[data-day]').length).toBe(10);
+    const jan1 = container.querySelector('[data-day="2027-01-01"]')!;
+    expect(jan1.textContent).toContain('يناير');
+    const dec26 = container.querySelector('[data-day="2026-12-26"]')!;
+    expect(dec26.textContent).not.toContain('ديسمبر');
+    fireEvent.click(screen.getByText('أيام تانية'));
+    expect(container.querySelectorAll('[data-day]').length).toBe(14);
+  });
+
+  it('يوم الإجازة الأسبوعية مش بيتداس وبيبان في الشرح', () => {
+    const mon = new Date(2026, 11, 28); // الاثنين
+    const tue = new Date(2026, 11, 29);
+    const { container } = render(<DateStrip dates={[mon, tue]} selectedDate={null} closedDays={new Set([1])} onSelect={vi.fn()} />);
+    const b = container.querySelector<HTMLButtonElement>('[data-day="2026-12-28"]')!;
+    expect(b.disabled).toBe(true);
+    expect(b.dataset.kind).toBe('closed');
+    expect(screen.getByText('إجازة')).toBeTruthy();
   });
 });
