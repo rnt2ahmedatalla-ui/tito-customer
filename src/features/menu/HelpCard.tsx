@@ -125,7 +125,7 @@ export function HelpCard() {
   // الدفع الأونلاين مقفول من الأدمن: الدفع في المحل بس — من غير إيصالات ولا أرقام تحويل
   const settings = useSettings();
   const onlineOn = settings.data?.online_payment_enabled === true;
-  const faqs = useMemo(() => (onlineOn ? FAQ : FAQ.filter((f) => f.id !== 'receipt').map((f) => (f.id === 'pay' ? { ...f, a: PAY_AT_SHOP } : f))), [onlineOn]);
+  const faqs = useMemo(() => (onlineOn ? FAQ : FAQ.filter((f) => f.id !== 'receipt').map((f) => (f.id === 'pay' ? { ...f, a: PAY_AT_SHOP, act: ['ابدأ الحجز', 'Start booking'] as [string, string], go: { to: '/book' } } : f))), [onlineOn]);
   const ctxRaw = CTX.find(([re]) => re.test(pathname))!;
   const ctx: typeof ctxRaw = onlineOn ? ctxRaw : [ctxRaw[0], ctxRaw[1].map((id) => (id === 'receipt' ? 'check' : id)), ctxRaw[2], ctxRaw[3]];
   // زرار المساعدة مايغطيش «التالي» ولا أي شريط ثابت تحت: بيطلع فوقه
