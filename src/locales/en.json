@@ -133,6 +133,7 @@
     "receiptMessage": "Hello {{shop}} 👋\nI've paid for my booking and I'm sending the receipt now 🧾\nBooking: #{{id}}\nService: {{service}}\nWhen: {{when}}\nAmount: {{amount}}\nPayment method: {{method}}"
   },
   "bookings": {
+    "signInPrompt": "Sign in to see your bookings and change or cancel them",
     "title": "My bookings",
     "upcoming": "Upcoming",
     "past": "Past",
@@ -151,6 +152,7 @@
   },
   "profile": {
     "title": "Profile",
+    "signInPrompt": "Sign in to keep track of your bookings and visit rewards",
     "fullName": "Full name",
     "phone": "Mobile number (calls)",
     "phoneWa": "💬 Reminders and confirmations go to your WhatsApp; the shop calls your mobile number",

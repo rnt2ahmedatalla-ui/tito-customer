@@ -7,6 +7,7 @@ import { nullableArg, supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/lib/cn';
+import { formatEGP } from '@/lib/money';
 
 type Rpc = (fn: string, a?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 const rpc = supabase.rpc.bind(supabase);
@@ -121,7 +122,7 @@ export function SpecialRequestPrompt({ day, serviceId, defaultOpen = false, onCl
           <p className="text-sm text-espresso">{fmtDay(slot, isAr)} · <span className="font-latin" dir="ltr">{fmtTime(slot, isAr)}</span></p>
           <p className="text-sm text-espresso">
             {L('السعر لهذا الوقت الخاص: ', 'Price for this special time: ')}
-            <span className="font-latin text-base font-bold" dir="ltr">{slots.data?.find((x) => x.start_at === slot)?.price_egp} {L('ج', 'EGP')}</span>
+            <span className="font-latin text-base font-bold" dir="ltr">{formatEGP(Number(slots.data?.find((x) => x.start_at === slot)?.price_egp ?? 0))}</span>
           </p>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder={L('ملاحظة للمحل (اختياري)', 'Note for the shop (optional)')} className="w-full rounded-btn border border-bark/20 bg-white p-2 text-sm" />
           <Button className="w-full" loading={send.isPending} onClick={() => send.mutate()}>{L('أوافق وابعت الطلب', 'Agree & send request')}</Button>
@@ -176,7 +177,7 @@ export function SpecialRequestsButton() {
               {rows.map((r) => (
                 <li key={r.id} className="rounded-btn border border-default p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm text-espresso">{fmtDay(r.start_at, isAr)} · <span className="font-latin" dir="ltr">{fmtTime(r.start_at, isAr)}</span> · {r.price_egp} {L('ج', 'EGP')}</p>
+                    <p className="text-sm text-espresso">{fmtDay(r.start_at, isAr)} · <span className="font-latin" dir="ltr">{fmtTime(r.start_at, isAr)}</span> · {formatEGP(Number(r.price_egp))}</p>
                     <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold', meta[r.status][2])}>{L(meta[r.status][0], meta[r.status][1])}</span>
                   </div>
                   {r.status === 'rejected' && r.reject_reason ? <p className="mt-1 text-xs text-ink">{r.reject_reason}</p> : null}

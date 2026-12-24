@@ -5,6 +5,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatCairoDate, formatCairoTime } from '@/lib/time';
 import { useFeatureFlags } from '@/features/extras/useExtras';
+import { useSettings } from '@/features/home/useHomeData';
 import { CategoryTabs, MyStorePanel, ProductCard, RequestSheet } from './StoreParts';
 import { useLang, useStoreCategories, useStoreProducts, useUpcomingBookings } from './useStore';
 
@@ -14,6 +15,8 @@ export default function ProductsPage() {
   const [sp] = useSearchParams();
   const bookingId = sp.get('booking');
   const flags = useFeatureFlags();
+  // الدفع الأونلاين مقفول: مانقولش «أو أونلاين»
+  const onlineOn = useSettings().data?.online_payment_enabled === true;
   const cats = useStoreCategories();
   const products = useStoreProducts();
   const upcoming = useUpcomingBookings();
@@ -35,7 +38,7 @@ export default function ProductsPage() {
           <span className="h-px w-6 bg-gold/60" aria-hidden />Tito&apos;s Studio · Shop
         </p>
         <h1 className="mt-1.5 text-[1.7rem] font-extrabold leading-tight text-espresso sm:text-4xl">{L('منتجات العناية', 'Grooming essentials')}</h1>
-        <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-ink">{L('اللي بنستخدمه في المحل، تاخده معاك. احجزه واستلمه مع حلاقتك، وادفع كاش أو أونلاين.', 'What we use in the chair, to take home. Reserve it, pick it up with your cut, pay cash or online.')}</p>
+        <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-ink">{onlineOn ? L('اللي بنستخدمه في المحل، تاخده معاك. احجزه واستلمه مع حلاقتك، وادفع كاش أو أونلاين.', 'What we use in the chair, to take home. Reserve it, pick it up with your cut, pay cash or online.') : L('اللي بنستخدمه في المحل، تاخده معاك. احجزه واستلمه وادفع مع حلاقتك.', 'What we use in the chair, to take home. Reserve it, then pick it up and pay with your cut.')}</p>
       </header>
 
       {forBooking ? (

@@ -90,7 +90,7 @@ export default function ProfilePage() {
     return (
       <PageShell>
         <div className="mx-auto flex max-w-md flex-col items-center gap-5 py-16 text-center">
-          <p className="text-base font-semibold text-espresso">{t('booking.loginRequired')}</p>
+          <p className="text-base font-semibold text-espresso">{t('profile.signInPrompt')}</p>
           <InAppBrowserNotice className="w-full text-start" />
           <SignInButton onClick={() => void signIn()} />
         </div>
